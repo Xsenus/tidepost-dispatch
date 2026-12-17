@@ -1,6 +1,6 @@
 import "./style.css";
 import { Signal } from "./audio.ts";
-import { simulate, type Problem } from "./core.ts";
+import { simulate, type Problem, type Run } from "./core.ts";
 import { levels, boatName } from "./levels.ts";
 import { loadSave, fresh, KEY } from "./save.ts";
 import { chart } from "./chart.ts";
@@ -21,6 +21,8 @@ let level = levels.find((l) => l.id === state.selected)!,
   active = level.boats[0].id,
   tick = 0,
   running = false,
+  started = false,
+  preview: Run["status"] = "planned",
   timer = 0;
 function persist() {
   if (store && canWrite) {
@@ -52,11 +54,26 @@ function status(msg: string, kind = "") {
 }
 const sound = new Signal();
 const plan = () => state.entries[level.id].plan;
-const stop = () => {
+function refreshControls() {
+  $("run").textContent = running
+    ? "Пауза"
+    : preview !== "planned"
+      ? "Начать заново"
+      : started
+        ? "Продолжить"
+        : "Пуск";
+  $("step").toggleAttribute("disabled", preview !== "planned");
+}
+function stop() {
   clearTimeout(timer);
   running = false;
-  $("run").textContent = "Пуск";
-};
+  refreshControls();
+}
+function resetPreview() {
+  stop();
+  tick = 0;
+  started = false;
+}
 const port = (id: string) => level.ports.find((p) => p.id === id)!.name;
 const reason: Record<Problem["code"], string> = {
   phase: "В этот такт проход закрыт приливом.",
@@ -72,6 +89,7 @@ const reason: Record<Problem["code"], string> = {
 function draw() {
   const r = simulate(level, plan(), tick),
     f = r.frames.at(-1)!;
+  preview = r.status;
   $("map").innerHTML = chart(level, f, r.problem);
   $("clock").textContent =
     "Такт " + f.tick + " · фаза " + (f.tick % level.period);
@@ -107,10 +125,7 @@ function draw() {
         ? "Составьте расписание. Пустой такт означает ожидание."
         : "Прогноз: такт " + tick + ". Сроки указаны у каждой лодки.",
     );
-  $("step").toggleAttribute(
-    "disabled",
-    r.status === "won" || r.status === "blocked",
-  );
+  refreshControls();
   return r.status;
 }
 function updateList() {
@@ -172,9 +187,8 @@ function render() {
     for (const p of level.ports) sel.add(new Option("→ " + p.name, p.id));
     sel.value = plan()[active][t];
     sel.onchange = () => {
-      stop();
+      resetPreview();
       plan()[active][t] = sel.value;
-      tick = 0;
       persist();
       draw();
     };
@@ -201,22 +215,21 @@ function render() {
   draw();
 }
 $("levels").onchange = () => {
-  stop();
+  resetPreview();
   level = levels.find((l) => l.id === $<HTMLSelectElement>("levels").value)!;
   active = level.boats[0].id;
-  tick = 0;
   state.selected = level.id;
   $("advice").hidden = true;
   persist();
   render();
 };
 $("rewind").onclick = () => {
-  stop();
-  tick = 0;
+  resetPreview();
   draw();
 };
 $("step").onclick = () => {
   stop();
+  started = true;
   tick = Math.min(tick + 1, level.horizon);
   draw();
 };
@@ -225,9 +238,9 @@ $("run").onclick = () => {
     stop();
     return;
   }
-  tick = 0;
+  if (preview !== "planned") resetPreview();
   running = true;
-  $("run").textContent = "Пауза";
+  started = true;
   draw();
   const advance = () => {
     if (!running) return;
@@ -235,7 +248,7 @@ $("run").onclick = () => {
     if (draw() === "planned" && running)
       timer = window.setTimeout(advance, 430);
   };
-  timer = window.setTimeout(advance, 430);
+  if (running) timer = window.setTimeout(advance, 430);
 };
 $("hint").onclick = () => {
   $("advice").hidden = !$("advice").hidden;

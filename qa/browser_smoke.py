@@ -27,6 +27,7 @@ def check():
                 errors=[]; network=[]
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
+                page.clock.install()
                 page.goto(base,wait_until="networkidle")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
                 expect(page.locator("#move-0")).to_be_visible()
@@ -43,7 +44,22 @@ def check():
                         for tick,port in enumerate(orders):
                             page.select_option(f"#move-{tick}",port)
                     if width==1440 and entry["id"]=="TP-0001":
-                        page.locator("#run").focus();page.keyboard.press("Enter")
+                        button=page.locator("#run")
+                        button.focus();page.keyboard.press("Enter")
+                        expect(button).to_have_text("Пауза")
+                        page.clock.run_for(430)
+                        expect(page.locator("#clock")).to_contain_text("Такт 1")
+                        button.click()
+                        expect(button).to_have_text("Продолжить")
+                        page.clock.run_for(1000)
+                        expect(page.locator("#clock")).to_contain_text("Такт 1")
+                        button.click()
+                        page.clock.run_for(430)
+                        expect(page.locator("#clock")).to_contain_text("Такт 2")
+                        expect(button).to_have_text("Начать заново")
+                        button.click()
+                        expect(page.locator("#clock")).to_contain_text("Такт 0")
+                        page.clock.run_for(860)
                     else:
                         for _ in range(entry["deliveryTick"]): page.locator("#step").click()
                     expect(page.locator("#result")).to_have_class("win",timeout=4000)
@@ -60,12 +76,27 @@ def check():
                 page.select_option("#move-1","")
                 for _ in range(3): page.locator("#step").click()
                 expect(page.locator("#result")).to_have_class("win")
+                if width==1440:
+                    legacy={"version":1,"selected":"TP-0002","entries":{
+                        "TP-0002":{"version":1,"plan":{"A":["H","","D"]},"completed":True}
+                    }}
+                    page.evaluate("""raw=>{
+                        localStorage.removeItem("tidepost.dispatch.v2");
+                        localStorage.setItem("tidepost.dispatch.v1",raw)
+                    }""",json.dumps(legacy))
+                    page.reload()
+                    assert page.locator("#levels").input_value()=="TP-0002"
+                    assert page.locator("#levels option:checked").inner_text().endswith("✓")
+                    assert page.locator("#move-2").input_value()=="D"
+                    page.select_option("#move-0","")
+                    assert page.evaluate("localStorage.getItem('tidepost.dispatch.v1')")==json.dumps(legacy)
+                    assert page.evaluate("JSON.parse(localStorage.getItem('tidepost.dispatch.v2')).version")==2
                 # A save written by a newer version must remain untouched.
-                page.evaluate("localStorage.setItem('tidepost.dispatch.v1','corrupt-sentinel')")
+                page.evaluate("localStorage.setItem('tidepost.dispatch.v2','corrupt-sentinel')")
                 page.reload()
                 expect(page.locator("#save-state")).to_contain_text("Временная сессия")
                 page.select_option("#move-0","H")
-                assert page.evaluate("localStorage.getItem('tidepost.dispatch.v1')")=="corrupt-sentinel"
+                assert page.evaluate("localStorage.getItem('tidepost.dispatch.v2')")=="corrupt-sentinel"
                 assert not errors, errors
                 assert all(urlsplit(url).netloc==urlsplit(base).netloc for url in network), network
                 print(f"PASS {width}x{height}: 5 wins, conflict, recovery, isolated requests")

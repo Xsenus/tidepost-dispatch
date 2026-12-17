@@ -15,9 +15,26 @@ function* perms(a) {
     for (const r of perms([...a.slice(0, i), ...a.slice(i + 1)]))
       yield [a[i], ...r];
 }
+// A departure at a visible tick can start a long crossing even if it will miss the
+// deadline. Include the entire crossing window: the engine may report "phase"
+// or show a hull in transit in that case. Ignore only phases no command can read.
+function departureMask(level, lane) {
+  const phases = new Set(lane.phases);
+  return Array.from({ length: level.horizon }, (_, start) =>
+    Array.from(
+      { length: lane.length },
+      (_, delta) => (start + delta) % level.period,
+    ).every((phase) => phases.has(phase))
+      ? 1
+      : 0,
+  ).join("");
+}
 export function signature(l) {
   if (l.ports.length > 7 || l.boats.length > 3)
     throw Error("canonicalization budget");
+  const windows = new Map(
+    l.lanes.map((lane) => [lane, departureMask(l, lane)]),
+  );
   let best = null;
   for (const ids of perms(l.ports.map((p) => p.id))) {
     const ix = (id) => ids.indexOf(id);
@@ -25,7 +42,7 @@ export function signature(l) {
       .map((e) => [
         ...[ix(e.a), ix(e.b)].sort((a, b) => a - b),
         e.length,
-        [...e.phases].sort((a, b) => a - b),
+        windows.get(e),
       ])
       .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     for (const bs of perms(l.boats)) {
@@ -35,7 +52,7 @@ export function signature(l) {
         b.due,
         b.from ? bs.findIndex((x) => x.id === b.from) : -1,
       ]);
-      const code = JSON.stringify([l.period, l.horizon, edges, rows]);
+      const code = JSON.stringify([l.horizon, edges, rows]);
       if (best === null || code < best) best = code;
     }
   }
@@ -67,7 +84,7 @@ export function audit(ls) {
 }
 if (process.argv[1]?.endsWith("catalog.mjs")) {
   const rows = audit(levels);
-  const json = JSON.stringify({ schema: 1, levels: rows }, null, 2) + "\n";
+  const json = JSON.stringify({ schema: 2, levels: rows }, null, 2) + "\n";
   const url = new URL("../qa/catalog.json", import.meta.url);
   if (process.argv.includes("--write")) writeFileSync(url, json);
   else if (readFileSync(url, "utf8") !== json)

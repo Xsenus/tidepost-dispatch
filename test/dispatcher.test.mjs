@@ -4,7 +4,7 @@ import { levels } from "../src/levels.ts";
 import { simulate, empty, normalize, validate } from "../src/core.ts";
 import { solve } from "../src/solver.ts";
 import { audit, signature } from "../scripts/catalog.mjs";
-import { decode, fresh, loadSave } from "../src/save.ts";
+import { decode, fresh, loadSave, KEY, LEGACY_KEY } from "../src/save.ts";
 const run = (i, rows) =>
   simulate(levels[i], Object.assign(empty(levels[i]), rows));
 test("tutorial and exact inclusive delivery", () => {
@@ -138,4 +138,112 @@ test("save rejects future/incompatible schema and read-only fallback preserves o
     }).canWrite,
     false,
   );
+});
+
+test("canonical windows ignore time not read by the engine, including across period changes", () => {
+  const base = levels.find((l) => l.id === "TP-0001");
+  const l = structuredClone(base);
+  l.id = "TP-0100";
+  l.lanes[0].phases = [0, 1, 2];
+  for (const first of ["", "H", "D", "A"])
+    for (const last of ["", "H", "D", "A"]) {
+      assert.deepEqual(
+        simulate(l, { A: [first, last] }),
+        simulate(base, { A: [first, last] }),
+      );
+    }
+  assert.equal(signature(l), signature(base));
+  assert.deepEqual(solve(l).plan, solve(base).plan);
+  assert.throws(() => audit([base, l]), /equivalent/);
+  l.period = 2;
+  for (const lane of l.lanes) lane.phases = [0, 1];
+  assert.equal(signature(base), signature(l));
+});
+test("canonical windows include a late long crossing if its in-transit frame can differ", () => {
+  const base = structuredClone(levels.find((l) => l.id === "TP-0003"));
+  const l = structuredClone(base);
+  l.lanes.find((e) => e.length === 2).phases = [0, 1, 2];
+  const path = { A: ["", "", "S"] };
+  assert.equal(simulate(base, path).frames.at(-1).hulls[0].eta, 4);
+  assert.equal(simulate(l, path).problem.code, "phase");
+  assert.notEqual(signature(l), signature(base));
+  for (const variant of [base, l])
+    assert.equal(simulate(variant, solve(variant).plan).status, "won");
+});
+test("reordering and inserting contracts keep selections, plans, and completion tied to ID", () => {
+  const s = fresh(levels);
+  const id = "TP-0002";
+  s.selected = id;
+  s.entries[id].plan.A = ["H", "", "D"];
+  s.entries[id].completed = true;
+  const added = { ...levels[2], id: "TP-0024" };
+  const catalog = [added, levels[0], levels[2], levels[1], ...levels.slice(3)];
+  const result = decode(catalog, JSON.stringify(s));
+  assert.equal(result.selected, id);
+  assert.deepEqual(result.entries[id], s.entries[id]);
+  assert.equal(result.entries["TP-0003"].completed, false);
+  assert.equal(result.entries[added.id].completed, false);
+});
+test("only the stale gameplay revision resets; downgrade is read-only", () => {
+  const old = fresh(levels);
+  const changedId = "TP-0002",
+    keepId = "TP-0003";
+  old.entries[changedId].plan.A = ["H", "", "D"];
+  old.entries[keepId].plan.A = ["S", "", "D"];
+  old.entries[changedId].completed = old.entries[keepId].completed = true;
+  const revised = levels.map((l) =>
+    l.id === changedId ? { ...l, version: l.version + 1 } : l,
+  );
+  const latest = decode(revised, JSON.stringify(old));
+  assert.equal(latest.entries[changedId].revision, 2);
+  assert.equal(latest.entries[changedId].completed, false);
+  assert.deepEqual(latest.entries[changedId].plan, empty(revised[1]));
+  assert.deepEqual(latest.entries[keepId], old.entries[keepId]);
+  const rollback = loadSave(levels, { getItem: () => JSON.stringify(latest) });
+  assert.equal(rollback.canWrite, false);
+  assert.equal(rollback.value.entries[keepId].completed, true);
+});
+test("legacy V1 migration uses frozen descriptors, never the current array position", () => {
+  const s = fresh(levels);
+  s.selected = "TP-0002";
+  for (const l of levels) {
+    s.entries[l.id].plan = solve(l).plan;
+    s.entries[l.id].completed = true;
+  }
+  const old = {
+    version: 1,
+    selected: s.selected,
+    entries: Object.fromEntries(
+      Object.entries(s.entries).map(([id, { revision, ...record }]) => [
+        id,
+        { version: revision, ...record },
+      ]),
+    ),
+  };
+  const legacy = JSON.stringify(old);
+  const storage = {
+    getItem(key) {
+      return key === LEGACY_KEY ? legacy : null;
+    },
+  };
+  const moved = [...levels].reverse();
+  assert.deepEqual(loadSave(moved, storage), { value: s, canWrite: true });
+  // Emulate accidental reassignment at the same revision: both different
+  // length-compatible plans are rejected; unrelated legacy progress survives.
+  const swapped = moved.map((l) =>
+    l.id === "TP-0002"
+      ? { ...l, id: "TP-0003" }
+      : l.id === "TP-0003"
+        ? { ...l, id: "TP-0002" }
+        : l,
+  );
+  const got = loadSave(swapped, storage);
+  assert.equal(got.value.entries["TP-0002"].completed, false);
+  assert.equal(got.value.entries["TP-0003"].completed, false);
+  assert.equal(got.value.entries["TP-0005"].completed, true);
+  const newer = loadSave(moved, {
+    getItem: (key) => (key === KEY ? '{"version":9}' : legacy),
+  });
+  assert.equal(newer.canWrite, false);
+  assert.equal(newer.value.entries["TP-0005"].completed, false);
 });

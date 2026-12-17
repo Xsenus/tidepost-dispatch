@@ -1,10 +1,10 @@
 {
-  "schema": 1,
+  "schema": 2,
   "levels": [
     {
       "id": "TP-0001",
       "version": 1,
-      "signature": "8b022e6390c1ae3bc1aadd51130fac8ee953750081521422a42b654841ac6a34",
+      "signature": "4d979fbf64fac5caa33be86f3fbc24cd2f1e99061c81e044713d85f62f021cf2",
       "solverNodes": 11,
       "replay": {
         "A": [
@@ -17,7 +17,7 @@
     {
       "id": "TP-0002",
       "version": 1,
-      "signature": "ed8f590d30d4f167141e0b248f06907dbc72581514a71de397ef9882fc67a655",
+      "signature": "fc3f78f1ba1bbd995d86f476d5a73b8285721df90d4a76668fd74133a4abbfee",
       "solverNodes": 20,
       "replay": {
         "A": [
@@ -31,7 +31,7 @@
     {
       "id": "TP-0003",
       "version": 1,
-      "signature": "e70c325e96a41e799126ef866cfaec4fc760537e7281008869749f4fb990f0cb",
+      "signature": "b162d2baaa8d000ee030116ec971f5edb9a24e611dbe39b3d518a5e015c6f4f8",
       "solverNodes": 14,
       "replay": {
         "A": [
@@ -45,7 +45,7 @@
     {
       "id": "TP-0004",
       "version": 1,
-      "signature": "da5a6c283a5e4b754d72a64fcb83e911aeb9dc3a1d5453969174f0b39437cc03",
+      "signature": "54d360b82070579f02d4336e0030d8ba599cdcbd6bd3adcbb0533fb0d38dcdf9",
       "solverNodes": 104,
       "replay": {
         "A": [
@@ -66,7 +66,7 @@
     {
       "id": "TP-0005",
       "version": 1,
-      "signature": "7a2e327bfe56ea476e4ebcc30c33cc49e7253cb6eadc88c33bb10a1f9738feb1",
+      "signature": "0d32ddfb0d1442dc539522fc75f8c357f447c5c7510a7828b36511820b617504",
       "solverNodes": 26,
       "replay": {
         "A": [
