@@ -222,3 +222,16 @@ test("TP-542: two departures share a port with one arrival but not a lane", () =
     ],
   );
 });
+
+test("TP-544: южное опоздание может совпасть с северным прибытием", () => {
+  const level = levels[543];
+  const plan = empty(level);
+  plan.A[0] = "D";
+  plan.B[2] = "E";
+  const result = simulate(level, plan);
+  assert.equal(result.status, "blocked");
+  assert.equal(result.problem.code, "late");
+  assert.equal(result.problem.tick, 3);
+  assert.deepEqual(result.problem.boats, ["B"]);
+  assert.deepEqual(result.frames.at(-1).hulls.map((h) => h.arrived), [3, null]);
+});
