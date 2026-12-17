@@ -120,8 +120,8 @@ test("canonical content ignores labels, map reflection, ordering, identifier nam
 });
 test("all replay proofs from distinct independently solved levels", () => {
   const m = audit(levels);
-  assert.equal(m.length, 96);
-  assert.equal(new Set(m.map((x) => x.signature)).size, 96);
+  assert.equal(m.length, 120);
+  assert.equal(new Set(m.map((x) => x.signature)).size, 120);
 });
 test("save rejects future/incompatible schema and read-only fallback preserves original", () => {
   const s = fresh(levels);
@@ -184,7 +184,7 @@ test("reordering and inserting contracts keep selections, plans, and completion 
   s.selected = id;
   s.entries[id].plan.A = ["H", "", "D"];
   s.entries[id].completed = true;
-  const added = { ...levels[2], id: "TP-0099" };
+  const added = { ...levels[2], id: "TP-9000" };
   const catalog = [added, levels[0], levels[2], levels[1], ...levels.slice(3)];
   const result = decode(catalog, JSON.stringify(s));
   assert.equal(result.selected, id);
@@ -257,11 +257,11 @@ test("legacy V1 migration uses frozen descriptors, never the current array posit
 });
 
 test("old catalog may read known progress but cannot overwrite an unknown nonempty contract", () => {
-  const later = [...levels, { ...levels[0], id: "TP-0099" }];
+  const later = [...levels, { ...levels[0], id: "TP-9000" }];
   const recent = fresh(later);
-  recent.selected = "TP-0099";
-  recent.entries["TP-0099"].completed = true;
-  recent.entries["TP-0099"].plan.A = ["H", "D"];
+  recent.selected = "TP-9000";
+  recent.entries["TP-9000"].completed = true;
+  recent.entries["TP-9000"].plan.A = ["H", "D"];
   recent.entries["TP-0002"].completed = true;
   const oldEditor = fresh(levels);
   const original = JSON.stringify(recent);
@@ -296,13 +296,13 @@ test("only well-formed and empty foreign progress may be discarded", () => {
     ],
     [null, false],
   ]) {
-    recent.entries["TP-0099"] = entry;
+    recent.entries["TP-9000"] = entry;
     const raw = JSON.stringify(recent);
     const storage = {
       getItem: (key) => (key === KEY ? raw : null),
       setItem: (_key, written) => {
         assert.equal(writable, true);
-        assert.equal(JSON.parse(written).entries["TP-0099"], undefined);
+        assert.equal(JSON.parse(written).entries["TP-9000"], undefined);
       },
     };
     const old = loadSave(levels, storage);
@@ -311,16 +311,16 @@ test("only well-formed and empty foreign progress may be discarded", () => {
   }
 });
 
-test("all 96 IDs are stable, revisions valid and every contract has a distinct objective", () => {
+test("all 120 IDs are stable, revisions valid and every contract has a distinct objective", () => {
   assert.deepEqual(
     levels.map((l) => l.id).sort(),
     Array.from(
-      { length: 96 },
+      { length: 120 },
       (_, i) => "TP-" + String(i + 1).padStart(4, "0"),
     ),
   );
-  assert.equal(study.size, 96);
-  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 96);
+  assert.equal(study.size, 120);
+  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 120);
   for (const l of levels)
     assert.ok(Number.isSafeInteger(l.version) && l.version >= 1);
 });
@@ -538,7 +538,7 @@ test("the obstacle at 58 is an occupied interval, not simultaneous dispatch", ()
 });
 
 test("curation distinguishes route families from waits, deadlocks, and post-win commands", () => {
-  const profiles = levels.slice(72).map((l) => profile(l));
+  const profiles = levels.slice(72, 96).map((l) => profile(l));
   const selected = (n) =>
     profiles.find((x) => x.id === "TP-" + String(n).padStart(4, "0"));
   assert.equal(profiles.length, 24);
@@ -574,4 +574,41 @@ test("a brief match at the decisive opening rejects early transfer then allows a
       "won",
     );
   }
+});
+
+test("fifth batch has actual route alternatives, not merely shifted starts", () => {
+  const p = (n) => profile(at(n));
+  const newProfiles = levels.slice(96, 120).map((l) => profile(l));
+  assert.equal(newProfiles.length, 24);
+  assert.ok(newProfiles.filter((x) => x.routeFamilies >= 2).length >= 20);
+  assert.equal(p(97).routeFamilies, 3);
+  assert.equal(p(99).schedules, 1);
+  assert.equal(p(101).routeFamilies, 2);
+  assert.equal(p(106).schedules, 1);
+  assert.equal(p(117).routeFamilies, 4);
+  assert.equal(p(119).routeFamilies, 3);
+  assert.equal(p(120).routeFamilies, 2);
+  assert.equal(p(120).collisionRejected, 2);
+});
+test("the fifth milestone keeps a genuine late alternate and finish at the shared landing boundary", () => {
+  const short = play(101, {
+    A: { 1: "J", 2: "K", 4: "D" },
+    B: { 0: "K", 1: "S", 2: "H", 4: "A" },
+  });
+  const long = play(101, {
+    A: { 1: "J", 2: "K", 4: "D" },
+    B: { 0: "K", 6: "J", 8: "H", 9: "A" },
+  });
+  assert.equal(short.status, "won");
+  assert.equal(short.frames.at(-1).tick, 5);
+  assert.equal(long.status, "won");
+  assert.equal(long.frames.at(-1).tick, 10);
+  assert.equal(
+    play(99, { A: { 0: "H", 2: "D" }, B: { 0: "H" } }).status,
+    "won",
+  );
+  assert.equal(
+    play(99, { A: { 0: "H", 3: "D" }, B: { 0: "H" } }).problem.code,
+    "late",
+  );
 });

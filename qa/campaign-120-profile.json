@@ -1,0 +1,3717 @@
+{
+  "schema": 1,
+  "method": "simple route assignments only, commands end at first arrival; capacity, phase windows, dependency modeled separately; not a player timing estimate",
+  "levels": [
+    {
+      "id": "TP-0097",
+      "schedules": 4,
+      "routeFamilies": 3,
+      "minTotalIdleBeforeDelivery": 0,
+      "fastestFinish": 4,
+      "slowestFinish": 5,
+      "collisionRejected": 0,
+      "handoffRejected": 0,
+      "examined": 35,
+      "representatives": [
+        {
+          "finish": 4,
+          "idle": 0,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "K",
+                "J",
+                "D"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "K",
+              "",
+              "J",
+              "D",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 5,
+          "idle": 1,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "F",
+                "D"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "F",
+              "D",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 5,
+          "idle": 2,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "D"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "H",
+              "",
+              "D",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0098",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 5,
+      "fastestFinish": 7,
+      "slowestFinish": 7,
+      "collisionRejected": 2,
+      "handoffRejected": 0,
+      "examined": 38,
+      "representatives": [
+        {
+          "finish": 7,
+          "idle": 5,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "D",
+                "H",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "K",
+              "D",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "H",
+              "",
+              "A",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 7,
+          "idle": 5,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "D",
+                "K",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "K",
+              "",
+              "",
+              "",
+              "A"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0099",
+      "schedules": 1,
+      "routeFamilies": 1,
+      "minTotalIdleBeforeDelivery": 0,
+      "fastestFinish": 4,
+      "slowestFinish": 4,
+      "collisionRejected": 0,
+      "handoffRejected": 0,
+      "examined": 16,
+      "representatives": [
+        {
+          "finish": 4,
+          "idle": 0,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "D",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "D",
+              ""
+            ],
+            "B": [
+              "H",
+              "",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0100",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 6,
+      "fastestFinish": 6,
+      "slowestFinish": 6,
+      "collisionRejected": 2,
+      "handoffRejected": 0,
+      "examined": 56,
+      "representatives": [
+        {
+          "finish": 6,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "J",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "K",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "E"
+            ]
+          }
+        },
+        {
+          "finish": 6,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "K",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "D"
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "K",
+              "E",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0101",
+      "schedules": 18,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 1,
+      "fastestFinish": 5,
+      "slowestFinish": 10,
+      "collisionRejected": 18,
+      "handoffRejected": 0,
+      "examined": 220,
+      "representatives": [
+        {
+          "finish": 5,
+          "idle": 1,
+          "paths": [
+            [
+              "A",
+              [
+                "H",
+                "J",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "D",
+                "K",
+                "S",
+                "H",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "J",
+              "K",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "K",
+              "S",
+              "H",
+              "",
+              "A",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 10,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "H",
+                "J",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "D",
+                "K",
+                "J",
+                "H",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "J",
+              "K",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "K",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "H",
+              "A"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0102",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 7,
+      "fastestFinish": 7,
+      "slowestFinish": 7,
+      "collisionRejected": 0,
+      "handoffRejected": 2,
+      "examined": 90,
+      "representatives": [
+        {
+          "finish": 7,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "J",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "J",
+              "",
+              "H",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 7,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "J",
+                "K",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "J",
+              "",
+              "K",
+              "H",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0103",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 4,
+      "fastestFinish": 6,
+      "slowestFinish": 8,
+      "collisionRejected": 2,
+      "handoffRejected": 0,
+      "examined": 39,
+      "representatives": [
+        {
+          "finish": 6,
+          "idle": 4,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "D",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "K",
+              "D",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "H",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 8,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "D",
+                "K",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "K",
+              "",
+              "",
+              "",
+              "H"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0104",
+      "schedules": 15,
+      "routeFamilies": 5,
+      "minTotalIdleBeforeDelivery": 3,
+      "fastestFinish": 5,
+      "slowestFinish": 9,
+      "collisionRejected": 15,
+      "handoffRejected": 0,
+      "examined": 240,
+      "representatives": [
+        {
+          "finish": 5,
+          "idle": 3,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "K",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "K",
+              "H",
+              "",
+              "A",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 3,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "K",
+                "E",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "K",
+              "",
+              "E",
+              "",
+              "H",
+              "",
+              "",
+              "A"
+            ],
+            "C": [
+              "",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "H",
+              "",
+              "A"
+            ],
+            "C": [
+              "",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 8,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "K",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "H",
+              "",
+              "A"
+            ],
+            "C": [
+              "",
+              "",
+              "K",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0105",
+      "schedules": 6,
+      "routeFamilies": 5,
+      "minTotalIdleBeforeDelivery": 6,
+      "fastestFinish": 6,
+      "slowestFinish": 7,
+      "collisionRejected": 2,
+      "handoffRejected": 22,
+      "examined": 138,
+      "representatives": [
+        {
+          "finish": 6,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "E",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 6,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "S",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "S",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "E",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 7,
+          "idle": 8,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "S",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "S",
+              "E"
+            ]
+          }
+        },
+        {
+          "finish": 7,
+          "idle": 9,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "S",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "S",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "S",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "S",
+              "E"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0106",
+      "schedules": 1,
+      "routeFamilies": 1,
+      "minTotalIdleBeforeDelivery": 17,
+      "fastestFinish": 12,
+      "slowestFinish": 12,
+      "collisionRejected": 0,
+      "handoffRejected": 8,
+      "examined": 137,
+      "representatives": [
+        {
+          "finish": 12,
+          "idle": 17,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "K",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "",
+              "",
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "D",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "K",
+              "",
+              "E",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0107",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 5,
+      "fastestFinish": 7,
+      "slowestFinish": 9,
+      "collisionRejected": 0,
+      "handoffRejected": 2,
+      "examined": 75,
+      "representatives": [
+        {
+          "finish": 7,
+          "idle": 5,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "J",
+                "K",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "J",
+              "",
+              "K",
+              "H",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 9,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "J",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "J",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "H",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0108",
+      "schedules": 4,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 4,
+      "fastestFinish": 7,
+      "slowestFinish": 9,
+      "collisionRejected": 2,
+      "handoffRejected": 0,
+      "examined": 82,
+      "representatives": [
+        {
+          "finish": 7,
+          "idle": 4,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "A",
+                "K",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "J",
+              "D",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "K",
+              "",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 9,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "A",
+                "H",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "J",
+              "D",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "H",
+              "",
+              "",
+              "E"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0109",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 4,
+      "fastestFinish": 4,
+      "slowestFinish": 6,
+      "collisionRejected": 1,
+      "handoffRejected": 0,
+      "examined": 43,
+      "representatives": [
+        {
+          "finish": 4,
+          "idle": 4,
+          "paths": [
+            [
+              "A",
+              [
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "S",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "J",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "D",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "S",
+              "H",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 6,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "J",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "D",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "H",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0110",
+      "schedules": 23,
+      "routeFamilies": 6,
+      "minTotalIdleBeforeDelivery": 4,
+      "fastestFinish": 6,
+      "slowestFinish": 11,
+      "collisionRejected": 37,
+      "handoffRejected": 0,
+      "examined": 283,
+      "representatives": [
+        {
+          "finish": 6,
+          "idle": 4,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "E",
+                "S",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "K"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "S",
+              "H",
+              "",
+              "",
+              "A",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "K",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "E",
+                "J",
+                "K",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "K"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "J",
+              "",
+              "K",
+              "",
+              "H",
+              "A",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "K",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 10,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "E",
+                "S",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "E",
+                "S",
+                "H",
+                "K"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "S",
+              "H",
+              "",
+              "",
+              "A",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "S",
+              "H",
+              "",
+              "K",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 10,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "E",
+                "J",
+                "K",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "H",
+                "K"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "J",
+              "",
+              "K",
+              "",
+              "H",
+              "A",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "H",
+              "",
+              "",
+              "K",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0111",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 10,
+      "fastestFinish": 9,
+      "slowestFinish": 10,
+      "collisionRejected": 0,
+      "handoffRejected": 3,
+      "examined": 57,
+      "representatives": [
+        {
+          "finish": 9,
+          "idle": 10,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "D"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "D",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 10,
+          "idle": 10,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "K",
+                "D"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "K",
+              "D",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0112",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 6,
+      "fastestFinish": 8,
+      "slowestFinish": 8,
+      "collisionRejected": 0,
+      "handoffRejected": 4,
+      "examined": 75,
+      "representatives": [
+        {
+          "finish": 8,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "K",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "K",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "K",
+              "",
+              "H",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 8,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "E",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "K",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "E",
+              "H",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0113",
+      "schedules": 10,
+      "routeFamilies": 4,
+      "minTotalIdleBeforeDelivery": 2,
+      "fastestFinish": 6,
+      "slowestFinish": 10,
+      "collisionRejected": 14,
+      "handoffRejected": 0,
+      "examined": 148,
+      "representatives": [
+        {
+          "finish": 6,
+          "idle": 2,
+          "paths": [
+            [
+              "A",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "K",
+                "E"
+              ]
+            ],
+            [
+              "C",
+              [
+                "K",
+                "F",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "J",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "K",
+              "",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "F",
+              "A",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 10,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "E"
+              ]
+            ],
+            [
+              "C",
+              [
+                "K",
+                "H",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "J",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "",
+              "E"
+            ],
+            "C": [
+              "",
+              "H",
+              "",
+              "A",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 10,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "E"
+              ]
+            ],
+            [
+              "C",
+              [
+                "K",
+                "F",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "J",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "",
+              "E"
+            ],
+            "C": [
+              "",
+              "F",
+              "A",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 10,
+          "idle": 8,
+          "paths": [
+            [
+              "A",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "K",
+                "E"
+              ]
+            ],
+            [
+              "C",
+              [
+                "K",
+                "H",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "J",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "K",
+              "",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "H",
+              "",
+              "A"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0114",
+      "schedules": 9,
+      "routeFamilies": 5,
+      "minTotalIdleBeforeDelivery": 2,
+      "fastestFinish": 5,
+      "slowestFinish": 9,
+      "collisionRejected": 7,
+      "handoffRejected": 0,
+      "examined": 136,
+      "representatives": [
+        {
+          "finish": 5,
+          "idle": 2,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "K",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "K",
+              "H",
+              "",
+              "A",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 4,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "K",
+                "E",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "K",
+              "",
+              "",
+              "E",
+              "H",
+              "",
+              "",
+              "A"
+            ],
+            "C": [
+              "",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "H",
+              "",
+              "",
+              "A"
+            ],
+            "C": [
+              "",
+              "E",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 7,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "K",
+                "H",
+                "A"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "K",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "J",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "K",
+              "H",
+              "",
+              "A"
+            ],
+            "C": [
+              "",
+              "",
+              "K",
+              "",
+              "E",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0115",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 5,
+      "fastestFinish": 6,
+      "slowestFinish": 6,
+      "collisionRejected": 0,
+      "handoffRejected": 6,
+      "examined": 67,
+      "representatives": [
+        {
+          "finish": 6,
+          "idle": 5,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "J",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "E",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 6,
+          "idle": 5,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "J",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "J",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "J",
+              "",
+              "",
+              "E",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0116",
+      "schedules": 4,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 2,
+      "fastestFinish": 6,
+      "slowestFinish": 10,
+      "collisionRejected": 2,
+      "handoffRejected": 0,
+      "examined": 84,
+      "representatives": [
+        {
+          "finish": 6,
+          "idle": 2,
+          "paths": [
+            [
+              "A",
+              [
+                "D",
+                "J",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "E",
+                "D"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "J",
+              "",
+              "",
+              "H",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "K",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "E",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 10,
+          "idle": 9,
+          "paths": [
+            [
+              "A",
+              [
+                "D",
+                "J",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "J",
+                "D"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "J",
+              "",
+              "",
+              "H",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "K",
+              "",
+              "",
+              "D",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "D",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0117",
+      "schedules": 4,
+      "routeFamilies": 4,
+      "minTotalIdleBeforeDelivery": 0,
+      "fastestFinish": 3,
+      "slowestFinish": 6,
+      "collisionRejected": 0,
+      "handoffRejected": 0,
+      "examined": 33,
+      "representatives": [
+        {
+          "finish": 3,
+          "idle": 0,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "G"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "G",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 4,
+          "idle": 1,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "J",
+                "G"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "J",
+              "",
+              "G",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 5,
+          "idle": 1,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "K",
+                "G"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "K",
+              "",
+              "G",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 6,
+          "idle": 2,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "S",
+                "G"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "",
+              "",
+              "S",
+              "",
+              "",
+              "G"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0118",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 9,
+      "fastestFinish": 8,
+      "slowestFinish": 8,
+      "collisionRejected": 0,
+      "handoffRejected": 2,
+      "examined": 68,
+      "representatives": [
+        {
+          "finish": 8,
+          "idle": 9,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "K",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "D",
+              "",
+              ""
+            ],
+            "C": [
+              "K",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "A",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 8,
+          "idle": 9,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "K",
+                "J"
+              ]
+            ],
+            [
+              "B",
+              [
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "K",
+                "A"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "K",
+              "J",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "D",
+              "",
+              ""
+            ],
+            "C": [
+              "K",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "A",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0119",
+      "schedules": 3,
+      "routeFamilies": 3,
+      "minTotalIdleBeforeDelivery": 6,
+      "fastestFinish": 7,
+      "slowestFinish": 8,
+      "collisionRejected": 1,
+      "handoffRejected": 0,
+      "examined": 79,
+      "representatives": [
+        {
+          "finish": 7,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "J",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "K",
+              "D",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "E",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 7,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "K",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "S",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "K",
+              "D",
+              "",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "S",
+              "E",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 8,
+          "idle": 6,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "H",
+                "S",
+                "E"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "D",
+              "",
+              ""
+            ],
+            "C": [
+              "",
+              "",
+              "",
+              "S",
+              "E",
+              "",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TP-0120",
+      "schedules": 2,
+      "routeFamilies": 2,
+      "minTotalIdleBeforeDelivery": 5,
+      "fastestFinish": 9,
+      "slowestFinish": 9,
+      "collisionRejected": 2,
+      "handoffRejected": 0,
+      "examined": 74,
+      "representatives": [
+        {
+          "finish": 9,
+          "idle": 5,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "Q",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "J",
+                "K",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "Q",
+              "",
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "J",
+              "",
+              "K",
+              "",
+              "H",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        {
+          "finish": 9,
+          "idle": 5,
+          "paths": [
+            [
+              "A",
+              [
+                "A",
+                "H"
+              ]
+            ],
+            [
+              "B",
+              [
+                "H",
+                "J",
+                "D"
+              ]
+            ],
+            [
+              "C",
+              [
+                "D",
+                "J",
+                "K",
+                "H"
+              ]
+            ]
+          ],
+          "plan": {
+            "A": [
+              "H",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "B": [
+              "",
+              "",
+              "",
+              "",
+              "J",
+              "",
+              "",
+              "D",
+              ""
+            ],
+            "C": [
+              "",
+              "J",
+              "",
+              "K",
+              "",
+              "H",
+              "",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
