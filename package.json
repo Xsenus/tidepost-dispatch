@@ -11,7 +11,8 @@
     "check:release": "node --experimental-strip-types scripts/catalog.mjs --release",
     "check:campaign-profile": "node --experimental-strip-types scripts/check-campaign-profile.mjs",
     "check:campaign-120-profile": "node --experimental-strip-types scripts/check-campaign-120-profile.mjs",
-    "check:campaign-144-curation": "node --experimental-strip-types scripts/check-campaign-144-curation.mjs"
+    "check:campaign-144-curation": "node --experimental-strip-types scripts/check-campaign-144-curation.mjs",
+    "check:campaign-168-curation": "node --experimental-strip-types scripts/check-campaign-168-curation.mjs"
   },
   "engines": {
     "node": ">=22.14.0"

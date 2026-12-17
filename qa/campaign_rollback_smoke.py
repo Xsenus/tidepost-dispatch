@@ -8,7 +8,9 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 from browser_smoke import ROOT, Handler, open_contract
 
-def check(prior):
+def check(prior, prior_count, current_count, anchor_id, latest_id):
+    anchor_group=f"{(int(anchor_id[3:])-1)//8+1:02}"
+    last_group=f"{(int(latest_id[3:])-1)//8+1:02}"
     current=ROOT/"dist"
     for root in (current,prior):
         assert (root/"index.html").is_file(), root
@@ -41,7 +43,9 @@ def check(prior):
         expect(page.locator("#levels option:checked")).to_contain_text("✓")
 
     def raw(page): return page.evaluate("localStorage.getItem('tidepost.dispatch.v2')")
-    def anchor(page): expect(page.locator("#levels")).to_have_value("TP-0120")
+    def anchor(page):
+        expect(page.locator("#levels")).to_have_value(anchor_id)
+        expect(page.locator("#chapters")).to_have_value(anchor_group)
     def temporary(page): expect(page.locator("#save-state")).to_contain_text("Временная сессия")
     with ThreadingHTTPServer(("127.0.0.1",0),TwoBuilds) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -58,35 +62,36 @@ def check(prior):
                     page.goto(f"{base}/{path}",wait_until="networkidle")
                     return page
                 older=window("prior")
-                expect(older.locator("#chapters option")).to_have_count(15)
-                complete(older,"TP-0120")
-                previous=json.loads(raw(older))["entries"]["TP-0120"]
+                expect(older.locator("#chapters option")).to_have_count(prior_count)
+                complete(older,anchor_id)
+                previous=json.loads(raw(older))["entries"][anchor_id]
                 newer=window("current")
-                expect(newer.locator("#chapters option")).to_have_count(18)
+                expect(newer.locator("#chapters option")).to_have_count(current_count)
                 anchor(newer)
                 expect(newer.locator("#levels option:checked")).to_contain_text("✓")
-                complete(newer,"TP-0144")
+                complete(newer,latest_id)
                 latest=raw(newer)
-                assert json.loads(latest)["entries"]["TP-0120"]==previous
-                assert json.loads(latest)["entries"]["TP-0144"]["completed"]
+                assert json.loads(latest)["entries"][anchor_id]==previous
+                assert json.loads(latest)["entries"][latest_id]["completed"]
                 # First old tab is deliberately still open. A save must refuse
                 # the new nonempty entry even before a reload of the old app.
                 older.locator("#boats button").first.click()
-                assert older.locator("#move-0").input_value()
-                older.select_option("#move-0","")
+                first_move=next(t for t, command in enumerate(next(iter(previous["plan"].values()))) if command)
+                assert older.locator(f"#move-{first_move}").input_value()
+                older.select_option(f"#move-{first_move}","")
                 temporary(older)
                 assert raw(older)==latest
                 # The same check on old application startup, then a real edit.
                 older.reload()
                 temporary(older)
-                open_contract(older,"TP-0120")
+                open_contract(older,anchor_id)
                 expect(older.locator("#levels option:checked")).to_contain_text("✓")
                 older.locator("#boats button").first.click()
-                older.select_option("#move-0","")
+                older.select_option(f"#move-{first_move}","")
                 assert raw(older)==latest
                 newer.reload()
-                expect(newer.locator("#levels")).to_have_value("TP-0144")
-                expect(newer.locator("#chapters")).to_have_value("18")
+                expect(newer.locator("#levels")).to_have_value(latest_id)
+                expect(newer.locator("#chapters")).to_have_value(last_group)
                 expect(newer.locator("#levels option:checked")).to_contain_text("✓")
                 assert raw(newer)==latest
                 assert not errors, errors
@@ -99,4 +104,9 @@ def check(prior):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("prior_dist",type=Path)
-    check(parser.parse_args().prior_dist.resolve())
+    parser.add_argument("--prior-count",type=int,default=18)
+    parser.add_argument("--current-count",type=int,default=21)
+    parser.add_argument("--anchor-id",default="TP-0144")
+    parser.add_argument("--latest-id",default="TP-0168")
+    args=parser.parse_args()
+    check(args.prior_dist.resolve(),args.prior_count,args.current_count,args.anchor_id,args.latest_id)
