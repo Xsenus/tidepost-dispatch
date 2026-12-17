@@ -1,3 +1,4 @@
+import { campaignFifteenth } from "./campaign-fifteenth.ts";
 import { campaignFourteenth } from "./campaign-fourteenth.ts";
 import { campaignThirteenth } from "./campaign-thirteenth.ts";
 import { campaignTwelfth } from "./campaign-twelfth.ts";
@@ -132,6 +133,7 @@ const authored = [
   ...campaignTwelfth,
   ...campaignThirteenth,
   ...campaignFourteenth,
+  ...campaignFifteenth,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -222,6 +224,9 @@ export function chapter(id: string) {
         "Время у берега",
         "Пути и повороты",
         "Два письма у причала",
+        "Разные пристани",
+        "Встречные окна",
+        "Печать отправителя",
       ][i - 1] ?? "Дальние воды",
   };
 }
