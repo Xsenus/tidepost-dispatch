@@ -72,7 +72,7 @@
     {
       "id": "TP-0486",
       "routeSignature": "83eeac873103ab229d596a0a27ae60f81a8fb9d6b7bb5b5c3225ea63ab93559d",
-      "editorialWhy": "Доказать независимость двух решений и невозможность перескочить в компонент соседа.",
+      "editorialWhy": "Сохранить выбор первого выхода Крачки в такте 1 на двух полосах, не сдвигая ранний ход Чайки.",
       "routeFamilies": 6,
       "winningSchedules": 9,
       "minTotalIdle": 0,
