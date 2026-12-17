@@ -100,10 +100,17 @@ test("the receiving boat must wait on its handoff but still respect the independ
   assert.equal(competing.problem.tick, 4);
 });
 
-test("a delayed common handoff narrows only one receiving hull, with the other still able to go direct", () => {
+test("a delayed common handoff removes routes for both receiving hulls", () => {
   const early = { A: { 0: "H", 1: "R" }, B: { 3: "D" }, C: { 4: "E" } };
   const late = { A: { 0: "S", 2: "R" }, B: { 5: "J", 6: "D" }, C: { 5: "E" } };
   wonIn(play(205, early), 6);
+  wonIn(play(205, { ...early, C: { 3: "J", 4: "E" } }), 5);
   wonIn(play(205, late), 8);
   assert.equal(play(205, { ...late, B: { 5: "D" } }).problem.code, "phase");
+  const shared = play(205, { ...late, C: { 5: "J", 7: "E" } });
+  assert.equal(shared.problem.code, "collision");
+  assert.equal(shared.problem.tick, 5);
+  const closed = play(205, { ...late, C: { 6: "J", 7: "E" } });
+  assert.equal(closed.problem.code, "phase");
+  assert.equal(closed.problem.tick, 6);
 });
