@@ -78,14 +78,29 @@ test("an earlier arrival frees the reverse lane, but using it the same tick in b
   blocked(play(342, { A, B: { 2: "E" } }), "collision", 2, ["A", "B"]);
 });
 
-test("one middle change resolves a counterflow without changing the other two starts", () => {
+test("either middle alternative removes the tick-one counterflow with unchanged departure times", () => {
   const A = { 0: "H", 1: "K", 3: "D" },
-    B = { 0: "S", 1: "E" };
+    B = { 0: "S", 1: "E" },
+    C = { 0: "K", 1: "H" };
+  blocked(play(348, { A, B, C }), "collision", 1, ["A", "C"]);
   wonIn(play(348, { A, B, C: { 0: "S", 2: "H" } }), 4);
-  blocked(play(348, { A, B, C: { 0: "K", 1: "H" } }), "collision", 1, [
-    "A",
-    "C",
-  ]);
+  wonIn(play(348, { A: { 0: "H", 1: "S", 2: "K", 3: "D" }, B, C }), 4);
+});
+
+test("one lost handoff tick closes all three TP353 routes but leaves TP305 direct", () => {
+  const early = { 0: "R" },
+    late = { 0: "H", 2: "R" },
+    C = { 0: "R" };
+  for (const B of [{ 3: "D" }, { 3: "K", 4: "D" }, { 3: "S", 4: "D" }]) {
+    const run = play(353, { A: early, B, C });
+    wonIn(run, 6);
+    assert.equal(run.frames[2].hulls.find((h) => h.id === "A").arrived, 2);
+  }
+  blocked(play(353, { A: late, B: { 3: "D" }, C }), "transfer", 3, ["A", "B"]);
+  blocked(play(353, { A: late, B: { 4: "D" }, C }), "phase", 4, ["B"]);
+  for (const via of ["K", "S"])
+    blocked(play(353, { A: late, B: { 4: via, 5: "D" }, C }), "phase", 5, ["B"]);
+  wonIn(play(305, { A: late, B: { 4: "D" }, C }), 6);
 });
 
 test("one narrow lane supports both arrival orders because the exit windows differ", () => {
