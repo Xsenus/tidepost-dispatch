@@ -3,6 +3,7 @@ import { simulate, normalize, validate } from "../src/core.ts";
 import { solve } from "../src/solver.ts";
 import { createHash } from "node:crypto";
 import { writeFileSync, readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 // Remove presentation and canonicalize port/boat permutations and lane orientation.
 // Upper bound is explicit; switch to partition refinement before admitting larger graphs.
@@ -82,7 +83,10 @@ export function audit(ls) {
     };
   });
 }
-if (process.argv[1]?.endsWith("catalog.mjs")) {
+if (
+  process.argv[1] &&
+  pathToFileURL(process.argv[1]).href === import.meta.url
+) {
   const rows = audit(levels).map((row) => {
     const meta = study.get(row.id);
     if (!meta || !meta.objective || !meta.family)

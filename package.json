@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test test/*.test.mjs",
     "check:catalog": "node --experimental-strip-types scripts/catalog.mjs",
-    "check:release": "node --experimental-strip-types scripts/catalog.mjs --release"
+    "check:release": "node --experimental-strip-types scripts/catalog.mjs --release",
+    "build:release": "npm run check:release && tsc --noEmit && vite build --outDir dist-release",
+    "bench:catalog": "node --experimental-strip-types scripts/bench-catalog.mjs"
   },
   "engines": {
     "node": ">=22.14.0"
