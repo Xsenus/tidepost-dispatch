@@ -148,6 +148,10 @@ function render() {
   for (const b of level.boats) {
     const btn = document.createElement("button");
     btn.textContent = b.id + " · " + boatName(b.id);
+    const due = document.createElement("small");
+    due.className = "boat-due";
+    due.textContent = "До такта " + b.due;
+    btn.append(document.createTextNode(" "), due);
     btn.setAttribute("aria-pressed", String(b.id === active));
     btn.onclick = () => {
       active = b.id;
@@ -170,6 +174,31 @@ function render() {
     (b.from
       ? " Пересадка после доставки лодкой «" + boatName(b.from) + "»."
       : "");
+  const opening = level.lanes.flatMap((e) => {
+    const dest = e.a === b.start ? e.b : e.b === b.start ? e.a : "";
+    if (!dest) return [];
+    const phases = Array.from({ length: level.period }, (_, i) => i).filter(
+      (start) =>
+        Array.from(
+          { length: e.length },
+          (_, i) => (start + i) % level.period,
+        ).every((phase) => e.phases.includes(phase)),
+    );
+    return [
+      port(dest) +
+        " (" +
+        (!phases.length
+          ? "нет полного окна"
+          : phases.length === level.period
+            ? "все фазы"
+            : "фазы " + phases.join(", ")) +
+        ")",
+    ];
+  });
+  $("start-windows").textContent =
+    "Выход из первого порта по приливу: " +
+    (opening.join("; ") || "нет прямых проходов") +
+    ".";
   const rows = $("rows");
   rows.replaceChildren();
   for (let t = 0; t < level.horizon; t++) {
@@ -178,9 +207,16 @@ function render() {
     label.id = "row-" + t;
     const cap = document.createElement("b");
     cap.textContent = "Такт " + t;
+    const phase = document.createElement("small");
+    phase.className = "tick-phase";
+    phase.textContent = "Фаза " + (t % level.period);
+    cap.append(phase);
     const sel = document.createElement("select");
     sel.id = "move-" + t;
-    sel.setAttribute("aria-label", boatName(active) + ", такт " + t);
+    sel.setAttribute(
+      "aria-label",
+      boatName(active) + ", такт " + t + ", фаза " + (t % level.period),
+    );
     sel.add(new Option("Постой / в пути", ""));
     for (const p of level.ports) sel.add(new Option("→ " + p.name, p.id));
     sel.value = plan()[active][t];

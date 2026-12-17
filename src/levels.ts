@@ -1,3 +1,4 @@
+import { campaignFourth } from "./campaign-fourth.ts";
 import { campaignThird } from "./campaign-third.ts";
 import { campaignSecond } from "./campaign-second.ts";
 import { campaign, type Study } from "./campaign.ts";
@@ -106,7 +107,12 @@ const tutorial: Level[] = raw.map(
   }),
 );
 
-const authored = [...campaign, ...campaignSecond, ...campaignThird];
+const authored = [
+  ...campaign,
+  ...campaignSecond,
+  ...campaignThird,
+  ...campaignFourth,
+];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
 const foundation: Study[] = [
@@ -163,6 +169,9 @@ export function chapter(id: string) {
         "Сигналы у бакенов",
         "Чужие расписания",
         "Дальняя смена",
+        "Дежурные окна",
+        "Пересадки на пределе",
+        "Последний прилив",
       ][i - 1] ?? "Дальние воды",
   };
 }

@@ -1,3 +1,4 @@
 # Keep replay manifests byte-for-byte reproducible on Windows and Unix.
 qa/catalog.json text eol=lf
+qa/campaign-96-profile.json text eol=lf
 *.png binary

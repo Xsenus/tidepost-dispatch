@@ -9,7 +9,7 @@ from browser_smoke import ROOT, CAPTURES, Handler
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,73)]
+    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,97)]
     assert (ROOT/"dist/index.html").is_file(), "npm run build first"
     CAPTURES.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=ROOT/"dist")) as server:
@@ -24,10 +24,22 @@ def check():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
                 page.goto(base,wait_until="networkidle")
-                assert page.locator("#levels option").count()==72
+                assert page.locator("#levels option").count()==96
+                for cid, due, opening, phase in [
+                    ("TP-0073", "До такта 6", "Шлюз (фазы 0)", "Фаза 5"),
+                    ("TP-0079", "До такта 3", "Луга (фазы 0)", "Фаза 2"),
+                    ("TP-0096", "До такта 3", "Шлюз (фазы 0)", "Фаза 3"),
+                ]:
+                    page.select_option("#levels",cid)
+                    expect(page.locator("#boats button").first).to_contain_text(due)
+                    expect(page.locator("#start-windows")).to_contain_text(opening)
+                    expect(page.locator(".tick-phase").filter(has_text=phase).first).to_be_visible()
                 for e in manifest:
                     page.select_option("#levels",e["id"])
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,e["id"])
+                    assert page.evaluate("""[...document.querySelectorAll("#boats button, #rows select")].every(el=>{
+                       const box=el.getBoundingClientRect();return box.width>=44 && box.height>=44;
+                    })"""), (width,e["id"],"compact controls")
                     page.evaluate("""entry => {
                       for (const [boat, orders] of Object.entries(entry.replay)) {
                         const btn=[...document.querySelectorAll("#boats button")]
@@ -50,9 +62,9 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 09 · Дальняя смена")
-                    page.screenshot(path=CAPTURES/f"campaign-72-{width}.png",full_page=True)
-                expect(page.locator("#tide-period")).to_have_text("Цикл: 5 фаз")
+                    expect(page.locator("#series-footer")).to_contain_text("№ 12 · Последний прилив")
+                    page.screenshot(path=CAPTURES/f"campaign-96-{width}.png",full_page=True)
+                expect(page.locator("#tide-period")).to_have_text("Цикл: 6 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
                     ("TP-0033","05 · Перекрёстки","4 фазы"),
@@ -66,17 +78,23 @@ def check():
                     ("TP-0064","08 · Чужие расписания","6 фаз"),
                     ("TP-0065","09 · Дальняя смена","6 фаз"),
                     ("TP-0072","09 · Дальняя смена","5 фаз"),
+                    ("TP-0073","10 · Дежурные окна","6 фаз"),
+                    ("TP-0080","10 · Дежурные окна","4 фазы"),
+                    ("TP-0081","11 · Пересадки на пределе","4 фазы"),
+                    ("TP-0088","11 · Пересадки на пределе","4 фазы"),
+                    ("TP-0089","12 · Последний прилив","6 фаз"),
+                    ("TP-0096","12 · Последний прилив","6 фаз"),
                 ]:
                     page.select_option("#levels",cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
                     expect(page.locator("#atlas")).to_have_text(f"ПОЛЕВОЙ АТЛАС · {expected_chapter[:2]}")
                     expect(page.locator("#tide-period")).to_contain_text(expected_tide)
                 page.reload()
-                assert page.locator("#levels").input_value()=="TP-0072"
+                assert page.locator("#levels").input_value()=="TP-0096"
                 assert all(text.endswith("✓") for text in page.locator("#levels option").all_text_contents())
                 assert not errors, errors
                 assert all(urlsplit(u).netloc==urlsplit(base).netloc for u in network)
-                print(f"PASS {width}x{height}: 72/72 campaign schedules through actual UI, progress reloaded")
+                print(f"PASS {width}x{height}: 96/96 campaign schedules through actual UI, progress reloaded")
                 ctx.close()
             browser.close()
         server.shutdown()

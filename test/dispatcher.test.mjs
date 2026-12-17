@@ -1,3 +1,4 @@
+import { profile } from "../scripts/campaign-profile.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { levels, study, chapter } from "../src/levels.ts";
@@ -119,8 +120,8 @@ test("canonical content ignores labels, map reflection, ordering, identifier nam
 });
 test("all replay proofs from distinct independently solved levels", () => {
   const m = audit(levels);
-  assert.equal(m.length, 72);
-  assert.equal(new Set(m.map((x) => x.signature)).size, 72);
+  assert.equal(m.length, 96);
+  assert.equal(new Set(m.map((x) => x.signature)).size, 96);
 });
 test("save rejects future/incompatible schema and read-only fallback preserves original", () => {
   const s = fresh(levels);
@@ -310,16 +311,16 @@ test("only well-formed and empty foreign progress may be discarded", () => {
   }
 });
 
-test("all 72 IDs are stable, revisions valid and every contract has a distinct objective", () => {
+test("all 96 IDs are stable, revisions valid and every contract has a distinct objective", () => {
   assert.deepEqual(
     levels.map((l) => l.id).sort(),
     Array.from(
-      { length: 72 },
+      { length: 96 },
       (_, i) => "TP-" + String(i + 1).padStart(4, "0"),
     ),
   );
-  assert.equal(study.size, 72);
-  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 72);
+  assert.equal(study.size, 96);
+  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 96);
   for (const l of levels)
     assert.ok(Number.isSafeInteger(l.version) && l.version >= 1);
 });
@@ -534,4 +535,43 @@ test("the obstacle at 58 is an occupied interval, not simultaneous dispatch", ()
     play(58, { A: { 0: "J", 1: "K", 3: "D" }, B: { 3: "J", 5: "H" } }).status,
     "won",
   );
+});
+
+test("curation distinguishes route families from waits, deadlocks, and post-win commands", () => {
+  const profiles = levels.slice(72).map((l) => profile(l));
+  const selected = (n) =>
+    profiles.find((x) => x.id === "TP-" + String(n).padStart(4, "0"));
+  assert.equal(profiles.length, 24);
+  assert.equal(profiles.filter((x) => x.routeFamilies >= 2).length, 13);
+  assert.equal(selected(73).routeFamilies, 2);
+  assert.equal(selected(73).schedules, 5);
+  assert.equal(selected(74).schedules, 1);
+  assert.equal(selected(79).routeFamilies, 3);
+  assert.ok(selected(79).handoffRejected > 0);
+  assert.equal(selected(83).collisionRejected, 1);
+  assert.equal(selected(91).minTotalIdleBeforeDelivery, 19);
+  assert.equal(selected(95).routeFamilies, 5);
+  assert.equal(selected(95).schedules, 47);
+  assert.ok(selected(95).collisionRejected > 0);
+  for (const x of profiles)
+    for (const sample of x.representatives) {
+      for (const orders of Object.values(sample.plan))
+        assert.ok(orders.slice(sample.finish).every((x) => x === ""));
+    }
+});
+
+test("a brief match at the decisive opening rejects early transfer then allows a true alternative", () => {
+  const early = play(88, { A: { 0: "H" }, B: { 3: "J" }, C: { 4: "D" } });
+  assert.equal(early.problem.code, "transfer");
+  assert.equal(
+    play(88, { A: { 0: "H" }, B: { 3: "J" }, C: { 5: "K", 6: "D" } }).status,
+    "won",
+  );
+  for (const a of [{ 0: "H" }, { 0: "K", 2: "H" }]) {
+    assert.equal(
+      play(96, { A: a, B: { 4: "J", 6: "D" }, C: { 4: "U", 5: "J", 7: "E" } })
+        .status,
+      "won",
+    );
+  }
 });
