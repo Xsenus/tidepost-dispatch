@@ -12,6 +12,12 @@ CAPTURES = ROOT / "docs" / "media"
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *_): pass
 
+def open_contract(page, contract_id):
+    group=f"{(int(contract_id[3:])-1)//8+1:02}"
+    if page.locator("#chapters").input_value()!=group:
+        page.select_option("#chapters",group)
+    page.select_option("#levels",contract_id)
+
 def check():
     manifest = json.loads((ROOT / "qa/catalog.json").read_text(encoding="utf8"))["levels"]
     assert (ROOT / "dist/index.html").exists(), "npm run build first"
@@ -38,7 +44,7 @@ def check():
                     page.keyboard.press("End");page.keyboard.press("Home");page.keyboard.press("ArrowDown")
                     assert page.locator("#move-0").input_value() != ""
                 for entry in manifest[:5]:
-                    page.select_option("#levels",entry["id"])
+                    open_contract(page,entry["id"])
                     for boat,orders in entry["replay"].items():
                         page.locator("#boats button").filter(has_text=f"{boat} ·").click()
                         for tick,port in enumerate(orders):
@@ -66,7 +72,7 @@ def check():
                     assert page.locator("#levels option:checked").inner_text().endswith("✓")
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0005"
-                assert all(name.endswith("✓") for name in page.locator("#levels option").all_text_contents()[:5])
+                assert all(name.endswith("✓") for name in page.locator("#levels option:not([value=''])").all_text_contents()[:5])
                 # A deliberate early handoff is rejected. Editing restores the complete playable path.
                 page.locator("#boats button").filter(has_text="B ·").click()
                 page.select_option("#move-1","D")

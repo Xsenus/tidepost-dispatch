@@ -25,7 +25,21 @@
           <h1 id="title"></h1>
           <p id="brief"></p>
         </div>
-        <label class="selectbox">Контракт<select id="levels"></select></label>
+        <div
+          class="catalog-navigation"
+          role="group"
+          aria-label="Выбор контракта"
+        >
+          <div class="selectbox">
+            <label for="chapters">Глава</label>
+            <select id="chapters" aria-describedby="catalog-note"></select>
+          </div>
+          <div class="selectbox">
+            <label for="levels">Контракт</label>
+            <select id="levels" aria-describedby="catalog-note"></select>
+          </div>
+          <p id="catalog-note" role="status"></p>
+        </div>
       </section>
       <div class="workbench">
         <section class="chart" aria-label="Карта и прогноз">

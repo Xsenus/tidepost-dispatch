@@ -5,7 +5,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
-from browser_smoke import ROOT, CAPTURES, Handler
+from browser_smoke import ROOT, CAPTURES, Handler, open_contract
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
@@ -24,7 +24,8 @@ def check():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
                 page.goto(base,wait_until="networkidle")
-                assert page.locator("#levels option").count()==120
+                assert page.locator("#chapters option").count()==15
+                assert page.locator("#levels option:not([value=''])").count()==8
                 for cid, due, opening, phase in [
                     ("TP-0073", "До такта 6", "Шлюз (фазы 0)", "Фаза 5"),
                     ("TP-0079", "До такта 3", "Луга (фазы 0)", "Фаза 2"),
@@ -32,12 +33,12 @@ def check():
                     ("TP-0097", "До такта 5", "Шлюз (фазы 0, 1)", "Фаза 4"),
                     ("TP-0120", "До такта 3", "Шлюз (фазы 0)", "Фаза 5"),
                 ]:
-                    page.select_option("#levels",cid)
+                    open_contract(page,cid)
                     expect(page.locator("#boats button").first).to_contain_text(due)
                     expect(page.locator("#start-windows")).to_contain_text(opening)
                     expect(page.locator(".tick-phase").filter(has_text=phase).first).to_be_visible()
                 for e in manifest:
-                    page.select_option("#levels",e["id"])
+                    open_contract(page,e["id"])
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,e["id"])
                     assert page.evaluate("""[...document.querySelectorAll("#boats button, #rows select")].every(el=>{
                        const box=el.getBoundingClientRect();return box.width>=44 && box.height>=44;
@@ -65,7 +66,7 @@ def check():
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
                     expect(page.locator("#series-footer")).to_contain_text("№ 15 · Большая смена")
-                    page.screenshot(path=CAPTURES/f"campaign-120-{width}.png",full_page=True)
+                    page.screenshot(path=CAPTURES/f"navigation-campaign-{width}.png",full_page=True)
                 expect(page.locator("#tide-period")).to_have_text("Цикл: 6 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
@@ -93,13 +94,21 @@ def check():
                     ("TP-0113","15 · Большая смена","6 фаз"),
                     ("TP-0120","15 · Большая смена","6 фаз"),
                 ]:
-                    page.select_option("#levels",cid)
+                    open_contract(page,cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
                     expect(page.locator("#atlas")).to_have_text(f"ПОЛЕВОЙ АТЛАС · {expected_chapter[:2]}")
                     expect(page.locator("#tide-period")).to_contain_text(expected_tide)
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0120"
-                assert all(text.endswith("✓") for text in page.locator("#levels option").all_text_contents())
+                assert page.locator("#chapters").input_value()=="15"
+                for chapter_id in [f"{n:02}" for n in range(1,16)]:
+                    page.select_option("#chapters",chapter_id)
+                    group_options=page.locator("#levels option:not([value=''])")
+                    assert group_options.count()==8
+                    assert all(text.endswith("✓") for text in group_options.all_text_contents())
+                    assert "0120" in page.locator("#kicker").inner_text()
+                page.reload()
+                assert page.locator("#levels").input_value()=="TP-0120"
                 assert not errors, errors
                 assert all(urlsplit(u).netloc==urlsplit(base).netloc for u in network)
                 print(f"PASS {width}x{height}: 120/120 campaign schedules through actual UI, progress reloaded")

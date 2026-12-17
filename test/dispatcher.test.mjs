@@ -1,3 +1,4 @@
+import { indexCampaign } from "../src/campaign-nav.ts";
 import { profile } from "../scripts/campaign-profile.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -654,4 +655,13 @@ test("revision 2 invalidates only the prior TP-0114 plan and completion", () => 
     plan: empty(at(114)),
   });
   assert.deepEqual(migrated.entries[keep], saved.entries[keep]);
+});
+
+test("navigation keeps an exact full ID index and at most eight contracts per group", () => {
+  const { groups, byId } = indexCampaign(levels, chapter);
+  assert.equal(byId.size, 120);
+  assert.equal(groups.size, 15);
+  assert.ok([...groups.values()].every((g) => g.entries.length === 8));
+  assert.equal(byId.get("TP-0120").group.number, "15");
+  assert.equal(byId.get("TP-0001").group.number, "01");
 });

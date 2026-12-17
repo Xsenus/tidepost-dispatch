@@ -4,6 +4,7 @@ import { simulate, type Problem, type Run } from "./core.ts";
 import { levels, boatName, chapter } from "./levels.ts";
 import { loadSave, fresh, writeSave } from "./save.ts";
 import { chart } from "./chart.ts";
+import { mountCampaignNavigation } from "./campaign-nav.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 let store: Storage | undefined;
@@ -17,7 +18,8 @@ const load = store
   : { value: fresh(levels), canWrite: false };
 const state = load.value;
 let canWrite = load.canWrite;
-let level = levels.find((l) => l.id === state.selected)!,
+const levelById = new Map(levels.map((l) => [l.id, l]));
+let level = levelById.get(state.selected)!,
   active = level.boats[0].id,
   tick = 0,
   running = false,
@@ -108,7 +110,7 @@ function draw() {
       sound.play(true);
       state.entries[level.id].completed = true;
       persist();
-      updateList();
+      navigation.refreshCompletion(level.id);
     }
   } else
     status(
@@ -119,21 +121,7 @@ function draw() {
   refreshControls();
   return r.status;
 }
-function updateList() {
-  const sel = $<HTMLSelectElement>("levels");
-  sel.replaceChildren(
-    ...levels.map(
-      (l, i) =>
-        new Option(
-          i + 1 + ". " + l.title + (state.entries[l.id].completed ? " ✓" : ""),
-          l.id,
-        ),
-    ),
-  );
-  sel.value = level.id;
-}
 function render() {
-  updateList();
   const series = chapter(level.id);
   $("atlas").textContent = "ПОЛЕВОЙ АТЛАС · " + series.number;
   $("kicker").textContent =
@@ -248,15 +236,24 @@ function render() {
   );
   draw();
 }
-$("levels").onchange = () => {
-  resetPreview();
-  level = levels.find((l) => l.id === $<HTMLSelectElement>("levels").value)!;
-  active = level.boats[0].id;
-  state.selected = level.id;
-  $("advice").hidden = true;
-  persist();
-  render();
-};
+const navigation = mountCampaignNavigation(
+  $<HTMLSelectElement>("chapters"),
+  $<HTMLSelectElement>("levels"),
+  $("catalog-note"),
+  levels,
+  chapter,
+  level.id,
+  (id) => state.entries[id].completed,
+  (id) => {
+    resetPreview();
+    level = levelById.get(id)!;
+    active = level.boats[0].id;
+    state.selected = id;
+    $("advice").hidden = true;
+    persist();
+    render();
+  },
+);
 $("rewind").onclick = () => {
   resetPreview();
   draw();

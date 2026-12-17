@@ -1,0 +1,93 @@
+"""Keyboard/reload/DOM identity checks against the built game navigation."""
+import threading
+from functools import partial
+from http.server import ThreadingHTTPServer
+from playwright.sync_api import sync_playwright, expect
+from browser_smoke import ROOT, CAPTURES, Handler, open_contract
+
+def check():
+    assert (ROOT/"dist/index.html").is_file()
+    with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=ROOT/"dist")) as server:
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        base=f"http://127.0.0.1:{server.server_port}"
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch()
+            for width,height in [(320,568),(390,844),(1440,900)]:
+                ctx=browser.new_context(viewport={"width":width,"height":height},reduced_motion="reduce")
+                page=ctx.new_page()
+                page.goto(base,wait_until="networkidle")
+                chapters=page.get_by_label("Глава",exact=True)
+                levels=page.get_by_label("Контракт",exact=True)
+                expect(chapters).to_have_value("01")
+                expect(levels).to_have_value("TP-0001")
+                page.select_option("#move-0","H")
+                page.select_option("#move-1","D")
+                saved=page.evaluate("localStorage.getItem('tidepost.dispatch.v2')")
+                chapters.focus()
+                page.keyboard.press("End")
+                expect(chapters).to_be_focused()
+                expect(chapters).to_have_value("15")
+                expect(levels).to_have_value("")
+                expect(page.locator("#catalog-note")).to_contain_text("Открыт контракт 0001 из главы 01")
+                expect(page.locator("#title")).to_have_text("Письмо смотрителю")
+                assert page.evaluate("localStorage.getItem('tidepost.dispatch.v2')")==saved
+
+                # Finishing the active game doesn't rebuild the other open chapter.
+                page.evaluate("""window.__navProbe=document.querySelector('#levels option[value="TP-0120"]')""")
+                page.locator("#step").click()
+                page.locator("#step").click()
+                expect(page.locator("#result")).to_have_class("win")
+                assert page.evaluate("""window.__navProbe===document.querySelector('#levels option[value="TP-0120"]')""")
+                assert page.evaluate("JSON.parse(localStorage.getItem('tidepost.dispatch.v2')).selected")=="TP-0001"
+
+                chapters.focus()
+                page.keyboard.press("Home")
+                expect(chapters).to_have_value("01")
+                expect(levels).to_have_value("TP-0001")
+                assert page.locator("#levels option:checked").inner_text().endswith("✓")
+                page.evaluate("""window.__navProbe=document.querySelector('#levels option[value="TP-0001"]')""")
+                page.locator("#boats button").first.click()
+                page.locator("#hint").click()
+                assert page.evaluate("""window.__navProbe===document.querySelector('#levels option[value="TP-0001"]')""")
+
+                chapters.focus()
+                page.keyboard.press("End")
+                if width==390:
+                    CAPTURES.mkdir(parents=True,exist_ok=True)
+                    page.screenshot(path=CAPTURES/"navigation-browse-390.png",full_page=True)
+                page.keyboard.press("Tab")
+                expect(levels).to_be_focused()
+                page.keyboard.press("End")
+                expect(levels).to_have_value("TP-0120")
+                expect(levels).to_be_focused()
+                expect(page.locator("#kicker")).to_contain_text("0120")
+                assert page.evaluate("JSON.parse(localStorage.getItem('tidepost.dispatch.v2')).selected")=="TP-0120"
+
+                page.select_option("#chapters","03")
+                expect(levels).to_have_value("")
+                expect(page.locator("#kicker")).to_contain_text("0120")
+                page.reload()
+                expect(chapters).to_have_value("15")
+                expect(levels).to_have_value("TP-0120")
+                expect(page.locator("#kicker")).to_contain_text("0120")
+                # Chapter filtering must not turn other chapters into foreign
+                # saved records. Write TP-0120 with TP-0001 still completed.
+                page.select_option("#move-0","Q")
+                expect(page.locator("#save-state")).to_contain_text("Прогресс на этом устройстве")
+                page.reload()
+                expect(levels).to_have_value("TP-0120")
+                assert page.locator("#move-0").input_value()=="Q"
+                assert page.evaluate("JSON.parse(localStorage.getItem('tidepost.dispatch.v2')).entries['TP-0001'].completed")
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                for control in (chapters,levels):
+                    box=control.bounding_box()
+                    assert box["width"]>=44 and box["height"]>=44
+                open_contract(page,"TP-0001")
+                expect(page.locator("#levels option:checked")).to_contain_text("✓")
+                assert page.evaluate("JSON.parse(localStorage.getItem('tidepost.dispatch.v2')).entries['TP-0001'].completed")
+                ctx.close()
+                print(f"PASS {width}x{height}: keyboard, view-only browsing, stable options, reload and retained completion")
+            browser.close()
+        server.shutdown()
+
+if __name__=="__main__": check()

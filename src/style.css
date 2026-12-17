@@ -83,6 +83,22 @@ main {
   margin: 0;
   line-height: 1.5;
 }
+.catalog-navigation {
+  flex: 0 1 370px;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.catalog-navigation .selectbox select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+#catalog-note {
+  font-size: 12px;
+  color: var(--ink);
+}
 .selectbox {
   font-size: 12px;
   font-weight: 650;
@@ -302,9 +318,8 @@ footer {
   main {
     padding: 18px 14px;
   }
-  .selectbox {
-    width: 100%;
-    min-width: 0;
+  .catalog-navigation {
+    flex-basis: 100%;
   }
   .selectbox select {
     width: 100%;
