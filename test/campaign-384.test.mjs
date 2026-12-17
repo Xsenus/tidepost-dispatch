@@ -78,6 +78,16 @@ test("one later entrance to the same two-tick lane collides; a separate approach
     "B",
   ]);
   blocked(play(370, { A, B: { 1: "S", 3: "K", 5: "E" } }), "phase", 5, ["B"]);
+  const throughStvor = { 0: "H", 2: "D" },
+    otherThroughStvor = { 0: "H", 1: "K", 3: "E" };
+  blocked(
+    play(370, { A: throughStvor, B: otherThroughStvor }),
+    "collision",
+    0,
+    ["A", "B"],
+  );
+  wonIn(play(370, { A: throughStvor, B: { 0: "J", 3: "E" } }), 5);
+  wonIn(play(370, { A, B: otherThroughStvor }), 5);
 });
 
 test("an end-of-cycle two-tick window need not be open an adjacent tick", () => {
@@ -149,4 +159,22 @@ test("an independent transit changes its approach before the actual handoff", ()
   ]);
   wonIn(play(380, { A, B, C: { 0: "K", 1: "D" } }), 6);
   wonIn(play(380, { A, B, C: { 0: "S", 1: "H", 3: "D" } }), 6);
+});
+
+test("a south approach fits whichever of B or C chooses it, with A unchanged", () => {
+  const A = { 0: "H", 1: "D" };
+  wonIn(play(376, { A, B: { 0: "S", 3: "D" }, C: { 0: "K", 3: "D" } }), 5);
+  wonIn(play(376, { A, B: { 0: "H", 3: "D" }, C: { 0: "S", 3: "D" } }), 5);
+});
+
+test("the same Luga detour departs after the actual arrival of Strizh", () => {
+  const B = { 0: "D" },
+    early = { 0: "H" },
+    late = { 0: "K", 2: "H" };
+  wonIn(play(382, { A: { 3: "S", 4: "E" }, B, C: early }), 6);
+  blocked(play(382, { A: { 3: "S", 4: "E" }, B, C: late }), "transfer", 3, [
+    "A",
+    "C",
+  ]);
+  wonIn(play(382, { A: { 4: "S", 5: "E" }, B, C: late }), 7);
 });
