@@ -1,3 +1,4 @@
+import { campaignTwentySecond } from "./campaign-twenty-second.ts";
 import { campaignTwentyFirst } from "./campaign-twenty-first.ts";
 import { campaignTwentieth } from "./campaign-twentieth.ts";
 import { campaignNineteenth } from "./campaign-nineteenth.ts";
@@ -146,6 +147,7 @@ const authored = [
   ...campaignNineteenth,
   ...campaignTwentieth,
   ...campaignTwentyFirst,
+  ...campaignTwentySecond,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -257,6 +259,9 @@ export function chapter(id: string) {
         "Обороты воды",
         "Цена общей полосы",
         "Чьи часы идут быстрее",
+        "Где ждать прилива",
+        "Свободная вода",
+        "Срок чужого письма",
       ][i - 1] ?? "Дальние воды",
   };
 }
