@@ -1,3 +1,4 @@
+import { campaignEighth } from "./campaign-eighth.ts";
 import { campaignSeventh } from "./campaign-seventh.ts";
 import { campaignSixth } from "./campaign-sixth.ts";
 import { campaignFifth } from "./campaign-fifth.ts";
@@ -118,6 +119,7 @@ const authored = [
   ...campaignFifth,
   ...campaignSixth,
   ...campaignSeventh,
+  ...campaignEighth,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -187,6 +189,9 @@ export function chapter(id: string) {
         "Малая смена",
         "Ответные рейсы",
         "Последняя накладная",
+        "Тихие причалы",
+        "После пересадки",
+        "К последнему окну",
       ][i - 1] ?? "Дальние воды",
   };
 }
