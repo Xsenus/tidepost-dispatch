@@ -71,6 +71,11 @@ def check():
                 open_contract(page,"TP-0230")
                 page.locator("#hint").click()
                 expect(page.locator("#advice")).to_contain_text("в Амбар успевает одна лодка")
+                open_contract(page,"TP-0234")
+                expect(page.locator("#brief")).to_contain_text("из Луг прямо к Яру")
+                open_contract(page,"TP-0238")
+                expect(page.locator("#brief")).to_contain_text("в Амбаре")
+                expect(page.locator("#brief")).to_contain_text("второй оборот")
                 for e in manifest:
                     open_contract(page,e["id"])
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,e["id"])

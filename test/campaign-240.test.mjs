@@ -125,3 +125,24 @@ test("side passage from the fortress leads the second hull to its own goal", () 
     ),
   );
 });
+
+test("the short direct departure starts from the named port and the other handoff is in the barn", () => {
+  const l = at(238),
+    b = l.boats.find((boat) => boat.id === "B"),
+    a = l.boats.find((boat) => boat.id === "A");
+  assert.equal(b.start, a.goal);
+  assert.equal(l.ports.find((port) => port.id === b.start).name, "Амбар");
+  assert.equal(b.from, "A");
+  const A = { 0: "S", 3: "R" },
+    C = { 1: "R", 3: "H", 6: "A" };
+  wonIn(play(238, { A, B: { 6: "D" }, C }), 8);
+  assert.equal(play(238, { A, B: { 5: "D" }, C }).problem.code, "phase");
+  wonIn(
+    play(234, {
+      A: { 0: "H", 1: "R", 3: "E", 4: "D" },
+      B: { 3: "R", 4: "S", 5: "A" },
+      C: { 2: "E" },
+    }),
+    7,
+  );
+});
