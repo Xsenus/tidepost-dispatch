@@ -109,7 +109,22 @@ test("the order A-C-B can deliver back to the origin through either final route"
 test("a later handoff leaves the detour winning even when the direct lane is gone", () => {
   const C = { 0: "K", 2: "D" },
     late = { 0: "K", 2: "H" };
-  wonIn(play(427, { A: { 0: "H" }, B: { 3: "E" }, C }), 5);
+  const early = play(427, { A: { 0: "H" }, B: { 3: "E" }, C });
+  const slowerIndependent = play(427, {
+    A: { 0: "H" },
+    B: { 3: "E" },
+    C: { 0: "S", 2: "D" },
+  });
+  wonIn(early, 5);
+  wonIn(slowerIndependent, 5);
+  assert.deepEqual(
+    early.frames[5].hulls.map((h) => h.arrived),
+    [2, 5, 3],
+  );
+  assert.deepEqual(
+    slowerIndependent.frames[5].hulls.map((h) => h.arrived),
+    [2, 5, 4],
+  );
   blocked(play(427, { A: late, B: { 3: "E" }, C }), "transfer", 3, ["A", "B"]);
   blocked(play(427, { A: late, B: { 4: "E" }, C }), "phase", 4, ["B"]);
   wonIn(play(427, { A: late, B: { 4: "S", 5: "E" }, C }), 7);
@@ -143,4 +158,33 @@ test("different receivers can trade their branches instead of both entering the 
     "C",
   ]);
   wonIn(play(432, { A, B: { 3: "J", 4: "D" }, C: { 3: "K", 5: "E" } }), 7);
+});
+
+test("the TP421 crews need distinct final channels, whichever hull takes the southern one", () => {
+  const A = { 0: "H", 1: "K", 3: "D" },
+    B = { 0: "J", 2: "S", 3: "K", 4: "D" };
+  blocked(play(421, { A, B }), "collision", 4, ["A", "B"]);
+  wonIn(play(421, { A, B: { 0: "J", 2: "S", 5: "D" } }), 7);
+  const south = { 0: "H", 1: "S", 4: "D" };
+  blocked(
+    play(421, { A: south, B: { 0: "J", 2: "S", 5: "D" } }),
+    "collision",
+    5,
+    ["A", "B"],
+  );
+  wonIn(play(421, { A: south, B: { 0: "H", 1: "K", 3: "D" } }), 6);
+});
+test("TP422 permits two distinct departures at tick four, unlike the shorter TP376 deadline", () => {
+  const orders = {
+    A: { 0: "H", 1: "D" },
+    B: { 0: "H", 4: "D" },
+    C: { 0: "K", 4: "D" },
+  };
+  const result = play(422, orders);
+  wonIn(result, 6);
+  assert.deepEqual(
+    result.frames[6].hulls.map((h) => h.arrived),
+    [3, 6, 6],
+  );
+  blocked(play(376, orders), "late", 5, ["B"]);
 });
