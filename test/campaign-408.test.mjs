@@ -125,3 +125,32 @@ test("two opposite hulls can change either of their routes without changing the 
     "C",
   ]);
 });
+
+test("both outbound trips cannot share the north lane with the independent reverse trip", () => {
+  const A = { 0: "H", 1: "K", 3: "D" },
+    B = { 0: "H", 3: "K", 5: "E" },
+    C = { 0: "K", 3: "H" };
+  blocked(play(398, { A, B, C }), "collision", 3, ["B", "C"]);
+  blocked(play(398, { A, B, C: { 0: "K", 5: "H" } }), "phase", 5, ["C"]);
+  wonIn(play(398, { A, B: { 0: "H", 1: "S", 2: "E" }, C }), 5);
+  wonIn(
+    play(398, {
+      A: { 0: "H", 2: "S", 4: "D" },
+      B: { 0: "H", 1: "K", 5: "E" },
+      C: { 1: "K", 3: "H" },
+    }),
+    6,
+  );
+});
+
+test("mandatory early transit cannot substitute for the delayed named sender", () => {
+  const A = { 0: "H", 1: "K", 2: "D" },
+    early = { 0: "H" },
+    late = { 0: "S", 2: "H" };
+  const win = play(403, { A, B: { 3: "E" }, C: early });
+  wonIn(win, 5);
+  assert.equal(win.frames[1].hulls.find((h) => h.id === "A").port, "H");
+  assert.equal(win.frames[1].hulls.find((h) => h.id === "C").arrived, null);
+  blocked(play(403, { A, B: { 3: "E" }, C: late }), "transfer", 3, ["B", "C"]);
+  wonIn(play(403, { A, B: { 4: "E" }, C: late }), 6);
+});
