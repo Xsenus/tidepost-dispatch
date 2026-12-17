@@ -41,7 +41,10 @@ test("three interludes, with no waiting required by the fastest path", () => {
 test("one common berth holds two hulls; an independent departure isn't a handoff", () => {
   wonIn(play(170, { A: { 0: "H", 1: "D" }, B: { 0: "H", 1: "E" } }), 2);
   wonIn(play(170, { A: { 1: "H", 2: "D" }, B: { 0: "H", 1: "E" } }), 3);
-  assert.ok(at(170).boats.every((b) => !b.from));
+  const level = at(170);
+  assert.equal(level.ports.find((p) => p.id === "H").name, "Якорь");
+  assert.equal(level.boats.find((b) => b.id === "A").goal, "D");
+  assert.ok(level.boats.every((b) => !b.from));
 });
 
 test("unused slack is not an order and an unnecessary same-tick departure breaks a real handoff", () => {
@@ -59,6 +62,9 @@ test("when the early shore is missed, the receiving hull still has its long dire
   const fast = { A: { 0: "H", 1: "R" }, B: { 3: "K", 4: "D" } };
   const late = { A: { 0: "S", 2: "R" }, B: { 5: "D" } };
   wonIn(play(177, fast), 6);
+  const missed = play(177, { ...fast, B: { 3: "K", 5: "D" } });
+  assert.equal(missed.problem.code, "phase");
+  assert.equal(missed.problem.tick, 5);
   wonIn(play(177, late), 8);
   assert.equal(play(177, { ...late, B: fast.B }).problem.code, "transfer");
   assert.equal(
