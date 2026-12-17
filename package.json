@@ -27,7 +27,8 @@
     "check:campaign-456-curation": "node --experimental-strip-types scripts/check-campaign-456-curation.mjs",
     "check:campaign-480-curation": "node --experimental-strip-types scripts/check-campaign-480-curation.mjs",
     "check:campaign-504-curation": "node --experimental-strip-types scripts/check-campaign-504-curation.mjs",
-    "check:campaign-528-curation": "node --experimental-strip-types scripts/check-campaign-528-curation.mjs"
+    "check:campaign-528-curation": "node --experimental-strip-types scripts/check-campaign-528-curation.mjs",
+    "check:campaign-552-curation": "node --experimental-strip-types scripts/check-campaign-552-curation.mjs"
   },
   "engines": {
     "node": ">=22.14.0"

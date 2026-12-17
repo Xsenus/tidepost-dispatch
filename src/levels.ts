@@ -1,3 +1,4 @@
+import { campaignTwentyThird } from "./campaign-twenty-third.ts";
 import { campaignTwentySecond } from "./campaign-twenty-second.ts";
 import { campaignTwentyFirst } from "./campaign-twenty-first.ts";
 import { campaignTwentieth } from "./campaign-twentieth.ts";
@@ -148,6 +149,7 @@ const authored = [
   ...campaignTwentieth,
   ...campaignTwentyFirst,
   ...campaignTwentySecond,
+  ...campaignTwentyThird,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -262,6 +264,9 @@ export function chapter(id: string) {
         "Где ждать прилива",
         "Свободная вода",
         "Срок чужого письма",
+        "Проверка курса",
+        "Свои берега",
+        "Пересадка по часам",
       ][i - 1] ?? "Дальние воды",
   };
 }
