@@ -135,6 +135,7 @@ def check():
                 page.locator("#hint").click()
                 expect(page.locator("#advice")).to_contain_text("лодка опоздает в 9, ещё не закончив проход")
                 open_contract(page,"TP-0330")
+                expect(page.locator("#brief")).to_contain_text("Стриж может пройти через Косу")
                 page.locator("#hint").click()
                 expect(page.locator("#advice")).to_contain_text("успеет ли Крачка занять ранний путь")
                 open_contract(page,"TP-0332")
