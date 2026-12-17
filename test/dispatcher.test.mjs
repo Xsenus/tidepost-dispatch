@@ -612,3 +612,46 @@ test("the fifth milestone keeps a genuine late alternate and finish at the share
     "late",
   );
 });
+
+test("TP-0114 links the choice of opposing paths to the sender's real handoff", () => {
+  const other = at(104),
+    fixed = at(114);
+  assert.notEqual(signature(other), signature(fixed));
+  assert.ok(other.boats.every((b) => !b.from));
+  assert.equal(fixed.boats.find((b) => b.id === "B").from, "A");
+  const quick = { A: { 0: "H" }, B: { 3: "J", 5: "D" }, C: { 0: "K", 4: "H" } };
+  const detour = {
+    A: { 0: "S", 2: "H" },
+    B: { 4: "K", 5: "D" },
+    C: { 0: "J", 3: "H" },
+  };
+  assert.equal(play(114, quick).status, "won");
+  assert.equal(play(114, detour).status, "won");
+  assert.equal(play(114, { ...detour, B: quick.B }).problem.code, "transfer");
+  assert.equal(play(114, { ...quick, C: detour.C }).problem.code, "collision");
+});
+test("revision 2 invalidates only the prior TP-0114 plan and completion", () => {
+  const saved = fresh(levels);
+  const id = "TP-0114",
+    keep = "TP-0104";
+  saved.selected = id;
+  saved.entries[id] = {
+    revision: 1,
+    completed: true,
+    plan: {
+      A: ["H", "J", "", "D", "", "", "", "", ""],
+      B: ["", "K", "H", "", "A", "", "", "", ""],
+      C: ["", "E", "", "", "", "", "", "", ""],
+    },
+  };
+  saved.entries[keep].plan = solve(at(104)).plan;
+  saved.entries[keep].completed = true;
+  const migrated = decode(levels, JSON.stringify(saved));
+  assert.equal(migrated.selected, id);
+  assert.deepEqual(migrated.entries[id], {
+    revision: 2,
+    completed: false,
+    plan: empty(at(114)),
+  });
+  assert.deepEqual(migrated.entries[keep], saved.entries[keep]);
+});
