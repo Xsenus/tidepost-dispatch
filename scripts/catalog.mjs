@@ -1,4 +1,4 @@
-import { levels } from "../src/levels.ts";
+import { levels, study } from "../src/levels.ts";
 import { simulate, normalize, validate } from "../src/core.ts";
 import { solve } from "../src/solver.ts";
 import { createHash } from "node:crypto";
@@ -83,7 +83,17 @@ export function audit(ls) {
   });
 }
 if (process.argv[1]?.endsWith("catalog.mjs")) {
-  const rows = audit(levels);
+  const rows = audit(levels).map((row) => {
+    const meta = study.get(row.id);
+    if (!meta || !meta.objective || !meta.family)
+      throw Error("missing campaign metadata " + row.id);
+    return {
+      ...row,
+      family: meta.family,
+      tier: meta.tier,
+      objective: meta.objective,
+    };
+  });
   const json = JSON.stringify({ schema: 2, levels: rows }, null, 2) + "\n";
   const url = new URL("../qa/catalog.json", import.meta.url);
   if (process.argv.includes("--write")) writeFileSync(url, json);

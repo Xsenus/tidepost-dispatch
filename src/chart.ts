@@ -1,3 +1,4 @@
+import { chapter } from "./levels.ts";
 import type { Level, Frame, Problem } from "./core.ts";
 /** Trusted, authored catalog only: player-entered text never becomes SVG markup. */
 export function chart(l: Level, f: Frame, problem?: Problem): string {
@@ -42,7 +43,7 @@ export function chart(l: Level, f: Frame, problem?: Problem): string {
     })
     .join("");
   const boats = f.hulls
-    .map((h) => {
+    .map((h, index) => {
       let x = 0,
         y = 0;
       if (h.port) {
@@ -55,16 +56,23 @@ export function chart(l: Level, f: Frame, problem?: Problem): string {
         x = a + (c - a) * t;
         y = b + (d - b) * t;
       }
-      const offset = h.id === "A" ? -12 : 12;
+      const offset =
+        l.boats.length === 3 ? (index - 1) * 22 : h.id === "A" ? -12 : 12;
+      const color =
+        h.id === "A"
+          ? ["#fff5df", "#e68059"]
+          : h.id === "B"
+            ? ["#ffbd82", "#c0e3d9"]
+            : ["#c6db8c", "#b9dbea"];
       return (
         '<g transform="translate(' +
         (x + offset) +
         " " +
         (y - 16) +
         ')"><path d="M-10 1 L9 1 6 7 -6 7Z" fill="' +
-        (h.id === "A" ? "#fff5df" : "#ffbd82") +
+        color[0] +
         '" stroke="#102f39"/><path d="M-2 0V-12L6 -5 -2 -5" fill="' +
-        (h.id === "A" ? "#e68059" : "#c0e3d9") +
+        color[1] +
         '"/><text y="-14" text-anchor="middle" fill="white" style="font:bold 10px system-ui">' +
         h.id +
         "</text></g>"
@@ -78,6 +86,8 @@ export function chart(l: Level, f: Frame, problem?: Problem): string {
     svgPaths +
     ports +
     boats +
-    '</g><text x="477" y="242" text-anchor="end" fill="#c2d8c8" font-size="10">АРХ. 01</text></svg>'
+    '</g><text x="477" y="242" text-anchor="end" fill="#c2d8c8" font-size="10">АРХ. ' +
+    chapter(l.id).number +
+    "</text></svg>"
   );
 }

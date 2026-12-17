@@ -1,7 +1,7 @@
 import "./style.css";
 import { Signal } from "./audio.ts";
 import { simulate, type Problem, type Run } from "./core.ts";
-import { levels, boatName } from "./levels.ts";
+import { levels, boatName, chapter } from "./levels.ts";
 import { loadSave, fresh, writeSave } from "./save.ts";
 import { chart } from "./chart.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -91,8 +91,13 @@ function draw() {
     if (q.boats.includes(active)) $("row-" + q.tick)?.classList.add("error");
   } else if (r.status === "won") {
     stop();
+    const allDone = levels.every(
+      (l) => l.id === level.id || state.entries[l.id].completed,
+    );
     status(
-      "Доставлено! Почтовый штамп получен. Можно выбрать следующий контракт.",
+      allDone
+        ? "Доставлено! Все контракты этой партии отмечены штампами."
+        : "Доставлено! Почтовый штамп получен. Можно выбрать другой контракт.",
       "win",
     );
     if (!state.entries[level.id].completed) {
@@ -125,8 +130,11 @@ function updateList() {
 }
 function render() {
   updateList();
+  const series = chapter(level.id);
   $("kicker").textContent =
-    "Контракт " + level.id.slice(3) + " / серия «Первые воды»";
+    "Контракт " + level.id.slice(3) + " / серия «" + series.name + "»";
+  $("series-footer").textContent =
+    "Архипелаг № " + series.number + " · " + series.name;
   $("title").textContent = level.title;
   $("brief").textContent = level.brief;
   $("advice").textContent = level.hint;
@@ -153,7 +161,10 @@ function render() {
     port(b.goal) +
     ". Доставить к такту " +
     b.due +
-    ".";
+    "." +
+    (b.from
+      ? " Пересадка после доставки лодкой «" + boatName(b.from) + "»."
+      : "");
   const rows = $("rows");
   rows.replaceChildren();
   for (let t = 0; t < level.horizon; t++) {

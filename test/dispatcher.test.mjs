@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { levels } from "../src/levels.ts";
+import { levels, study } from "../src/levels.ts";
 import { simulate, empty, normalize, validate } from "../src/core.ts";
 import { solve } from "../src/solver.ts";
 import { audit, signature } from "../scripts/catalog.mjs";
@@ -119,8 +119,8 @@ test("canonical content ignores labels, map reflection, ordering, identifier nam
 });
 test("all replay proofs from distinct independently solved levels", () => {
   const m = audit(levels);
-  assert.equal(m.length, 5);
-  assert.equal(new Set(m.map((x) => x.signature)).size, 5);
+  assert.equal(m.length, 24);
+  assert.equal(new Set(m.map((x) => x.signature)).size, 24);
 });
 test("save rejects future/incompatible schema and read-only fallback preserves original", () => {
   const s = fresh(levels);
@@ -183,7 +183,7 @@ test("reordering and inserting contracts keep selections, plans, and completion 
   s.selected = id;
   s.entries[id].plan.A = ["H", "", "D"];
   s.entries[id].completed = true;
-  const added = { ...levels[2], id: "TP-0024" };
+  const added = { ...levels[2], id: "TP-0099" };
   const catalog = [added, levels[0], levels[2], levels[1], ...levels.slice(3)];
   const result = decode(catalog, JSON.stringify(s));
   assert.equal(result.selected, id);
@@ -213,7 +213,7 @@ test("only the stale gameplay revision resets; downgrade is read-only", () => {
 test("legacy V1 migration uses frozen descriptors, never the current array position", () => {
   const s = fresh(levels);
   s.selected = "TP-0002";
-  for (const l of levels) {
+  for (const l of levels.slice(0, 5)) {
     s.entries[l.id].plan = solve(l).plan;
     s.entries[l.id].completed = true;
   }
@@ -256,11 +256,11 @@ test("legacy V1 migration uses frozen descriptors, never the current array posit
 });
 
 test("old catalog may read known progress but cannot overwrite an unknown nonempty contract", () => {
-  const later = [...levels, { ...levels[0], id: "TP-0024" }];
+  const later = [...levels, { ...levels[0], id: "TP-0099" }];
   const recent = fresh(later);
-  recent.selected = "TP-0024";
-  recent.entries["TP-0024"].completed = true;
-  recent.entries["TP-0024"].plan.A = ["H", "D"];
+  recent.selected = "TP-0099";
+  recent.entries["TP-0099"].completed = true;
+  recent.entries["TP-0099"].plan.A = ["H", "D"];
   recent.entries["TP-0002"].completed = true;
   const oldEditor = fresh(levels);
   const original = JSON.stringify(recent);
@@ -295,17 +295,70 @@ test("only well-formed and empty foreign progress may be discarded", () => {
     ],
     [null, false],
   ]) {
-    recent.entries["TP-0024"] = entry;
+    recent.entries["TP-0099"] = entry;
     const raw = JSON.stringify(recent);
     const storage = {
       getItem: (key) => (key === KEY ? raw : null),
       setItem: (_key, written) => {
         assert.equal(writable, true);
-        assert.equal(JSON.parse(written).entries["TP-0024"], undefined);
+        assert.equal(JSON.parse(written).entries["TP-0099"], undefined);
       },
     };
     const old = loadSave(levels, storage);
     assert.equal(old.canWrite, writable);
     assert.equal(writeSave(levels, storage, old.value), writable);
   }
+});
+
+test("all 24 IDs are stable, revisions valid and every contract has a distinct objective", () => {
+  assert.deepEqual(
+    levels.map((l) => l.id).sort(),
+    Array.from(
+      { length: 24 },
+      (_, i) => "TP-" + String(i + 1).padStart(4, "0"),
+    ),
+  );
+  assert.equal(study.size, 24);
+  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 24);
+  for (const l of levels)
+    assert.ok(Number.isSafeInteger(l.version) && l.version >= 1);
+});
+test("nearby families play differently: 10 must avoid the shared path, 19 may use it twice", () => {
+  const ten = levels.find((l) => l.id === "TP-0010");
+  const nineteen = levels.find((l) => l.id === "TP-0019");
+  assert.equal(
+    simulate(ten, { A: ["H", "C", "D", ""], B: ["H", "", "C", "E"] }).problem
+      .code,
+    "phase",
+  );
+  for (const p of [
+    { A: ["H", "U", "D", ""], B: ["H", "", "U", "E"] },
+    { A: ["H", "V", "", "D"], B: ["H", "U", "E", ""] },
+  ])
+    assert.equal(simulate(nineteen, p).status, "won");
+});
+test("chapter contrasts: full tide wrap, two valid flanks and an obligatory handoff detour", () => {
+  const level = (id) => levels.find((l) => l.id === id);
+  const eight = level("TP-0008");
+  assert.equal(simulate(eight, { A: ["B", "D", ""] }).status, "won");
+  assert.equal(simulate(eight, { A: ["C", "", "D"] }).status, "won");
+  const big = level("TP-0018");
+  assert.equal(simulate(big, solve(big).plan).status, "won");
+  const breakWrap = structuredClone(big);
+  breakWrap.lanes.find((e) => e.length === 3).phases = [1, 3];
+  assert.equal(solve(breakWrap).plan, null);
+  const cap = level("TP-0024"),
+    solution = solve(cap).plan;
+  assert.equal(simulate(cap, solution).status, "won");
+  assert.equal(
+    simulate(cap, { ...solution, B: ["", "", "D", "", ""] }).problem.code,
+    "transfer",
+  );
+  assert.equal(
+    simulate(cap, { ...solution, C: ["J", "H", "", "", "E"] }).problem.code,
+    "collision",
+  );
+  const without = structuredClone(cap);
+  without.lanes = without.lanes.filter((e) => e.a !== "V" && e.b !== "V");
+  assert.equal(solve(without).plan, null);
 });

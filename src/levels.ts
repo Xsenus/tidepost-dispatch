@@ -1,3 +1,4 @@
+import { campaign, type Study } from "./campaign.ts";
 import {
   validate,
   type Level,
@@ -88,7 +89,7 @@ const raw: [string, number, string, string, string, Port[], Lane[], Boat[]][] =
       [boat("A", "A", "H", 1), boat("B", "H", "D", 3, "A")],
     ],
   ];
-export const levels: Level[] = raw.map(
+const tutorial: Level[] = raw.map(
   ([id, version, title, brief, hint, ports, lanes, boats]) => ({
     id,
     version,
@@ -102,5 +103,54 @@ export const levels: Level[] = raw.map(
     period: 4,
   }),
 );
+
+export const levels = [...tutorial, ...campaign.map(([level]) => level)];
 levels.forEach(validate);
-export const boatName = (id: string) => (id === "A" ? "Чайка" : "Крачка");
+const foundation: Study[] = [
+  {
+    id: "TP-0001",
+    family: "первый прогноз",
+    tier: 1,
+    objective: "Уложить два простых перехода в срок.",
+  },
+  {
+    id: "TP-0002",
+    family: "первый прилив",
+    tier: 1,
+    objective: "Переждать открытие единственного пролива.",
+  },
+  {
+    id: "TP-0003",
+    family: "выбор маршрута",
+    tier: 1,
+    objective: "Сравнить короткое окно с постоянно открытым обходом.",
+  },
+  {
+    id: "TP-0004",
+    family: "очерёдность доставки",
+    tier: 1,
+    objective: "Распределить два однотактных прохода по срокам.",
+  },
+  {
+    id: "TP-0005",
+    family: "первая передача",
+    tier: 1,
+    objective: "Отправить вторую лодку после обязательного такта пересадки.",
+  },
+];
+export const study: ReadonlyMap<string, Study> = new Map(
+  [...foundation, ...campaign.map(([, meta]) => meta)].map((meta) => [
+    meta.id,
+    meta,
+  ]),
+);
+export function chapter(id: string) {
+  const n = Number(id.slice(3));
+  const i = Math.floor((n - 1) / 8) + 1;
+  return {
+    number: String(i).padStart(2, "0"),
+    name: ["Первые воды", "Пересадки", "Три маршрута"][i - 1] ?? "Дальние воды",
+  };
+}
+const names: Record<string, string> = { A: "Чайка", B: "Крачка", C: "Стриж" };
+export const boatName = (id: string) => names[id] ?? id;

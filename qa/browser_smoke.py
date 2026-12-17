@@ -91,8 +91,8 @@ def check():
                     page.select_option("#move-0","")
                     assert page.evaluate("localStorage.getItem('tidepost.dispatch.v1')")==json.dumps(legacy)
                     assert page.evaluate("JSON.parse(localStorage.getItem('tidepost.dispatch.v2')).version")==2
-                    unknown={"version":2,"selected":"TP-0024","entries":{
-                        "TP-0024":{"revision":1,"plan":{"A":["H","D"]},"completed":True}
+                    unknown={"version":2,"selected":"TP-0099","entries":{
+                        "TP-0099":{"revision":1,"plan":{"A":["H","D"]},"completed":True}
                     }}
                     # The player already opened the older build before another tab
                     # saved a later contract. The write-time guard must still apply.
