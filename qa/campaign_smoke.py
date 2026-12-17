@@ -11,7 +11,7 @@ CAPTURES=ROOT/"qa"/"output"
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,265)]
+    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,289)]
     assert (ROOT/"dist/index.html").is_file(), "npm run build first"
     CAPTURES.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=ROOT/"dist")) as server:
@@ -26,7 +26,7 @@ def check():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
                 page.goto(base,wait_until="networkidle")
-                assert page.locator("#chapters option").count()==33
+                assert page.locator("#chapters option").count()==36
                 assert page.locator("#levels option:not([value=''])").count()==8
                 for cid, due, opening, phase in [
                     ("TP-0073", "До такта 6", "Шлюз (фазы 0)", "Фаза 5"),
@@ -82,6 +82,15 @@ def check():
                 open_contract(page,"TP-0256")
                 page.locator("#hint").click()
                 expect(page.locator("#advice")).to_contain_text("Визуальная близость портов не создаёт проход")
+                open_contract(page,"TP-0267")
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_contain_text("Одним тактом раньше полоса ещё занята")
+                open_contract(page,"TP-0277")
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_contain_text("Порт общий, но занятость считают у каждой полосы отдельно")
+                open_contract(page,"TP-0288")
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_contain_text("до такта 3 и оба выбирают пролив")
                 for e in manifest:
                     open_contract(page,e["id"])
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,e["id"])
@@ -110,8 +119,8 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 33 · Адрес на конверте")
-                    page.screenshot(path=CAPTURES/f"campaign-264-{width}.png",full_page=True)
+                    expect(page.locator("#series-footer")).to_contain_text("№ 36 · Время выдачи")
+                    page.screenshot(path=CAPTURES/f"campaign-288-{width}.png",full_page=True)
                 expect(page.locator("#tide-period")).to_have_text("Цикл: 6 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
@@ -174,6 +183,12 @@ def check():
                     ("TP-0256","32 · Проверка маршрута","5 фаз"),
                     ("TP-0257","33 · Адрес на конверте","5 фаз"),
                     ("TP-0264","33 · Адрес на конверте","6 фаз"),
+                    ("TP-0265","34 · Пролив в обе стороны","5 фаз"),
+                    ("TP-0272","34 · Пролив в обе стороны","5 фаз"),
+                    ("TP-0273","35 · Ответные берега","5 фаз"),
+                    ("TP-0280","35 · Ответные берега","5 фаз"),
+                    ("TP-0281","36 · Время выдачи","6 фаз"),
+                    ("TP-0288","36 · Время выдачи","6 фаз"),
                 ]:
                     open_contract(page,cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
@@ -183,7 +198,7 @@ def check():
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert page.locator("#chapters").input_value()=="15"
-                for chapter_id in [f"{n:02}" for n in range(1,34)]:
+                for chapter_id in [f"{n:02}" for n in range(1,37)]:
                     page.select_option("#chapters",chapter_id)
                     group_options=page.locator("#levels option:not([value=''])")
                     assert group_options.count()==8
@@ -193,7 +208,7 @@ def check():
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert not errors, errors
                 assert all(urlsplit(u).netloc==urlsplit(base).netloc for u in network)
-                print(f"PASS {width}x{height}: 264/264 campaign schedules through actual UI, progress reloaded")
+                print(f"PASS {width}x{height}: 288/288 campaign schedules through actual UI, progress reloaded")
                 ctx.close()
             browser.close()
         server.shutdown()
