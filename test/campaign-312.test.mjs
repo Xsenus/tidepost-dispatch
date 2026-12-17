@@ -129,3 +129,22 @@ test("editorial routes name the actual forced and optional ports in the fixed co
   assert.deepEqual(variants(307, "B"), ["HSD"]);
   assert.deepEqual(variants(307, "C"), ["ERKA", "ESKA"]);
 });
+
+test("the south fork belongs to one hull; both alternatives end on the same lane", () => {
+  const A = { 0: "H", 1: "D" },
+    C = { 1: "H" };
+  wonIn(play(304, { A, B: { 0: "S", 2: "E" }, C }), 4);
+  wonIn(play(304, { A, B: { 0: "R", 1: "S", 3: "E" }, C }), 5);
+  const B = { 0: "R", 1: "S", 3: "E" };
+  blocked(play(304, { A, B, C: { 3: "S" } }), "collision", 3, ["B", "C"]);
+  blocked(play(304, { A, B, C: { 3: "H" } }), "phase", 3, ["C"]);
+  let families;
+  profile(at(304), 100_000, (all) => {
+    families = all;
+  });
+  const paths = (id) =>
+    [...new Set(families.map((x) => new Map(x).get(id).join("")))].sort();
+  assert.deepEqual(paths("A"), ["AHD"]);
+  assert.deepEqual(paths("B"), ["BRSE", "BSE"]);
+  assert.deepEqual(paths("C"), ["EH"]);
+});
