@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { levels, study } from "../src/levels.ts";
 import { simulate, empty, normalize, validate } from "../src/core.ts";
 import { solve } from "../src/solver.ts";
-import { audit, signature } from "../scripts/catalog.mjs";
+import { audit, signature } from "../scripts/catalog-core.mjs";
 import {
   decode,
   fresh,

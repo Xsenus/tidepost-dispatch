@@ -3,7 +3,7 @@ import { performance } from "node:perf_hooks";
 import { levels } from "../src/levels.ts";
 import { validate } from "../src/core.ts";
 import { solve } from "../src/solver.ts";
-import { signature } from "./catalog.mjs";
+import { signature } from "./catalog-core.mjs";
 
 const all = [0, 1, 2, 3];
 const edge = (a, b, length = 1, phases = all) => ({ a, b, length, phases });
