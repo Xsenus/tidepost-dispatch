@@ -2,7 +2,7 @@ import "./style.css";
 import { Signal } from "./audio.ts";
 import { simulate, type Problem, type Run } from "./core.ts";
 import { levels, boatName } from "./levels.ts";
-import { loadSave, fresh, writeSave } from "./save.ts";
+import { loadSave, fresh, writeSave, type SaveChange } from "./save.ts";
 import { chart } from "./chart.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -24,11 +24,27 @@ let level = levels.find((l) => l.id === state.selected)!,
   started = false,
   preview: Run["status"] = "planned",
   timer = 0;
-function persist() {
-  if (store && canWrite) canWrite = writeSave(levels, store, state);
+function persist(change: SaveChange): boolean {
+  const updated = store && canWrite ? writeSave(levels, store, change) : null;
+  canWrite = updated !== null;
   $("save-state").textContent = canWrite
     ? "Прогресс на этом устройстве"
     : "Временная сессия: сохранение недоступно";
+  if (!updated) return false;
+
+  const previous = state.entries;
+  // Finishing the currently displayed replay must not change its plan midway.
+  // The newer stored draft remains on disk and loads on edit/open/reload.
+  if (change.kind === "complete")
+    updated.entries[change.id].plan = previous[change.id].plan;
+  state.entries = updated.entries;
+  if (
+    Object.keys(state.entries).some(
+      (id) => state.entries[id].completed !== previous[id].completed,
+    )
+  )
+    updateList();
+  return true;
 }
 function status(msg: string, kind = "") {
   $("result").className = kind;
@@ -98,7 +114,7 @@ function draw() {
     if (!state.entries[level.id].completed) {
       sound.play(true);
       state.entries[level.id].completed = true;
-      persist();
+      persist({ kind: "complete", id: level.id });
       updateList();
     }
   } else
@@ -171,7 +187,19 @@ function render() {
     sel.onchange = () => {
       resetPreview();
       plan()[active][t] = sel.value;
-      persist();
+      if (
+        persist({
+          kind: "move",
+          id: level.id,
+          boat: active,
+          tick: t,
+          port: sel.value,
+        })
+      ) {
+        // Reconcile other saved cells without rebuilding controls or losing focus.
+        for (let i = 0; i < level.horizon; i++)
+          $<HTMLSelectElement>("move-" + i).value = plan()[active][i];
+      }
       draw();
     };
     label.append(cap, sel);
@@ -202,7 +230,7 @@ $("levels").onchange = () => {
   active = level.boats[0].id;
   state.selected = level.id;
   $("advice").hidden = true;
-  persist();
+  persist({ kind: "select", id: level.id });
   render();
 };
 $("rewind").onclick = () => {

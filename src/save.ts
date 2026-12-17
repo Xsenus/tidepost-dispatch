@@ -5,6 +5,11 @@ interface Save {
   selected: string;
   entries: Record<string, { revision: number; plan: Plan; completed: boolean }>;
 }
+export type SaveChange =
+  | { kind: "select"; id: string }
+  | { kind: "move"; id: string; boat: string; tick: number; port: string }
+  | { kind: "complete"; id: string };
+
 export const KEY = "tidepost.dispatch.v2";
 export const LEGACY_KEY = "tidepost.dispatch.v1";
 
@@ -162,23 +167,48 @@ export function loadSave(
   }
 }
 
-/** Check again before saving: another tab may have written a newer catalog since load. */
+/**
+ * Apply only the user's explicit action to the currently stored V2 state.
+ * Reading and writing localStorage are not an atomic transaction across tabs.
+ */
 export function writeSave(
   ls: Level[],
   storage: Pick<Storage, "getItem" | "setItem">,
-  state: Save,
-): boolean {
+  change: SaveChange,
+): Save | null {
   try {
-    if (!loadSave(ls, storage).canWrite) return false;
+    const { value, canWrite } = loadSave(ls, storage);
+    if (!canWrite) return null;
+    const level = ls.find((l) => l.id === change.id);
+    if (!level) return null;
+    const entry = value.entries[level.id];
+    if (change.kind === "select") {
+      value.selected = level.id;
+    } else if (change.kind === "complete") {
+      // A stamp records a win; the newest draft may differ from that replay.
+      entry.completed = true;
+    } else if (change.kind === "move") {
+      if (
+        !level.boats.some((b) => b.id === change.boat) ||
+        !Number.isSafeInteger(change.tick) ||
+        change.tick < 0 ||
+        change.tick >= level.horizon ||
+        (change.port !== "" && !level.ports.some((p) => p.id === change.port))
+      )
+        return null;
+      entry.plan[change.boat][change.tick] = change.port;
+    } else {
+      return null;
+    }
     const entries = Object.fromEntries(
-      Object.entries(state.entries).filter(
+      Object.entries(value.entries).filter(
         ([, x]) =>
           x.completed || Object.values(x.plan).some((row) => row.some(Boolean)),
       ),
     );
-    storage.setItem(KEY, JSON.stringify({ ...state, entries }));
-    return true;
+    storage.setItem(KEY, JSON.stringify({ ...value, entries }));
+    return value;
   } catch {
-    return false;
+    return null;
   }
 }

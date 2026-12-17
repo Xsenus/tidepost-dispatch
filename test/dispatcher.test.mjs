@@ -262,7 +262,7 @@ test("old catalog may read known progress but cannot overwrite an unknown nonemp
   recent.entries["TP-0024"].completed = true;
   recent.entries["TP-0024"].plan.A = ["H", "D"];
   recent.entries["TP-0002"].completed = true;
-  const oldEditor = fresh(levels);
+  const chooseFirst = { kind: "select", id: "TP-0001" };
   const original = JSON.stringify(recent);
   let bytes = original;
   const storage = {
@@ -275,9 +275,17 @@ test("old catalog may read known progress but cannot overwrite an unknown nonemp
   const rollback = loadSave(levels, storage);
   assert.equal(rollback.canWrite, false);
   assert.equal(rollback.value.entries["TP-0002"].completed, true);
-  rollback.value.entries["TP-0001"].plan.A[0] = "H";
-  assert.equal(writeSave(levels, storage, rollback.value), false);
-  assert.equal(writeSave(levels, storage, oldEditor), false);
+  assert.equal(
+    writeSave(levels, storage, {
+      kind: "move",
+      id: "TP-0001",
+      boat: "A",
+      tick: 0,
+      port: "H",
+    }),
+    null,
+  );
+  assert.equal(writeSave(levels, storage, chooseFirst), null);
   assert.equal(bytes, original);
   assert.deepEqual(loadSave(later, storage), { value: recent, canWrite: true });
 });
@@ -306,6 +314,10 @@ test("only well-formed and empty foreign progress may be discarded", () => {
     };
     const old = loadSave(levels, storage);
     assert.equal(old.canWrite, writable);
-    assert.equal(writeSave(levels, storage, old.value), writable);
+    assert.equal(
+      writeSave(levels, storage, { kind: "select", id: old.value.selected }) !==
+        null,
+      writable,
+    );
   }
 });
