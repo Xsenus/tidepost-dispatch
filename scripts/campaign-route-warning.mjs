@@ -67,7 +67,10 @@ export function analyzeRoutes(level, budget = 100_000) {
 export function warnOnRouteFamilies(rows, firstId) {
   const seen = new Map();
   const warnings = [];
-  for (const row of rows) {
+  const ordered = [...rows].sort((a, b) =>
+    a.profile.id < b.profile.id ? -1 : a.profile.id > b.profile.id ? 1 : 0,
+  );
+  for (const row of ordered) {
     const id = row.profile.id;
     const earlier = seen.get(row.signature) ?? [];
     if (id >= firstId && earlier.length)

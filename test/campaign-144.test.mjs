@@ -28,9 +28,11 @@ test("route warning recovers the old TP-0104/TP-0114 resemblance without replaci
   assert.equal(control.profile.routeFamilies, 5);
   assert.equal(old.signature, control.signature);
   assert.notEqual(old.signature, fixed.signature);
-  assert.deepEqual(warnOnRouteFamilies([control, old], "TP-0114"), [
-    { id: "TP-0114", sameAs: ["TP-0104"] },
-  ]);
+  const warning = [{ id: "TP-0114", sameAs: ["TP-0104"] }];
+  assert.deepEqual(warnOnRouteFamilies([control, old], "TP-0114"), warning);
+  const reversed = [old, control];
+  assert.deepEqual(warnOnRouteFamilies(reversed, "TP-0114"), warning);
+  assert.equal(reversed[0], old);
   assert.deepEqual(warnOnRouteFamilies([control, fixed], "TP-0114"), []);
 });
 
@@ -112,4 +114,18 @@ test("multi-cycle letter chain preserves the next legal handoff after phase wrap
   const sameTick = play(138, { ...valid, B: { 6: "R", 9: "D" } });
   assert.equal(sameTick.problem.code, "transfer");
   assert.equal(sameTick.problem.tick, 6);
+});
+
+test("TP-0143 requires two boats to take the same lane in adjacent ticks", () => {
+  const A = { 0: "H", 1: "R" };
+  const B = { 5: "S", 6: "A" };
+  const C = { 4: "S", 5: "D" };
+  const won = play(143, { A, B, C });
+  assert.equal(won.status, "won");
+  assert.equal(won.frames.at(-1).tick, 8);
+  assert.equal(
+    play(143, { A, B: { 4: "S", 6: "A" }, C }).problem.code,
+    "collision",
+  );
+  assert.equal(analyzeRoutes(at(143)).profile.routeFamilies, 1);
 });

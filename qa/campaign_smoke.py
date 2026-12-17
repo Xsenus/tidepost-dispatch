@@ -39,6 +39,11 @@ def check():
                     expect(page.locator("#boats button").first).to_contain_text(due)
                     expect(page.locator("#start-windows")).to_contain_text(opening)
                     expect(page.locator(".tick-phase").filter(has_text=phase).first).to_be_visible()
+                open_contract(page,"TP-0143")
+                expect(page.locator("#advice")).not_to_be_visible()
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_be_visible()
+                expect(page.locator("#advice")).to_have_text("Проведите обе лодки через Луга по очереди, в соседние такты.")
                 for e in manifest:
                     open_contract(page,e["id"])
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,e["id"])

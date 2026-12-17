@@ -7,7 +7,9 @@ import {
 
 const first = "TP-0121",
   last = "TP-0144";
-const audited = levels.filter((level) => level.id <= last);
+const audited = levels
+  .filter((level) => level.id <= last)
+  .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 const incoming = audited.filter((level) => level.id >= first);
 if (audited.length !== 144 || incoming.length !== 24)
   throw Error(
@@ -22,7 +24,7 @@ const result = {
   comparedBeforeBatch: audited.length - incoming.length,
   warnings: warnOnRouteFamilies(signatures, first),
   contracts: signatures
-    .slice(-incoming.length)
+    .filter(({ profile }) => profile.id >= first && profile.id <= last)
     .map(({ profile, signature }) => ({
       id: profile.id,
       routeSignature: signature,
