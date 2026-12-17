@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "levels": [
+    {
+      "id": "TP-0001",
+      "version": 1,
+      "signature": "8b022e6390c1ae3bc1aadd51130fac8ee953750081521422a42b654841ac6a34",
+      "solverNodes": 11,
+      "replay": {
+        "A": [
+          "H",
+          "D"
+        ]
+      },
+      "deliveryTick": 2
+    },
+    {
+      "id": "TP-0002",
+      "version": 1,
+      "signature": "ed8f590d30d4f167141e0b248f06907dbc72581514a71de397ef9882fc67a655",
+      "solverNodes": 20,
+      "replay": {
+        "A": [
+          "H",
+          "",
+          "D"
+        ]
+      },
+      "deliveryTick": 3
+    },
+    {
+      "id": "TP-0003",
+      "version": 1,
+      "signature": "e70c325e96a41e799126ef866cfaec4fc760537e7281008869749f4fb990f0cb",
+      "solverNodes": 14,
+      "replay": {
+        "A": [
+          "S",
+          "",
+          "D"
+        ]
+      },
+      "deliveryTick": 3
+    },
+    {
+      "id": "TP-0004",
+      "version": 1,
+      "signature": "da5a6c283a5e4b754d72a64fcb83e911aeb9dc3a1d5453969174f0b39437cc03",
+      "solverNodes": 104,
+      "replay": {
+        "A": [
+          "H",
+          "C",
+          "D",
+          ""
+        ],
+        "B": [
+          "H",
+          "",
+          "C",
+          "E"
+        ]
+      },
+      "deliveryTick": 4
+    },
+    {
+      "id": "TP-0005",
+      "version": 1,
+      "signature": "7a2e327bfe56ea476e4ebcc30c33cc49e7253cb6eadc88c33bb10a1f9738feb1",
+      "solverNodes": 26,
+      "replay": {
+        "A": [
+          "H",
+          "",
+          ""
+        ],
+        "B": [
+          "",
+          "",
+          "D"
+        ]
+      },
+      "deliveryTick": 3
+    }
+  ]
+}

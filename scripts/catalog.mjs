@@ -1,0 +1,82 @@
+import { levels } from "../src/levels.ts";
+import { simulate, normalize, validate } from "../src/core.ts";
+import { solve } from "../src/solver.ts";
+import { createHash } from "node:crypto";
+import { writeFileSync, readFileSync } from "node:fs";
+const sha = (s) => createHash("sha256").update(s).digest("hex");
+// Remove presentation and canonicalize port/boat permutations and lane orientation.
+// Upper bound is explicit; switch to partition refinement before admitting larger graphs.
+function* perms(a) {
+  if (!a.length) {
+    yield [];
+    return;
+  }
+  for (let i = 0; i < a.length; i++)
+    for (const r of perms([...a.slice(0, i), ...a.slice(i + 1)]))
+      yield [a[i], ...r];
+}
+export function signature(l) {
+  if (l.ports.length > 7 || l.boats.length > 3)
+    throw Error("canonicalization budget");
+  let best = null;
+  for (const ids of perms(l.ports.map((p) => p.id))) {
+    const ix = (id) => ids.indexOf(id);
+    const edges = l.lanes
+      .map((e) => [
+        ...[ix(e.a), ix(e.b)].sort((a, b) => a - b),
+        e.length,
+        [...e.phases].sort((a, b) => a - b),
+      ])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const bs of perms(l.boats)) {
+      const rows = bs.map((b) => [
+        ix(b.start),
+        ix(b.goal),
+        b.due,
+        b.from ? bs.findIndex((x) => x.id === b.from) : -1,
+      ]);
+      const code = JSON.stringify([l.period, l.horizon, edges, rows]);
+      if (best === null || code < best) best = code;
+    }
+  }
+  return sha(best);
+}
+export function audit(ls) {
+  const ids = new Set(),
+    sigs = new Set();
+  return ls.map((l) => {
+    validate(l);
+    if (ids.has(l.id)) throw Error("duplicate ID " + l.id);
+    ids.add(l.id);
+    const sig = signature(l);
+    if (sigs.has(sig)) throw Error("equivalent level " + l.id);
+    sigs.add(sig);
+    const { plan, explored } = solve(l);
+    if (!plan || !normalize(l, plan)) throw Error("not proven " + l.id);
+    const actual = simulate(l, plan);
+    if (actual.status !== "won") throw Error("replay mismatch " + l.id);
+    return {
+      id: l.id,
+      version: l.version,
+      signature: sig,
+      solverNodes: explored,
+      replay: plan,
+      deliveryTick: actual.frames.at(-1).tick,
+    };
+  });
+}
+if (process.argv[1]?.endsWith("catalog.mjs")) {
+  const rows = audit(levels);
+  const json = JSON.stringify({ schema: 1, levels: rows }, null, 2) + "\n";
+  const url = new URL("../qa/catalog.json", import.meta.url);
+  if (process.argv.includes("--write")) writeFileSync(url, json);
+  else if (readFileSync(url, "utf8") !== json)
+    throw Error("stale qa/catalog.json");
+  console.log(
+    rows.length + " distinct, independently solved and replayed levels",
+  );
+  if (process.argv.includes("--release") && rows.length < 1000) {
+    console.error("Release blocked: fewer than 1000 verified levels");
+    process.exitCode = 1;
+  }
+}

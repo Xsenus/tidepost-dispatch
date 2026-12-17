@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#123e48" />
+    <title>Приливная почта · Островное бюро</title>
+  </head>
+  <body>
+    <a class="skip" href="#planner">К расписанию</a>
+    <header class="mast">
+      <div class="logo">
+        <b aria-hidden="true">≋</b
+        ><span>Приливная почта<small>ОСТРОВНОЕ БЮРО ДОСТАВКИ</small></span>
+      </div>
+      <span class="edition">ПОЛЕВОЙ АТЛАС · 01</span>
+    </header>
+    <main>
+      <section class="top">
+        <div>
+          <p class="eyebrow" id="kicker"></p>
+          <h1 id="title"></h1>
+          <p id="brief"></p>
+        </div>
+        <label class="selectbox">Контракт<select id="levels"></select></label>
+      </section>
+      <div class="workbench">
+        <section class="chart" aria-label="Карта и прогноз">
+          <div class="charthead">
+            <strong>Карта фарватеров</strong><span id="clock"></span>
+          </div>
+          <div id="map"></div>
+          <div class="chartfoot">
+            <span><i></i> Постоянный проход</span
+            ><span><i class="dash"></i> Окно прилива</span>
+          </div>
+          <details>
+            <summary>Маршруты и окна прилива текстом</summary>
+            <ul id="routes"></ul>
+          </details>
+        </section>
+        <section class="editor" id="planner">
+          <p class="eyebrow">ДИСПЕТЧЕРСКИЙ ПУЛЬТ</p>
+          <h2>Расписание</h2>
+          <div id="boats" class="boats"></div>
+          <p id="mission"></p>
+          <div id="rows"></div>
+          <div class="actions">
+            <button class="primary" id="run">Пуск</button
+            ><button id="step">Шаг</button><button id="rewind">В начало</button>
+          </div>
+          <div id="result" role="status" aria-live="polite"></div>
+          <button id="sound" class="plain" aria-pressed="false">
+            Звук: выкл.
+          </button>
+          <button id="hint" class="plain">Подсказка</button>
+          <p id="advice" hidden></p>
+        </section>
+      </div>
+      <footer>
+        <span>Архипелаг № 01 · учебные контракты</span
+        ><span id="save-state"></span>
+      </footer>
+    </main>
+    <script type="module" src="/src/ui.ts"></script>
+  </body>
+</html>
