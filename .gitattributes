@@ -2,4 +2,5 @@
 qa/catalog.json text eol=lf
 qa/campaign-96-profile.json text eol=lf
 qa/campaign-120-profile.json text eol=lf
+qa/campaign-144-curation.json text eol=lf
 *.png binary

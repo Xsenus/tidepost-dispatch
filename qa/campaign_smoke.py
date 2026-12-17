@@ -5,11 +5,13 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
-from browser_smoke import ROOT, CAPTURES, Handler, open_contract
+from browser_smoke import ROOT, Handler, open_contract
+
+CAPTURES=ROOT/"qa"/"output"
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,121)]
+    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,145)]
     assert (ROOT/"dist/index.html").is_file(), "npm run build first"
     CAPTURES.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=ROOT/"dist")) as server:
@@ -24,7 +26,7 @@ def check():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
                 page.goto(base,wait_until="networkidle")
-                assert page.locator("#chapters option").count()==15
+                assert page.locator("#chapters option").count()==18
                 assert page.locator("#levels option:not([value=''])").count()==8
                 for cid, due, opening, phase in [
                     ("TP-0073", "До такта 6", "Шлюз (фазы 0)", "Фаза 5"),
@@ -65,8 +67,8 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 15 · Большая смена")
-                    page.screenshot(path=CAPTURES/f"navigation-campaign-{width}.png",full_page=True)
+                    expect(page.locator("#series-footer")).to_contain_text("№ 18 · За вторым приливом")
+                    page.screenshot(path=CAPTURES/f"campaign-144-{width}.png",full_page=True)
                 expect(page.locator("#tide-period")).to_have_text("Цикл: 6 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
@@ -93,15 +95,22 @@ def check():
                     ("TP-0112","14 · Развилки эстафеты","5 фаз"),
                     ("TP-0113","15 · Большая смена","6 фаз"),
                     ("TP-0120","15 · Большая смена","6 фаз"),
+                    ("TP-0121","16 · Почта через эстафету","5 фаз"),
+                    ("TP-0128","16 · Почта через эстафету","6 фаз"),
+                    ("TP-0129","17 · Встречные рейсы","5 фаз"),
+                    ("TP-0136","17 · Встречные рейсы","5 фаз"),
+                    ("TP-0137","18 · За вторым приливом","6 фаз"),
+                    ("TP-0144","18 · За вторым приливом","6 фаз"),
                 ]:
                     open_contract(page,cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
                     expect(page.locator("#atlas")).to_have_text(f"ПОЛЕВОЙ АТЛАС · {expected_chapter[:2]}")
                     expect(page.locator("#tide-period")).to_contain_text(expected_tide)
+                open_contract(page,"TP-0120")
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert page.locator("#chapters").input_value()=="15"
-                for chapter_id in [f"{n:02}" for n in range(1,16)]:
+                for chapter_id in [f"{n:02}" for n in range(1,19)]:
                     page.select_option("#chapters",chapter_id)
                     group_options=page.locator("#levels option:not([value=''])")
                     assert group_options.count()==8
@@ -111,7 +120,7 @@ def check():
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert not errors, errors
                 assert all(urlsplit(u).netloc==urlsplit(base).netloc for u in network)
-                print(f"PASS {width}x{height}: 120/120 campaign schedules through actual UI, progress reloaded")
+                print(f"PASS {width}x{height}: 144/144 campaign schedules through actual UI, progress reloaded")
                 ctx.close()
             browser.close()
         server.shutdown()

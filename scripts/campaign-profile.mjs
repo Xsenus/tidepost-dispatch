@@ -5,7 +5,7 @@ import { simulate, empty } from "../src/core.ts";
  * boat on first delivery and has a simple route (no retry loops). Plans that
  * only vary by waits count as schedules, not independent route families.
  */
-export function profile(level, budget = 100_000) {
+export function profile(level, budget = 100_000, collectRoutes) {
   let examined = 0;
   const spend = () => {
     if (++examined > budget) throw Error("curation budget " + level.id);
@@ -107,6 +107,7 @@ export function profile(level, budget = 100_000) {
   }
   join([]);
   if (!schedules) throw Error("no simple-route winning plan " + level.id);
+  if (collectRoutes) collectRoutes([...rows.values()].map((row) => row.paths));
   return {
     id: level.id,
     schedules,

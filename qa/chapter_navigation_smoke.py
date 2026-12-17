@@ -3,7 +3,7 @@ import threading
 from functools import partial
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright, expect
-from browser_smoke import ROOT, CAPTURES, Handler, open_contract
+from browser_smoke import ROOT, Handler, open_contract
 
 def check():
     assert (ROOT/"dist/index.html").is_file()
@@ -26,7 +26,8 @@ def check():
                 chapters.focus()
                 page.keyboard.press("End")
                 expect(chapters).to_be_focused()
-                expect(chapters).to_have_value("15")
+                expect(chapters).to_have_value("18")
+                page.select_option("#chapters","15")
                 expect(levels).to_have_value("")
                 expect(page.locator("#catalog-note")).to_contain_text("Открыт контракт 0001 из главы 01")
                 expect(page.locator("#title")).to_have_text("Письмо смотрителю")
@@ -52,9 +53,13 @@ def check():
 
                 chapters.focus()
                 page.keyboard.press("End")
+                expect(chapters).to_have_value("18")
+                for _ in range(3): page.keyboard.press("ArrowUp")
+                expect(chapters).to_have_value("15")
                 if width==390:
-                    CAPTURES.mkdir(parents=True,exist_ok=True)
-                    page.screenshot(path=CAPTURES/"navigation-browse-390.png",full_page=True)
+                    result=ROOT/"qa"/"output"
+                    result.mkdir(parents=True,exist_ok=True)
+                    page.screenshot(path=result/"navigation-browse-390.png",full_page=True)
                 page.keyboard.press("Tab")
                 expect(levels).to_be_focused()
                 page.keyboard.press("End")
