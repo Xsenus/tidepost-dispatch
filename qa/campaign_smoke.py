@@ -11,7 +11,7 @@ CAPTURES=ROOT/"qa"/"output"
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,289)]
+    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,313)]
     assert (ROOT/"dist/index.html").is_file(), "npm run build first"
     CAPTURES.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=ROOT/"dist")) as server:
@@ -26,7 +26,7 @@ def check():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
                 page.goto(base,wait_until="networkidle")
-                assert page.locator("#chapters option").count()==36
+                assert page.locator("#chapters option").count()==39
                 assert page.locator("#levels option:not([value=''])").count()==8
                 for cid, due, opening, phase in [
                     ("TP-0073", "До такта 6", "Шлюз (фазы 0)", "Фаза 5"),
@@ -98,6 +98,25 @@ def check():
                 open_contract(page,"TP-0286")
                 page.locator("#hint").click()
                 expect(page.locator("#advice")).to_contain_text("после её освобождения Стрижом в 4")
+                open_contract(page,"TP-0290")
+                expect(page.locator("#boats button").first).to_contain_text("До такта 3")
+                expect(page.locator("#boats button").last).to_contain_text("До такта 7")
+                open_contract(page,"TP-0294")
+                expect(page.locator("#brief")).to_contain_text("Крачка попадает в Рейд из Луг")
+                open_contract(page,"TP-0298")
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_contain_text("Стрижу нужен выход через Яр")
+                open_contract(page,"TP-0307")
+                expect(page.locator("#brief")).to_contain_text("доставляет его к Маяку через Косу")
+                open_contract(page,"TP-0306")
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_contain_text("а освобождение полосы позволяет войти в неё сразу")
+                open_contract(page,"TP-0310")
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_contain_text("это Стриж")
+                open_contract(page,"TP-0312")
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_contain_text("Крачка успевает через Луга вместо Маяка")
                 for e in manifest:
                     open_contract(page,e["id"])
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,e["id"])
@@ -126,8 +145,8 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 36 · Время выдачи")
-                    page.screenshot(path=CAPTURES/f"campaign-288-{width}.png",full_page=True)
+                    expect(page.locator("#series-footer")).to_contain_text("№ 39 · Имена на марках")
+                    page.screenshot(path=CAPTURES/f"campaign-312-{width}.png",full_page=True)
                 expect(page.locator("#tide-period")).to_have_text("Цикл: 6 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
@@ -196,6 +215,12 @@ def check():
                     ("TP-0280","35 · Ответные берега","5 фаз"),
                     ("TP-0281","36 · Время выдачи","6 фаз"),
                     ("TP-0288","36 · Время выдачи","6 фаз"),
+                    ("TP-0289","37 · Запас по тактам","5 фаз"),
+                    ("TP-0296","37 · Запас по тактам","5 фаз"),
+                    ("TP-0297","38 · Соседние берега","5 фаз"),
+                    ("TP-0304","38 · Соседние берега","5 фаз"),
+                    ("TP-0305","39 · Имена на марках","6 фаз"),
+                    ("TP-0312","39 · Имена на марках","6 фаз"),
                 ]:
                     open_contract(page,cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
@@ -205,7 +230,7 @@ def check():
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert page.locator("#chapters").input_value()=="15"
-                for chapter_id in [f"{n:02}" for n in range(1,37)]:
+                for chapter_id in [f"{n:02}" for n in range(1,40)]:
                     page.select_option("#chapters",chapter_id)
                     group_options=page.locator("#levels option:not([value=''])")
                     assert group_options.count()==8
@@ -215,7 +240,7 @@ def check():
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert not errors, errors
                 assert all(urlsplit(u).netloc==urlsplit(base).netloc for u in network)
-                print(f"PASS {width}x{height}: 288/288 campaign schedules through actual UI, progress reloaded")
+                print(f"PASS {width}x{height}: 312/312 campaign schedules through actual UI, progress reloaded")
                 ctx.close()
             browser.close()
         server.shutdown()
