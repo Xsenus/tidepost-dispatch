@@ -1,3 +1,4 @@
+import { campaignEleventh } from "./campaign-eleventh.ts";
 import { campaignTenth } from "./campaign-tenth.ts";
 import { campaignNinth } from "./campaign-ninth.ts";
 import { campaignEighth } from "./campaign-eighth.ts";
@@ -124,6 +125,7 @@ const authored = [
   ...campaignEighth,
   ...campaignNinth,
   ...campaignTenth,
+  ...campaignEleventh,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -202,6 +204,9 @@ export function chapter(id: string) {
         "Линии на карте",
         "Запечатанные письма",
         "Возвращение с приливом",
+        "Разные берега",
+        "Проверка маршрута",
+        "Адрес на конверте",
       ][i - 1] ?? "Дальние воды",
   };
 }
