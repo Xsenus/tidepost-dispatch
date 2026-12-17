@@ -1,3 +1,4 @@
+import { campaignTwentyEighth } from "./campaign-twenty-eighth.ts";
 import { campaignTwentySeventh } from "./campaign-twenty-seventh.ts";
 import { campaignTwentySixth } from "./campaign-twenty-sixth.ts";
 import { campaignTwentyFifth } from "./campaign-twenty-fifth.ts";
@@ -158,6 +159,7 @@ const authored = [
   ...campaignTwentyFifth,
   ...campaignTwentySixth,
   ...campaignTwentySeventh,
+  ...campaignTwentyEighth,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -287,6 +289,9 @@ export function chapter(id: string) {
         "Короткий прогноз",
         "Раздельные воды",
         "Общий ход",
+        "Срок у берега",
+        "Сумка и проход",
+        "Соседние фарватеры",
       ][i - 1] ?? "Дальние воды",
   };
 }
