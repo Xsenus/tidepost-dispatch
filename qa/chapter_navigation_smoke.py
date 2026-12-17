@@ -26,7 +26,7 @@ def check():
                 chapters.focus()
                 page.keyboard.press("End")
                 expect(chapters).to_be_focused()
-                expect(chapters).to_have_value("24")
+                expect(chapters).to_have_value("27")
                 page.select_option("#chapters","15")
                 expect(levels).to_have_value("")
                 expect(page.locator("#catalog-note")).to_contain_text("Открыт контракт 0001 из главы 01")
@@ -53,8 +53,8 @@ def check():
 
                 chapters.focus()
                 page.keyboard.press("End")
-                expect(chapters).to_have_value("24")
-                for _ in range(9): page.keyboard.press("ArrowUp")
+                expect(chapters).to_have_value("27")
+                for _ in range(12): page.keyboard.press("ArrowUp")
                 expect(chapters).to_have_value("15")
                 if width==390:
                     result=ROOT/"qa"/"output"
@@ -90,13 +90,13 @@ def check():
                 open_contract(page,"TP-0001")
                 expect(page.locator("#levels option:checked")).to_contain_text("✓")
                 assert page.evaluate("JSON.parse(localStorage.getItem('tidepost.dispatch.v2')).entries['TP-0001'].completed")
-                for cid, group in [("TP-0144","18"),("TP-0145","19"),("TP-0152","19"),("TP-0153","20"),("TP-0160","20"),("TP-0161","21"),("TP-0168","21"),("TP-0169","22"),("TP-0176","22"),("TP-0177","23"),("TP-0184","23"),("TP-0185","24"),("TP-0192","24")]:
+                for cid, group in [("TP-0144","18"),("TP-0145","19"),("TP-0152","19"),("TP-0153","20"),("TP-0160","20"),("TP-0161","21"),("TP-0168","21"),("TP-0169","22"),("TP-0176","22"),("TP-0177","23"),("TP-0184","23"),("TP-0185","24"),("TP-0192","24"),("TP-0193","25"),("TP-0200","25"),("TP-0201","26"),("TP-0208","26"),("TP-0209","27"),("TP-0216","27")]:
                     open_contract(page,cid)
                     expect(chapters).to_have_value(group)
                     expect(levels).to_have_value(cid)
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,cid)
                 page.reload()
-                expect(levels).to_have_value("TP-0192")
+                expect(levels).to_have_value("TP-0216")
                 ctx.close()
                 print(f"PASS {width}x{height}: keyboard, view-only browsing, stable options, reload and retained completion")
             browser.close()
