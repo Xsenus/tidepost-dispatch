@@ -11,7 +11,7 @@ CAPTURES=ROOT/"qa"/"output"
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,625)]
+    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,649)]
     assert (ROOT/"dist/index.html").is_file(), "npm run build first"
     CAPTURES.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=ROOT/"dist")) as server:
@@ -26,7 +26,7 @@ def check():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
                 page.goto(base,wait_until="networkidle")
-                assert page.locator("#chapters option").count()==78
+                assert page.locator("#chapters option").count()==81
                 assert page.locator("#levels option:not([value=''])").count()==8
                 for cid, due, opening, phase in [
                     ("TP-0073", "До такта 6", "Шлюз (фазы 0)", "Фаза 5"),
@@ -310,6 +310,21 @@ def check():
                     expect(page.locator("#boats button").last).to_contain_text(last_due)
                     page.locator("#hint").click()
                     expect(page.locator("#advice")).to_contain_text(hint)
+                for n, first_due, last_due, hint in [
+                    (625,"До такта 1","До такта 2","Крачка может пойти следом в 1"),
+                    (627,"До такта 4","До такта 4","в повторной фазе 0 тоже можно"),
+                    (635,"До такта 4","До такта 4","После его прихода в 1 Чайка ещё ждёт"),
+                    (637,"До такта 4","До такта 3","в 2 открыт и свободен, но приводит слишком поздно"),
+                    (639,"До такта 5","До такта 5","в Шлюзе до 2 и у Косы до 4"),
+                    (640,"До такта 4","До такта 5","Стриж получает сумку в 3 при обоих маршрутах"),
+                    (646,"До такта 3","До такта 5","Стриж может пройти между ними"),
+                    (648,"До такта 2","До такта 4","её письмо не даёт разрешения"),
+                ]:
+                    open_contract(page,f"TP-{n:04}")
+                    expect(page.locator("#boats button").first).to_contain_text(first_due)
+                    expect(page.locator("#boats button").last).to_contain_text(last_due)
+                    page.locator("#hint").click()
+                    expect(page.locator("#advice")).to_contain_text(hint)
                 for e in manifest:
                     open_contract(page,e["id"])
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,e["id"])
@@ -338,8 +353,8 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 78 · Поздний такт")
-                    page.screenshot(path=CAPTURES/f"campaign-624-{width}.png",full_page=True)
+                    expect(page.locator("#series-footer")).to_contain_text("№ 81 · Общий ход")
+                    page.screenshot(path=CAPTURES/f"campaign-648-{width}.png",full_page=True)
                 expect(page.locator("#tide-period")).to_have_text("Цикл: 6 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
@@ -492,6 +507,12 @@ def check():
                     ("TP-0616","77 · Общий Шлюз","4 фазы"),
                     ("TP-0617","78 · Поздний такт","6 фаз"),
                     ("TP-0624","78 · Поздний такт","6 фаз"),
+                    ("TP-0625","79 · Короткий прогноз","3 фазы"),
+                    ("TP-0632","79 · Короткий прогноз","3 фазы"),
+                    ("TP-0633","80 · Раздельные воды","4 фазы"),
+                    ("TP-0640","80 · Раздельные воды","5 фаз"),
+                    ("TP-0641","81 · Общий ход","5 фаз"),
+                    ("TP-0648","81 · Общий ход","6 фаз"),
                 ]:
                     open_contract(page,cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
@@ -511,7 +532,7 @@ def check():
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert not errors, errors
                 assert all(urlsplit(u).netloc==urlsplit(base).netloc for u in network)
-                print(f"PASS {width}x{height}: 624/624 campaign schedules through actual UI, progress reloaded")
+                print(f"PASS {width}x{height}: 648/648 campaign schedules through actual UI, progress reloaded")
                 ctx.close()
             browser.close()
         server.shutdown()
