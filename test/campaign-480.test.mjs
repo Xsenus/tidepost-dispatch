@@ -993,7 +993,7 @@ for (const [n, title, commands, outcome, tick, affected] of cases) {
   });
 }
 test("all 24 new levels have simple first winning witnesses with fixed IDs", () => {
-  const batch = levels.slice(456);
+  const batch = levels.slice(456, 480);
   assert.equal(batch.length, 24);
   for (const [i, level] of batch.entries()) {
     assert.equal(level.id, `TP-${String(i + 457).padStart(4, "0")}`);
