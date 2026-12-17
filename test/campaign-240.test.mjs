@@ -49,10 +49,9 @@ test("the unrelated arrival can be later than the named sender in the same berth
     C = { 3: "H", 4: "D" };
   wonIn(play(220, { A, B: { 0: "R" }, C }), 5);
   wonIn(play(220, { A, B: { 0: "S", 1: "R" }, C }), 5);
-  assert.equal(
-    play(220, { A, B: { 0: "S", 1: "R" }, C: { 2: "D" } }).problem.code,
-    "transfer",
-  );
+  const tooEarly = play(220, { A, B: { 0: "S", 1: "R" }, C: { 2: "D" } });
+  assert.equal(tooEarly.problem.code, "transfer");
+  assert.equal(tooEarly.problem.tick, 2);
 });
 
 test("the one remaining departure to the shared berth can be assigned to either hull, not both", () => {
@@ -101,4 +100,28 @@ test("final early and late second arrivals keep different sets of delivery route
     "transfer",
   );
   assert.equal(play(240, { A, B: late, C: { 8: "D" } }).problem.code, "phase");
+});
+
+test("side passage from the fortress leads the second hull to its own goal", () => {
+  const A = { 0: "H", 2: "K", 3: "D" };
+  const B = { 0: "K", 1: "R" };
+  const C = { 0: "H", 1: "A" };
+  wonIn(play(224, { A, B, C }), 4);
+  let families;
+  profile(at(224), 100_000, (all) => {
+    families = all;
+  });
+  assert.deepEqual(
+    [
+      ...new Set(
+        families.map((entry) => entry.find(([id]) => id === "C")[1].join("")),
+      ),
+    ],
+    ["KHA"],
+  );
+  assert.ok(
+    families.some(
+      (entry) => entry.find(([id]) => id === "B")[1].join("") === "DKR",
+    ),
+  );
 });
