@@ -1,3 +1,4 @@
+import { campaignNineteenth } from "./campaign-nineteenth.ts";
 import { campaignEighteenth } from "./campaign-eighteenth.ts";
 import { campaignSeventeenth } from "./campaign-seventeenth.ts";
 import { campaignSixteenth } from "./campaign-sixteenth.ts";
@@ -140,6 +141,7 @@ const authored = [
   ...campaignSixteenth,
   ...campaignSeventeenth,
   ...campaignEighteenth,
+  ...campaignNineteenth,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -242,6 +244,9 @@ export function chapter(id: string) {
         "Первая развилка",
         "Расчёт на берегу",
         "Эстафета и встреча",
+        "Свои окна",
+        "Полосы и развилки",
+        "Выдача на границе",
       ][i - 1] ?? "Дальние воды",
   };
 }
