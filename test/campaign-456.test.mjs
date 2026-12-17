@@ -36,7 +36,7 @@ test("all 24 new first winning replays are loop-free and fixed together with the
     assert.equal(simulate(l, plan).status, "won", l.id);
   }
 });
-test("a separate component does not share the counterflow lane or permit jumping to a neighboring group", () => {
+test("with A on the direct lane, B can take the Kosa detour that closes in TP-0413", () => {
   const C = { 0: "D" };
   blocked(play(434, { A: { 0: "R" }, B: { 0: "A" }, C }), "collision", 0, [
     "A",
@@ -45,6 +45,13 @@ test("a separate component does not share the counterflow lane or permit jumping
   blocked(play(434, { A: { 0: "J" }, B: { 0: "A" }, C }), "route", 0, ["A"]);
   wonIn(play(434, { A: { 0: "H", 1: "R" }, B: { 0: "A" }, C }), 3);
   wonIn(play(434, { A: { 0: "R" }, B: { 2: "A" }, C }), 4);
+  const A = { 0: "R" },
+    viaKosa = { 1: "H", 4: "A" };
+  wonIn(play(434, { A, B: viaKosa, C }), 5);
+  blocked(play(413, { A, B: viaKosa, C: { 0: "E" } }), "phase", 4, ["B"]);
+  blocked(play(413, { A, B: { 1: "H" }, C: { 0: "E" } }), "late", 5, [
+    "B",
+  ]);
 });
 test("a visible three-tick lane with only two phases never opens, but two different real final lanes do", () => {
   const B = { 0: "S", 1: "E" },
@@ -57,7 +64,18 @@ test("a visible three-tick lane with only two phases never opens, but two differ
     1,
     ["A", "C"],
   );
-  wonIn(play(435, { A: { 0: "K", 2: "D" }, B, C: { 1: "D" } }), 3);
+  const sameGoal = play(435, { A: { 0: "K", 2: "D" }, B, C: { 1: "D" } });
+  wonIn(sameGoal, 3);
+  assert.deepEqual(
+    sameGoal.frames
+      .at(-1)
+      .hulls.filter((h) => h.id !== "B")
+      .map((h) => [h.port, h.arrived]),
+    [
+      ["D", 3],
+      ["D", 3],
+    ],
+  );
 });
 test("arrival at the deadline counts as success while a valid departure one tick later does not", () => {
   const B = { 0: "S", 1: "E" };
@@ -80,13 +98,22 @@ test("the same destination command is legal from home but invalid after a differ
   blocked(play(443, { A: { 0: "H", 1: "D" }, B }), "route", 1, ["A"]);
   wonIn(play(443, { A: { 0: "H", 1: "K", 2: "D" }, B }), 3);
 });
-test("crossing map lines do not reserve one physical lane for two boats", () => {
+test("crossing lanes stay independent and both permit a one-tick wait, unlike TP-0346", () => {
   const r = play(445, { A: { 0: "D" }, B: { 0: "E" }, C: { 0: "K" } });
   wonIn(r, 3);
   assert.deepEqual(
     r.frames[1].hulls.slice(0, 2).map((h) => h.lane),
     [0, 1],
   );
+  wonIn(play(445, { A: { 1: "D" }, B: { 1: "E" }, C: { 0: "K" } }), 4);
+  blocked(
+    play(445, { A: { 2: "D" }, B: { 1: "E" }, C: { 0: "K" } }),
+    "phase",
+    2,
+    ["A"],
+  );
+  wonIn(play(346, { A: { 0: "E" }, B: { 0: "D" } }), 3);
+  blocked(play(346, { A: { 1: "E" }, B: { 1: "D" } }), "phase", 1, ["A"]);
 });
 test("one idle craft at a shared port does not prevent the second from leaving", () => {
   const B = { 0: "H", 1: "E" };
@@ -165,4 +192,10 @@ test("a collision from the shared origin is avoided by changing either departing
   blocked(play(454, { A, B, C }), "collision", 0, ["B", "C"]);
   wonIn(play(454, { A, B, C: { 0: "K", 2: "D" } }), 5);
   wonIn(play(454, { A, B: { 0: "H" }, C }), 5);
+  const viaStvor = play(454, { A: { 4: "E" }, B: { 0: "K", 2: "H" }, C });
+  wonIn(viaStvor, 6);
+  assert.deepEqual(
+    viaStvor.frames.at(-1).hulls.map((h) => h.arrived),
+    [6, 3, 3],
+  );
 });
