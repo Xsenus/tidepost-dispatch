@@ -11,7 +11,7 @@ CAPTURES=ROOT/"qa"/"output"
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,217)]
+    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,241)]
     assert (ROOT/"dist/index.html").is_file(), "npm run build first"
     CAPTURES.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=ROOT/"dist")) as server:
@@ -26,7 +26,7 @@ def check():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
                 page.goto(base,wait_until="networkidle")
-                assert page.locator("#chapters option").count()==27
+                assert page.locator("#chapters option").count()==30
                 assert page.locator("#levels option:not([value=''])").count()==8
                 for cid, due, opening, phase in [
                     ("TP-0073", "До такта 6", "Шлюз (фазы 0)", "Фаза 5"),
@@ -58,6 +58,12 @@ def check():
                 expect(page.locator("#brief")).to_contain_text("При поздней Крачка идёт через Рейд, Стриж — прямо в Яр.")
                 page.locator("#hint").click()
                 expect(page.locator("#advice")).to_contain_text("ход через Рейд нужен Крачке")
+                open_contract(page,"TP-0217")
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_contain_text("пересечение линий")
+                open_contract(page,"TP-0230")
+                page.locator("#hint").click()
+                expect(page.locator("#advice")).to_contain_text("в Амбар успевает одна лодка")
                 for e in manifest:
                     open_contract(page,e["id"])
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,e["id"])
@@ -86,8 +92,8 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 27 · Смена у створа")
-                    page.screenshot(path=CAPTURES/f"campaign-216-{width}.png",full_page=True)
+                    expect(page.locator("#series-footer")).to_contain_text("№ 30 · Возвращение с приливом")
+                    page.screenshot(path=CAPTURES/f"campaign-240-{width}.png",full_page=True)
                 expect(page.locator("#tide-period")).to_have_text("Цикл: 6 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
@@ -138,6 +144,12 @@ def check():
                     ("TP-0208","26 · Письма и порты","6 фаз"),
                     ("TP-0209","27 · Смена у створа","5 фаз"),
                     ("TP-0216","27 · Смена у створа","6 фаз"),
+                    ("TP-0217","28 · Линии на карте","4 фазы"),
+                    ("TP-0224","28 · Линии на карте","5 фаз"),
+                    ("TP-0225","29 · Запечатанные письма","5 фаз"),
+                    ("TP-0232","29 · Запечатанные письма","6 фаз"),
+                    ("TP-0233","30 · Возвращение с приливом","5 фаз"),
+                    ("TP-0240","30 · Возвращение с приливом","6 фаз"),
                 ]:
                     open_contract(page,cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
@@ -147,7 +159,7 @@ def check():
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert page.locator("#chapters").input_value()=="15"
-                for chapter_id in [f"{n:02}" for n in range(1,28)]:
+                for chapter_id in [f"{n:02}" for n in range(1,31)]:
                     page.select_option("#chapters",chapter_id)
                     group_options=page.locator("#levels option:not([value=''])")
                     assert group_options.count()==8
@@ -157,7 +169,7 @@ def check():
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert not errors, errors
                 assert all(urlsplit(u).netloc==urlsplit(base).netloc for u in network)
-                print(f"PASS {width}x{height}: 216/216 campaign schedules through actual UI, progress reloaded")
+                print(f"PASS {width}x{height}: 240/240 campaign schedules through actual UI, progress reloaded")
                 ctx.close()
             browser.close()
         server.shutdown()
