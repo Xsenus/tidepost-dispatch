@@ -63,6 +63,40 @@ export function fresh(ls: Level[]): Save {
   };
 }
 
+function harmlessEmptyEntry(id: string, entry: unknown): boolean {
+  if (
+    !/^TP-\d{4}$/.test(id) ||
+    !entry ||
+    typeof entry !== "object" ||
+    Array.isArray(entry)
+  )
+    return false;
+  const e = entry as Record<string, unknown>;
+  if (
+    Object.keys(e).sort().join("/") !== "completed/plan/revision" ||
+    e.completed !== false ||
+    typeof e.revision !== "number" ||
+    !Number.isSafeInteger(e.revision) ||
+    e.revision < 1 ||
+    !e.plan ||
+    typeof e.plan !== "object" ||
+    Array.isArray(e.plan)
+  )
+    return false;
+  const boats = Object.entries(e.plan);
+  if (boats.length < 1 || boats.length > 3) return false;
+  const first = boats[0][1];
+  if (!Array.isArray(first) || first.length < 1 || first.length > 12)
+    return false;
+  return boats.every(
+    ([boat, row]) =>
+      /^[A-Z][A-Z0-9]{0,3}$/.test(boat) &&
+      Array.isArray(row) &&
+      row.length === first.length &&
+      row.every((move) => move === ""),
+  );
+}
+
 function read(
   ls: Level[],
   raw: string | null,
@@ -80,7 +114,14 @@ function read(
     Array.isArray(s.entries)
   )
     throw Error("schema");
-  let canWrite = true;
+  const ids = new Set(ls.map((l) => l.id));
+  // A rollback may see a later catalog written under the same save schema.
+  // Preserve every unknown entry unless we can prove it contains no progress.
+  let canWrite =
+    schema !== 2 ||
+    Object.entries(s.entries).every(
+      ([id, entry]) => ids.has(id) || harmlessEmptyEntry(id, entry),
+    );
   for (const l of ls) {
     const e = s.entries[l.id];
     if (e === undefined) continue;
@@ -118,5 +159,26 @@ export function loadSave(
       : read(ls, current, 2);
   } catch {
     return { value: fresh(ls), canWrite: false };
+  }
+}
+
+/** Check again before saving: another tab may have written a newer catalog since load. */
+export function writeSave(
+  ls: Level[],
+  storage: Pick<Storage, "getItem" | "setItem">,
+  state: Save,
+): boolean {
+  try {
+    if (!loadSave(ls, storage).canWrite) return false;
+    const entries = Object.fromEntries(
+      Object.entries(state.entries).filter(
+        ([, x]) =>
+          x.completed || Object.values(x.plan).some((row) => row.some(Boolean)),
+      ),
+    );
+    storage.setItem(KEY, JSON.stringify({ ...state, entries }));
+    return true;
+  } catch {
+    return false;
   }
 }

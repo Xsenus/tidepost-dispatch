@@ -2,7 +2,7 @@ import "./style.css";
 import { Signal } from "./audio.ts";
 import { simulate, type Problem, type Run } from "./core.ts";
 import { levels, boatName } from "./levels.ts";
-import { loadSave, fresh, KEY } from "./save.ts";
+import { loadSave, fresh, writeSave } from "./save.ts";
 import { chart } from "./chart.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -25,25 +25,7 @@ let level = levels.find((l) => l.id === state.selected)!,
   preview: Run["status"] = "planned",
   timer = 0;
 function persist() {
-  if (store && canWrite) {
-    try {
-      store.setItem(
-        KEY,
-        JSON.stringify({
-          ...state,
-          entries: Object.fromEntries(
-            Object.entries(state.entries).filter(
-              ([, x]) =>
-                x.completed ||
-                Object.values(x.plan).some((row) => row.some(Boolean)),
-            ),
-          ),
-        }),
-      );
-    } catch {
-      canWrite = false;
-    }
-  }
+  if (store && canWrite) canWrite = writeSave(levels, store, state);
   $("save-state").textContent = canWrite
     ? "Прогресс на этом устройстве"
     : "Временная сессия: сохранение недоступно";

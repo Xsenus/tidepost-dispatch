@@ -91,6 +91,18 @@ def check():
                     page.select_option("#move-0","")
                     assert page.evaluate("localStorage.getItem('tidepost.dispatch.v1')")==json.dumps(legacy)
                     assert page.evaluate("JSON.parse(localStorage.getItem('tidepost.dispatch.v2')).version")==2
+                    unknown={"version":2,"selected":"TP-0024","entries":{
+                        "TP-0024":{"revision":1,"plan":{"A":["H","D"]},"completed":True}
+                    }}
+                    # The player already opened the older build before another tab
+                    # saved a later contract. The write-time guard must still apply.
+                    page.evaluate("raw=>localStorage.setItem('tidepost.dispatch.v2',raw)",json.dumps(unknown))
+                    page.select_option("#move-0","H")
+                    expect(page.locator("#save-state")).to_contain_text("Временная сессия")
+                    assert page.evaluate("localStorage.getItem('tidepost.dispatch.v2')")==json.dumps(unknown)
+                    page.reload()
+                    expect(page.locator("#save-state")).to_contain_text("Временная сессия")
+                    assert page.evaluate("localStorage.getItem('tidepost.dispatch.v2')")==json.dumps(unknown)
                 # A save written by a newer version must remain untouched.
                 page.evaluate("localStorage.setItem('tidepost.dispatch.v2','corrupt-sentinel')")
                 page.reload()
