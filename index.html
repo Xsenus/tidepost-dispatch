@@ -22,7 +22,7 @@
       <section class="top">
         <div>
           <p class="eyebrow" id="kicker"></p>
-          <h1 id="title"></h1>
+          <h1 id="title" tabindex="-1"></h1>
           <p id="brief"></p>
         </div>
         <div
@@ -68,7 +68,20 @@
             <button class="primary" id="run">Пуск</button
             ><button id="step">Шаг</button><button id="rewind">В начало</button>
           </div>
-          <div id="result" role="status" aria-live="polite"></div>
+          <div id="result" role="status" aria-live="polite" tabindex="-1"></div>
+          <div id="result-actions" class="result-actions" hidden>
+            <button type="button" id="next-contract" class="primary" hidden>
+              Следующий контракт
+            </button>
+            <button
+              type="button"
+              id="review-error"
+              aria-describedby="result"
+              hidden
+            >
+              К такту ошибки
+            </button>
+          </div>
           <button id="sound" class="plain" aria-pressed="false">
             Звук: выкл.
           </button>

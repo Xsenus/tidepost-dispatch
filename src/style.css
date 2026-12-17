@@ -285,6 +285,23 @@ summary {
 #result.bad {
   background: #f7d9ca;
 }
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.result-actions[hidden] {
+  display: none;
+}
+.result-focus {
+  /* 3px outline + 2px offset leaves at least 8px outside the painted ring. */
+  scroll-margin: 13px;
+}
+.result-focus:focus {
+  outline: 3px solid #ae5422;
+  outline-offset: 2px;
+}
 footer {
   border-top: 1px solid var(--line);
   margin-top: 24px;
