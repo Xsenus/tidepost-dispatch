@@ -119,8 +119,8 @@ test("canonical content ignores labels, map reflection, ordering, identifier nam
 });
 test("all replay proofs from distinct independently solved levels", () => {
   const m = audit(levels);
-  assert.equal(m.length, 48);
-  assert.equal(new Set(m.map((x) => x.signature)).size, 48);
+  assert.equal(m.length, 72);
+  assert.equal(new Set(m.map((x) => x.signature)).size, 72);
 });
 test("save rejects future/incompatible schema and read-only fallback preserves original", () => {
   const s = fresh(levels);
@@ -310,16 +310,16 @@ test("only well-formed and empty foreign progress may be discarded", () => {
   }
 });
 
-test("all 48 IDs are stable, revisions valid and every contract has a distinct objective", () => {
+test("all 72 IDs are stable, revisions valid and every contract has a distinct objective", () => {
   assert.deepEqual(
     levels.map((l) => l.id).sort(),
     Array.from(
-      { length: 48 },
+      { length: 72 },
       (_, i) => "TP-" + String(i + 1).padStart(4, "0"),
     ),
   );
-  assert.equal(study.size, 48);
-  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 48);
+  assert.equal(study.size, 72);
+  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 72);
   for (const l of levels)
     assert.ok(Number.isSafeInteger(l.version) && l.version >= 1);
 });
@@ -395,9 +395,14 @@ test("chapter identities remain distinct; local periods are not a cosmetic chang
   ])
     assert.equal(at(id).period, p);
   assert.equal(play(26, { A: { 2: "H", 4: "B" } }).status, "won");
-  const six = at(40);
-  const four = { ...six, period: 4 };
-  assert.notEqual(signature(six), signature(four));
+  const three = at(26);
+  const four = { ...three, period: 4 };
+  const samePlan = fills(three, { A: { 2: "H", 4: "B" } });
+  validate(three);
+  validate(four);
+  assert.equal(simulate(three, samePlan).status, "won");
+  assert.equal(simulate(four, samePlan).problem.code, "phase");
+  assert.notEqual(signature(three), signature(four));
 });
 
 test("phase order, not availability alone: reserve a bridge before arrival and sacrifice an individual optimum", () => {
@@ -484,5 +489,49 @@ test("the final deadline is inclusive; early shared exits and delayed handoffs a
   assert.equal(
     play(48, { ...cap, C: { 0: "J", 5: "D" } }).problem.code,
     "collision",
+  );
+});
+
+test("an open gate cannot accept a different courier's letter or a departed boat", () => {
+  assert.equal(
+    play(51, { A: { 0: "H" }, B: { 2: "D" }, C: { 0: "H" } }).problem.code,
+    "transfer",
+  );
+  assert.equal(
+    play(51, { A: { 0: "H" }, B: { 4: "D" }, C: { 0: "H" } }).status,
+    "won",
+  );
+  assert.equal(
+    play(62, { A: { 0: "H", 2: "J" }, B: { 1: "J", 4: "D" } }).problem.code,
+    "finished",
+  );
+  assert.equal(
+    play(62, { A: { 0: "H" }, B: { 1: "J", 4: "D" } }).status,
+    "won",
+  );
+});
+test("a printed two-phase window cannot carry a three-tick crossing", () => {
+  assert.equal(play(52, { A: { 0: "H" } }).problem.code, "phase");
+  assert.equal(play(52, { A: { 0: "K", 1: "D" } }).status, "won");
+});
+test("the second receiver shares a channel in 56 but can take a detour in 63", () => {
+  const share = { A: { 0: "H" }, B: { 2: "J", 3: "D" }, C: { 2: "J", 4: "E" } };
+  assert.equal(play(56, share).problem.code, "collision");
+  assert.equal(play(56, { ...share, C: { 3: "J", 4: "E" } }).status, "won");
+  assert.equal(
+    play(63, { A: { 0: "H" }, B: { 2: "J", 4: "D" }, C: { 2: "K", 3: "E" } })
+      .status,
+    "won",
+  );
+});
+test("the obstacle at 58 is an occupied interval, not simultaneous dispatch", () => {
+  assert.equal(
+    play(58, { A: { 0: "J", 1: "K", 3: "D" }, B: { 0: "J", 2: "H" } }).problem
+      .code,
+    "collision",
+  );
+  assert.equal(
+    play(58, { A: { 0: "J", 1: "K", 3: "D" }, B: { 3: "J", 5: "H" } }).status,
+    "won",
   );
 });

@@ -9,7 +9,7 @@ from browser_smoke import ROOT, CAPTURES, Handler
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,49)]
+    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,73)]
     assert (ROOT/"dist/index.html").is_file(), "npm run build first"
     CAPTURES.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=ROOT/"dist")) as server:
@@ -24,7 +24,7 @@ def check():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
                 page.goto(base,wait_until="networkidle")
-                assert page.locator("#levels option").count()==48
+                assert page.locator("#levels option").count()==72
                 for e in manifest:
                     page.select_option("#levels",e["id"])
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,e["id"])
@@ -50,8 +50,8 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 06 · Ночные пересадки")
-                    page.screenshot(path=CAPTURES/f"campaign-48-{width}.png",full_page=True)
+                    expect(page.locator("#series-footer")).to_contain_text("№ 09 · Дальняя смена")
+                    page.screenshot(path=CAPTURES/f"campaign-72-{width}.png",full_page=True)
                 expect(page.locator("#tide-period")).to_have_text("Цикл: 5 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
@@ -60,17 +60,23 @@ def check():
                     ("TP-0041","06 · Ночные пересадки","4 фазы"),
                     ("TP-0026","04 · Узкие окна","3 фазы"),
                     ("TP-0048","06 · Ночные пересадки","5 фаз"),
+                    ("TP-0049","07 · Сигналы у бакенов","4 фазы"),
+                    ("TP-0056","07 · Сигналы у бакенов","4 фазы"),
+                    ("TP-0057","08 · Чужие расписания","3 фазы"),
+                    ("TP-0064","08 · Чужие расписания","6 фаз"),
+                    ("TP-0065","09 · Дальняя смена","6 фаз"),
+                    ("TP-0072","09 · Дальняя смена","5 фаз"),
                 ]:
                     page.select_option("#levels",cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
                     expect(page.locator("#atlas")).to_have_text(f"ПОЛЕВОЙ АТЛАС · {expected_chapter[:2]}")
                     expect(page.locator("#tide-period")).to_contain_text(expected_tide)
                 page.reload()
-                assert page.locator("#levels").input_value()=="TP-0048"
+                assert page.locator("#levels").input_value()=="TP-0072"
                 assert all(text.endswith("✓") for text in page.locator("#levels option").all_text_contents())
                 assert not errors, errors
                 assert all(urlsplit(u).netloc==urlsplit(base).netloc for u in network)
-                print(f"PASS {width}x{height}: 48/48 campaign schedules through actual UI, progress reloaded")
+                print(f"PASS {width}x{height}: 72/72 campaign schedules through actual UI, progress reloaded")
                 ctx.close()
             browser.close()
         server.shutdown()
