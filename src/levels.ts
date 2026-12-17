@@ -1,3 +1,4 @@
+import { campaignTwentieth } from "./campaign-twentieth.ts";
 import { campaignNineteenth } from "./campaign-nineteenth.ts";
 import { campaignEighteenth } from "./campaign-eighteenth.ts";
 import { campaignSeventeenth } from "./campaign-seventeenth.ts";
@@ -142,6 +143,7 @@ const authored = [
   ...campaignSeventeenth,
   ...campaignEighteenth,
   ...campaignNineteenth,
+  ...campaignTwentieth,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -247,6 +249,9 @@ export function chapter(id: string) {
         "Свои окна",
         "Полосы и развилки",
         "Выдача на границе",
+        "Срок зависит от берега",
+        "Окно общей полосы",
+        "Право на выдачу",
       ][i - 1] ?? "Дальние воды",
   };
 }
