@@ -111,3 +111,47 @@ test("a detour by the first sender changes the legal middle route and the final 
     6,
   );
 });
+
+test("a recipient has one winning outlet while the independent hull can avoid or time counterflow", () => {
+  const A = { 0: "R" },
+    B = { 3: "S", 4: "E" };
+  wonIn(play(283, { A, B, C: { 0: "S", 2: "R", 3: "H", 5: "D" } }), 6);
+  wonIn(play(283, { A, B, C: { 0: "S", 3: "D" } }), 5);
+  blocked(play(283, { A, B, C: { 0: "S", 3: "R", 4: "H" } }), "collision", 3);
+  blocked(
+    play(283, { A, B: { 3: "H", 5: "E" }, C: { 0: "S", 3: "D" } }),
+    "phase",
+    5,
+  );
+  let sets;
+  profile(at(283), 100_000, (all) => {
+    sets = all;
+  });
+  assert.ok(
+    sets.every(
+      (paths) =>
+        JSON.stringify(new Map(paths).get("B")) ===
+        JSON.stringify(["R", "S", "E"]),
+    ),
+  );
+});
+
+test("an independent early lane release leaves two later return paths for the recipient", () => {
+  const A = { 0: "H", 1: "K", 3: "R" },
+    C = { 0: "S", 2: "E" };
+  const direct = play(286, { A, B: { 5: "S", 7: "D" }, C });
+  wonIn(direct, 9);
+  assert.equal(direct.frames[4].hulls.find((b) => b.id === "C").arrived, 4);
+  wonIn(play(286, { A, B: { 5: "E", 6: "S", 8: "D" }, C }), 10);
+  let sets;
+  profile(at(286), 100_000, (all) => {
+    sets = all;
+  });
+  assert.ok(
+    sets.every(
+      (paths) =>
+        JSON.stringify(new Map(paths).get("C")) ===
+        JSON.stringify(["A", "S", "E"]),
+    ),
+  );
+});
