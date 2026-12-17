@@ -7,7 +7,7 @@ export interface Study {
   readonly objective: string;
 }
 
-type Recipe = readonly [
+export type Recipe = readonly [
   id: string,
   version: number,
   title: string,
@@ -19,10 +19,11 @@ type Recipe = readonly [
   ports: string,
   lanes: string,
   boats: string,
+  period?: 3 | 4 | 5 | 6,
 ];
 
 // Recipes are fixed content, not generated variants. Directions are symmetric.
-// A-H:2@13 means duration two, phase mask [1,3], period four.
+// A-H:2@13 means duration two, phase mask [1,3]. An omitted mask opens all phases of the local period (four by default).
 const recipes: Recipe[] = [
   [
     "TP-0006",
@@ -41,8 +42,8 @@ const recipes: Recipe[] = [
     "TP-0007",
     1,
     "Короткой дороги нет",
-    "Короткий северный путь упирается в закрытый выход. Выберите маршрут, который доставит письмо до такта 4.",
-    "Сравните не число переходов, а самый ранний открытый такт у каждого следующего причала.",
+    "На севере и на юге по три перехода. Сравните окна и выберите сторону, где письмо придёт к такту 4.",
+    "Считайте такты прибытия, включая ожидание у последнего закрытого пролива.",
     "выбор маршрута",
     2,
     "Отвергнуть север после расчёта реального открытия последней дуги.",
@@ -273,7 +274,7 @@ const recipes: Recipe[] = [
   ],
 ];
 
-function recipe([
+export function recipe([
   id,
   version,
   title,
@@ -285,6 +286,7 @@ function recipe([
   portList,
   laneList,
   boatList,
+  period = 4,
 ]: Recipe): [Level, Study] {
   const ports = portList.split(" ").map((spec): Port => {
     const m = /^([A-Z]):(\d{1,2}),(\d{1,2}):([^:]+)$/.exec(spec);
@@ -292,13 +294,15 @@ function recipe([
     return { id: m[1], name: m[4], xy: [Number(m[2]), Number(m[3])] };
   });
   const lanes = laneList.split(" ").map((spec): Lane => {
-    const m = /^([A-Z])-([A-Z]):([1-3])(?:@([0-3]+))?$/.exec(spec);
+    const m = /^([A-Z])-([A-Z]):([1-3])(?:@([0-5]+))?$/.exec(spec);
     if (!m) throw Error("bad campaign lane " + spec);
     return {
       a: m[1],
       b: m[2],
       length: Number(m[3]),
-      phases: Array.from(m[4] ?? "0123", Number).sort(),
+      phases: m[4]
+        ? Array.from(m[4], Number).sort()
+        : Array.from({ length: period }, (_, i) => i),
     };
   });
   const boats = boatList.split(" ").map((spec): Boat => {
@@ -319,7 +323,7 @@ function recipe([
       title,
       brief,
       hint,
-      period: 4,
+      period,
       horizon: Math.max(...boats.map((b) => b.due)),
       ports,
       lanes,

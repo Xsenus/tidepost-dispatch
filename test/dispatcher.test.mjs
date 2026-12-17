@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { levels, study } from "../src/levels.ts";
+import { levels, study, chapter } from "../src/levels.ts";
 import { simulate, empty, normalize, validate } from "../src/core.ts";
 import { solve } from "../src/solver.ts";
 import { audit, signature } from "../scripts/catalog.mjs";
@@ -119,8 +119,8 @@ test("canonical content ignores labels, map reflection, ordering, identifier nam
 });
 test("all replay proofs from distinct independently solved levels", () => {
   const m = audit(levels);
-  assert.equal(m.length, 24);
-  assert.equal(new Set(m.map((x) => x.signature)).size, 24);
+  assert.equal(m.length, 48);
+  assert.equal(new Set(m.map((x) => x.signature)).size, 48);
 });
 test("save rejects future/incompatible schema and read-only fallback preserves original", () => {
   const s = fresh(levels);
@@ -310,16 +310,16 @@ test("only well-formed and empty foreign progress may be discarded", () => {
   }
 });
 
-test("all 24 IDs are stable, revisions valid and every contract has a distinct objective", () => {
+test("all 48 IDs are stable, revisions valid and every contract has a distinct objective", () => {
   assert.deepEqual(
     levels.map((l) => l.id).sort(),
     Array.from(
-      { length: 24 },
+      { length: 48 },
       (_, i) => "TP-" + String(i + 1).padStart(4, "0"),
     ),
   );
-  assert.equal(study.size, 24);
-  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 24);
+  assert.equal(study.size, 48);
+  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 48);
   for (const l of levels)
     assert.ok(Number.isSafeInteger(l.version) && l.version >= 1);
 });
@@ -361,4 +361,128 @@ test("chapter contrasts: full tide wrap, two valid flanks and an obligatory hand
   const without = structuredClone(cap);
   without.lanes = without.lanes.filter((e) => e.a !== "V" && e.b !== "V");
   assert.equal(solve(without).plan, null);
+});
+
+const at = (n) =>
+  levels.find((l) => l.id === "TP-" + String(n).padStart(4, "0"));
+const fills = (l, rows) =>
+  Object.fromEntries(
+    l.boats.map((b) => {
+      const orders = Array(l.horizon).fill("");
+      for (const [tick, dst] of Object.entries(rows[b.id] ?? {}))
+        orders[Number(tick)] = dst;
+      return [b.id, orders];
+    }),
+  );
+const play = (n, rows) => simulate(at(n), fills(at(n), rows));
+
+test("chapter identities remain distinct; local periods are not a cosmetic change", () => {
+  for (const [id, number, name] of [
+    ["TP-0001", "01", "Первые воды"],
+    ["TP-0024", "03", "Три маршрута"],
+    ["TP-0025", "04", "Узкие окна"],
+    ["TP-0033", "05", "Перекрёстки"],
+    ["TP-0041", "06", "Ночные пересадки"],
+    ["TP-0048", "06", "Ночные пересадки"],
+  ])
+    assert.deepEqual(chapter(id), { number, name });
+  for (const [id, p] of [
+    [26, 3],
+    [29, 5],
+    [40, 6],
+    [45, 6],
+    [48, 5],
+  ])
+    assert.equal(at(id).period, p);
+  assert.equal(play(26, { A: { 2: "H", 4: "B" } }).status, "won");
+  const six = at(40);
+  const four = { ...six, period: 4 };
+  assert.notEqual(signature(six), signature(four));
+});
+
+test("phase order, not availability alone: reserve a bridge before arrival and sacrifice an individual optimum", () => {
+  assert.equal(
+    play(27, { A: { 0: "H", 1: "J", 3: "E" }, B: { 0: "J", 2: "D" } }).problem
+      .code,
+    "collision",
+  );
+  assert.equal(
+    play(27, { A: { 0: "H", 1: "J", 3: "E" }, B: { 3: "J", 5: "D" } }).status,
+    "won",
+  );
+  assert.equal(
+    play(32, { A: { 0: "K", 1: "D" }, B: { 1: "K", 5: "A" } }).problem.code,
+    "collision",
+  );
+  assert.equal(
+    play(32, { A: { 0: "H", 1: "J", 3: "D" }, B: { 1: "K", 5: "A" } }).status,
+    "won",
+  );
+});
+
+test("same berth and crossing strokes do not create fictional collision; fork only after handoff", () => {
+  assert.equal(
+    play(31, { A: { 0: "H", 2: "D" }, B: { 0: "H", 2: "E" } }).status,
+    "won",
+  );
+  assert.equal(
+    play(39, { A: { 0: "J", 2: "D" }, B: { 0: "K", 1: "E" } }).status,
+    "won",
+  );
+  const fork = { A: { 0: "H" }, B: { 3: "D" }, C: { 3: "E" } };
+  assert.equal(play(28, fork).status, "won");
+  assert.equal(play(28, { ...fork, C: { 2: "E" } }).problem.code, "transfer");
+});
+
+test("count the last window rather than the printed deadline", () => {
+  const ontime = {
+    A: { 0: "H", 1: "J", 2: "D" },
+    B: { 3: "J", 4: "E" },
+    C: { 0: "J", 2: "F" },
+  };
+  assert.equal(play(38, ontime).status, "won");
+  assert.deepEqual(
+    play(38, { ...ontime, B: { 0: "J", 4: "E" }, C: { 3: "J" } }).problem.boats,
+    ["C"],
+  );
+  const short = play(43, {
+    A: { 0: "H", 1: "K", 2: "J", 3: "D" },
+    B: { 0: "H", 2: "A" },
+  });
+  const later = play(43, {
+    A: { 0: "H", 1: "J", 3: "D" },
+    B: { 3: "H", 5: "A" },
+  });
+  assert.equal(short.status, "won");
+  assert.equal(short.frames.at(-1).tick, 4);
+  assert.equal(later.status, "won");
+  assert.equal(later.frames.at(-1).tick, 6);
+});
+
+test("the final deadline is inclusive; early shared exits and delayed handoffs are distinguished", () => {
+  const horizon = at(45),
+    proof = solve(horizon).plan;
+  assert.equal(simulate(horizon, proof, 11).status, "planned");
+  assert.equal(simulate(horizon, proof, 12).frames.at(-1).tick, 12);
+  assert.equal(
+    play(46, { A: { 0: "H" }, B: { 3: "J", 4: "D" }, C: { 0: "J", 3: "H" } })
+      .problem.code,
+    "collision",
+  );
+  const one = play(47, { A: { 0: "H" }, B: { 2: "J" }, C: { 4: "D" } });
+  const two = play(47, { A: { 1: "H" }, B: { 3: "J" }, C: { 5: "D" } });
+  assert.equal(one.status, "won");
+  assert.equal(one.frames.at(-1).tick, 6);
+  assert.equal(two.status, "won");
+  assert.equal(two.frames.at(-1).tick, 7);
+  const cap = {
+    A: { 0: "H", 1: "J" },
+    B: { 5: "D" },
+    C: { 0: "J", 2: "D", 4: "E" },
+  };
+  assert.equal(play(48, cap).status, "won");
+  assert.equal(
+    play(48, { ...cap, C: { 0: "J", 5: "D" } }).problem.code,
+    "collision",
+  );
 });

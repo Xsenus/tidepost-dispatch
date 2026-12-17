@@ -1,3 +1,4 @@
+import { campaignSecond } from "./campaign-second.ts";
 import { campaign, type Study } from "./campaign.ts";
 import {
   validate,
@@ -104,7 +105,8 @@ const tutorial: Level[] = raw.map(
   }),
 );
 
-export const levels = [...tutorial, ...campaign.map(([level]) => level)];
+const authored = [...campaign, ...campaignSecond];
+export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
 const foundation: Study[] = [
   {
@@ -139,7 +141,7 @@ const foundation: Study[] = [
   },
 ];
 export const study: ReadonlyMap<string, Study> = new Map(
-  [...foundation, ...campaign.map(([, meta]) => meta)].map((meta) => [
+  [...foundation, ...authored.map(([, meta]) => meta)].map((meta) => [
     meta.id,
     meta,
   ]),
@@ -149,7 +151,15 @@ export function chapter(id: string) {
   const i = Math.floor((n - 1) / 8) + 1;
   return {
     number: String(i).padStart(2, "0"),
-    name: ["Первые воды", "Пересадки", "Три маршрута"][i - 1] ?? "Дальние воды",
+    name:
+      [
+        "Первые воды",
+        "Пересадки",
+        "Три маршрута",
+        "Узкие окна",
+        "Перекрёстки",
+        "Ночные пересадки",
+      ][i - 1] ?? "Дальние воды",
   };
 }
 const names: Record<string, string> = { A: "Чайка", B: "Крачка", C: "Стриж" };

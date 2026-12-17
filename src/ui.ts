@@ -75,6 +75,10 @@ function draw() {
   $("map").innerHTML = chart(level, f, r.problem);
   $("clock").textContent =
     "Такт " + f.tick + " · фаза " + (f.tick % level.period);
+  $("tide-period").textContent =
+    level.period === 3 || level.period === 4
+      ? "Цикл: " + level.period + " фазы"
+      : "Цикл: " + level.period + " фаз";
   document.querySelectorAll(".row").forEach((e) => e.classList.remove("error"));
   if (r.problem) {
     stop();
@@ -131,6 +135,7 @@ function updateList() {
 function render() {
   updateList();
   const series = chapter(level.id);
+  $("atlas").textContent = "ПОЛЕВОЙ АТЛАС · " + series.number;
   $("kicker").textContent =
     "Контракт " + level.id.slice(3) + " / серия «" + series.name + "»";
   $("series-footer").textContent =

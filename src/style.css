@@ -314,3 +314,10 @@ footer {
     transition: background-color 0.13s ease;
   }
 }
+
+.tide-period {
+  margin: 0;
+  padding: 7px 14px;
+  color: var(--ink);
+  font-size: 0.8rem;
+}
