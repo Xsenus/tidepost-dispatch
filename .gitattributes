@@ -13,4 +13,5 @@ qa/campaign-312-curation.json text eol=lf
 qa/campaign-336-curation.json text eol=lf
 qa/campaign-360-curation.json text eol=lf
 qa/campaign-384-curation.json text eol=lf
+qa/campaign-408-curation.json text eol=lf
 *.png binary
