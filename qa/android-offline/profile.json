@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "kind": "tidepost-test-only-native-candidate",
+  "applicationId": "invalid.packaging.tidepost.offlinecheck",
+  "activity": "invalid.packaging.tidepost.offlinecheck.MainActivity",
+  "versionCode": 1,
+  "minSdk": 26,
+  "targetSdk": 36,
+  "compileSdk": 36,
+  "buildTools": "36.0.0",
+  "jdk": 21,
+  "gradle": "8.14.3",
+  "gradleDistributionSha256": "bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531",
+  "androidGradlePlugin": "8.13.0",
+  "capacitor": "8.7.1",
+  "webDir": "www",
+  "origin": "https://localhost",
+  "unsignedRequired": true,
+  "storeRelease": false,
+  "realmReference": "da4f57acb43af3461f4304b339389a6ca3fbf1ee"
+}
