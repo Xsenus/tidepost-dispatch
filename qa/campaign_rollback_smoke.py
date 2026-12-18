@@ -104,9 +104,9 @@ def check(prior, prior_count, current_count, anchor_id, latest_id):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("prior_dist",type=Path)
-    parser.add_argument("--prior-count",type=int,default=90)
-    parser.add_argument("--current-count",type=int,default=93)
-    parser.add_argument("--anchor-id",default="TP-0720")
-    parser.add_argument("--latest-id",default="TP-0744")
+    parser.add_argument("--prior-count",type=int,default=93)
+    parser.add_argument("--current-count",type=int,default=96)
+    parser.add_argument("--anchor-id",default="TP-0744")
+    parser.add_argument("--latest-id",default="TP-0768")
     args=parser.parse_args()
     check(args.prior_dist.resolve(),args.prior_count,args.current_count,args.anchor_id,args.latest_id)

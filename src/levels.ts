@@ -1,3 +1,4 @@
+import { campaignThirtySecond } from "./campaign-thirty-second.ts";
 import { campaignThirtyFirst } from "./campaign-thirty-first.ts";
 import { campaignThirtieth } from "./campaign-thirtieth.ts";
 import { campaignTwentyNinth } from "./campaign-twenty-ninth.ts";
@@ -166,6 +167,7 @@ const authored = [
   ...campaignTwentyNinth,
   ...campaignThirtieth,
   ...campaignThirtyFirst,
+  ...campaignThirtySecond,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -307,6 +309,9 @@ export function chapter(id: string) {
         "Свободная полоса",
         "Сумка в пути",
         "Последний разъезд",
+        "Берег и вода",
+        "Часы выдачи",
+        "Острова на рассвете",
       ][i - 1] ?? "Дальние воды",
   };
 }
