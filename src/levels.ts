@@ -1,3 +1,4 @@
+import { campaignTwentyNinth } from "./campaign-twenty-ninth.ts";
 import { campaignTwentyEighth } from "./campaign-twenty-eighth.ts";
 import { campaignTwentySeventh } from "./campaign-twenty-seventh.ts";
 import { campaignTwentySixth } from "./campaign-twenty-sixth.ts";
@@ -160,6 +161,7 @@ const authored = [
   ...campaignTwentySixth,
   ...campaignTwentySeventh,
   ...campaignTwentyEighth,
+  ...campaignTwentyNinth,
 ];
 export const levels = [...tutorial, ...authored.map(([level]) => level)];
 levels.forEach(validate);
@@ -292,6 +294,9 @@ export function chapter(id: string) {
         "Срок у берега",
         "Сумка и проход",
         "Соседние фарватеры",
+        "Короткий приказ",
+        "Письма навстречу",
+        "Точный разъезд",
       ][i - 1] ?? "Дальние воды",
   };
 }
