@@ -70,8 +70,10 @@
     {
       "id": "TP-0811",
       "sameAs": [
-        "TP-0700",
-        "TP-0745"
+        "TP-0073",
+        "TP-0533",
+        "TP-0701",
+        "TP-0770"
       ]
     },
     {
@@ -320,16 +322,16 @@
     },
     {
       "id": "TP-0811",
-      "routeSignature": "79dbbc2fadf9717326efe3e0179be61e137fc548c66047d9ab4fe980be4a4f25",
-      "editorialWhy": "Доказать won2→4, phase в открытой 0 из-за следующей закрытой и late при реально разрешённом повторе фазы2.",
-      "routeFamilies": 1,
-      "winningSchedules": 1,
-      "minTotalIdle": 2,
+      "routeSignature": "0daaed8857b79cc7ec552be734e67aebfde5d107f6928ae20240f616f6cef345",
+      "editorialWhy": "Сравнить ранний обход с финишем4, длинную полосу с финишем6, поздний обход с финишем8 и late после реально открытого повторного окна.",
+      "routeFamilies": 2,
+      "winningSchedules": 5,
+      "minTotalIdle": 0,
       "earliestFinish": 4,
-      "latestFinish": 4,
+      "latestFinish": 8,
       "timingRejectedTransfers": 0,
       "timingRejectedConflicts": 0,
-      "examined": 10
+      "examined": 40
     },
     {
       "id": "TP-0812",
