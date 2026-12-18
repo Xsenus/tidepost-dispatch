@@ -91,7 +91,10 @@ const cases = [
   [670,"Стриж через Луга приходит одновременно с Крачкой",{"A":{"0":"H"},"B":{"2":"K"},"C":{"1":"S","2":"E"}},"won",3],
   [670,"Крачка не может повторить ранний выход Стрижа",{"A":{"0":"H"},"B":{"1":"K"},"C":{"1":"E"}},"transfer",1,["A","B"]],
   [671,"Обе прямые полосы после ранней выдачи",{"A":{"2":"D"},"B":{"0":"K"},"C":{"2":"E"}},"won",4],
-  [671,"Поздно меняется только берег Чайки",{"A":{"3":"S","4":"D"},"B":{"0":"H","1":"K"},"C":{"3":"E"}},"won",5],
+  [671,"При ранней сумке сохраняются те же раздельные выходы в3",{"A":{"3":"S","4":"D"},"B":{"0":"K"},"C":{"3":"E"}},"won",5],
+  [671,"При ранней сумке сохраняется та же общая очередь 3/4",{"A":{"3":"E","4":"D"},"B":{"0":"K"},"C":{"4":"E"}},"won",5],
+  [671,"При поздней сумке ранний прямой ход ещё не разрешён",{"A":{"2":"D"},"B":{"0":"H","1":"K"},"C":{"3":"E"}},"transfer",2,["A","B"]],
+  [671,"После поздней выдачи раздельные выходы в3",{"A":{"3":"S","4":"D"},"B":{"0":"H","1":"K"},"C":{"3":"E"}},"won",5],
   [671,"Поздно через Яр: сначала Чайка, потом по той же полосе Стриж",{"A":{"3":"E","4":"D"},"B":{"0":"H","1":"K"},"C":{"4":"E"}},"won",5],
   [671,"Если оба поздно занимают Яр в3, они сталкиваются",{"A":{"3":"E","4":"D"},"B":{"0":"H","1":"K"},"C":{"3":"E"}},"collision",3,["A","C"]],
   [671,"При поздней выдаче осталось неполное окно прямой Чайки",{"A":{"3":"D"},"B":{"0":"H","1":"K"},"C":{"3":"E"}},"phase",3,["A"]],
@@ -150,6 +153,8 @@ test("TP-0649: поздняя команда приходит либо акти�
   const active=replayFor(649,{A:{0:"K",1:"H",2:"D"},B:{1:"E"}});
   assert.equal(finished.problem.code,"finished");
   assert.deepEqual(finished.frames[1].hulls.map(h=>h.arrived),[1,null]);
+  assert.equal(finished.frames[1].hulls[1].port,"R");
+  assert.equal(finished.frames[1].hulls[1].dest,"");
   assert.equal(active.frames[1].hulls[0].port,"K");
   assert.equal(active.status,"won");
 });
@@ -174,4 +179,14 @@ test("TP-0662: позднее отправление в большую поло�
   const late=replayFor(662,{A:{0:"H"},B:{2:"K",4:"D"},C:{4:"K"}});
   assert.equal(late.problem.code,"late");
   assert.deepEqual(late.frames[5].hulls.map(h=>[h.arrived,h.dest]),[[1,""],[5,""],[null,"K"]]);
+});
+test("TP-0659: тот же второй такт допустим только для короткого южного подхода", () => {
+  const orders={0:"H",1:"D"};
+  const short=replayFor(659,{A:orders,B:{0:"S",1:"E"}});
+  const long=replayFor(659,{A:orders,B:{0:"K",1:"E"}});
+  assert.equal(short.status,"won");
+  assert.equal(short.frames.at(-1).tick,3);
+  assert.equal(short.frames[1].hulls[1].port,"S");
+  assert.equal(long.frames[1].hulls[1].dest,"K");
+  assert.deepEqual([long.problem.code,long.problem.tick],["moving",1]);
 });
