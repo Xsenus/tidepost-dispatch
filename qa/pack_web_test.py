@@ -1,5 +1,6 @@
 """Tests for the unsigned release archiver; no external services or SDK."""
-import hashlib, io, sys, tempfile, unittest, zipfile
+import hashlib, io, os, subprocess, sys, tempfile, unittest, zipfile
+from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from pack_web import pack, write_new, portable
@@ -38,5 +39,54 @@ class WebPackTests(unittest.TestCase):
             output=Path(td)/'site.zip';write_new(output,b'original')
             with self.assertRaises(FileExistsError): write_new(output,b'changed')
             self.assertEqual(output.read_bytes(),b'original')
+
+    def test_disk_error_does_not_publish_or_poison_retry(self):
+        with tempfile.TemporaryDirectory() as td:
+            directory=Path(td); output=directory/'site.zip'
+            with patch('os.fsync',side_effect=OSError('disk unavailable')), self.assertRaises(OSError):
+                write_new(output,b'full artifact')
+            self.assertEqual(list(directory.iterdir()),[])
+            write_new(output,b'full artifact')
+            self.assertEqual(output.read_bytes(),b'full artifact')
+
+    def test_readback_mismatch_is_not_published(self):
+        with tempfile.TemporaryDirectory() as td:
+            directory=Path(td);output=directory/'site.zip'
+            with patch.object(Path,'read_bytes',return_value=b'corrupt'), self.assertRaises(OSError):
+                write_new(output,b'expected')
+            self.assertEqual(list(directory.iterdir()),[])
+
+    def test_racing_writer_keeps_its_own_complete_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            directory=Path(td);output=directory/'site.zip'
+            link=os.link
+            def competing_link(staged,dest):
+                self.assertEqual(Path(staged).read_bytes(),b'complete ours')
+                self.assertFalse(output.exists())
+                output.write_bytes(b'complete theirs')
+                return link(staged,dest)
+            with patch('os.link',side_effect=competing_link), self.assertRaises(FileExistsError):
+                write_new(output,b'complete ours')
+            self.assertEqual(output.read_bytes(),b'complete theirs')
+            self.assertEqual(list(directory.iterdir()),[output])
+
+    def test_process_death_during_staging_allows_immediate_retry(self):
+        with tempfile.TemporaryDirectory() as td:
+            directory=Path(td);output=directory/'site.zip'
+            script="import os,sys;from pathlib import Path;from pack_web import write_new;os.fsync=lambda fd:os._exit(42);write_new(Path(sys.argv[1]),b'interrupted')"
+            child=subprocess.run([sys.executable,'-c',script,str(output)],cwd=Path(__file__).resolve().parents[1]/'scripts')
+            self.assertEqual(child.returncode,42)
+            self.assertFalse(output.exists())
+            original_temps={p:p.read_bytes() for p in directory.iterdir()}
+            write_new(output,b'verified retry')
+            self.assertEqual(output.read_bytes(),b'verified retry')
+            self.assertEqual(original_temps,{p:p.read_bytes() for p in directory.iterdir() if p!=output})
+
+    def test_filesystem_without_links_fails_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            directory=Path(td);output=directory/'site.zip'
+            with patch('os.link',side_effect=OSError('unavailable')), self.assertRaises(OSError):
+                write_new(output,b'complete')
+            self.assertEqual(list(directory.iterdir()),[])
 
 if __name__=='__main__': unittest.main()

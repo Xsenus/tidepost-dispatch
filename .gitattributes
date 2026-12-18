@@ -40,3 +40,5 @@ qa/campaign-960-curation.json text eol=lf
 qa/campaign-984-curation.json text eol=lf
 qa/campaign-1000-curation.json text eol=lf
 *.png binary
+# Vite preserves newlines in the HTML entry: keep unsigned site bytes stable across checkouts.
+index.html text eol=lf

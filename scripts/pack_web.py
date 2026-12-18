@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import io
 import json
+import os
+import tempfile
 from pathlib import Path, PurePosixPath
 import subprocess
 import zipfile
@@ -45,9 +47,28 @@ def pack(site, rows):
     return buffer.getvalue()
 
 def write_new(path,raw):
-    # Buffer fully constructed above, never truncate an existing artifact.
-    with path.open('xb') as out: out.write(raw)
-    if path.read_bytes()!=raw: raise OSError('ZIP readback differs')
+    # No final path exists on our behalf until a closed, flushed, validated inode
+    # is linked there exclusively. Never fall back to a copying/overwriting rename.
+    staged = identity = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.'+path.name+'.',
+                                         suffix='.tmp', delete=False) as out:
+            staged=Path(out.name)
+            identity=os.fstat(out.fileno())
+            if out.write(raw)!=len(raw): raise OSError('Short ZIP staging write')
+            out.flush()
+            os.fsync(out.fileno())
+        if not os.path.samestat(staged.lstat(),identity) or staged.read_bytes()!=raw:
+            raise OSError('Staged ZIP readback differs')
+        os.link(staged,path)
+    finally:
+        # A forced process exit may leave an unpublished sibling; it cannot block a
+        # future attempt. Do not remove a path which no longer identifies our file.
+        if staged is not None and identity is not None:
+            try:
+                if os.path.samestat(staged.lstat(),identity): staged.unlink()
+            except FileNotFoundError:
+                pass
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
