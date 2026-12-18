@@ -14,7 +14,7 @@
     <header class="mast">
       <div class="logo">
         <b aria-hidden="true">≋</b
-        ><span>Приливная почта<small>ОСТРОВНОЕ БЮРО ДОСТАВКИ</small></span>
+        ><span>Приливная почта<small>Островное бюро доставки</small></span>
       </div>
       <span class="edition" id="atlas">ПОЛЕВОЙ АТЛАС · 01</span>
     </header>
@@ -24,6 +24,9 @@
           <p class="eyebrow" id="kicker"></p>
           <h1 id="title"></h1>
           <p id="brief"></p>
+          <nav class="deck-links" aria-label="Перейти на рабочее место">
+            <a href="#chart-panel">К карте</a><a href="#planner">К расписанию</a>
+          </nav>
         </div>
         <div
           class="catalog-navigation"
@@ -42,7 +45,7 @@
         </div>
       </section>
       <div class="workbench">
-        <section class="chart" aria-label="Карта и прогноз">
+        <section class="chart" id="chart-panel" tabindex="-1" aria-label="Карта и прогноз">
           <div class="charthead">
             <strong>Карта фарватеров</strong><span id="clock"></span>
           </div>
@@ -54,13 +57,15 @@
           <p class="tide-period"><span id="tide-period"></span></p>
           <details>
             <summary>Маршруты и окна прилива текстом</summary>
+            <h3>Лодки на текущем такте</h3>
+            <ul id="positions"></ul>
+            <h3>Проходы между портами</h3>
             <ul id="routes"></ul>
           </details>
         </section>
-        <section class="editor" id="planner">
-          <p class="eyebrow">ДИСПЕТЧЕРСКИЙ ПУЛЬТ</p>
-          <h2>Расписание</h2>
-          <div id="boats" class="boats"></div>
+        <section class="editor" id="planner" tabindex="-1" aria-labelledby="planner-title">
+          <h2 id="planner-title">Расписание</h2>
+          <div id="boats" class="boats" role="group" aria-label="Выбор лодки"></div>
           <p id="mission"></p>
           <p id="start-windows"></p>
           <div id="rows"></div>
@@ -72,7 +77,7 @@
           <button id="sound" class="plain" aria-pressed="false">
             Звук: выкл.
           </button>
-          <button id="hint" class="plain">Подсказка</button>
+          <button id="hint" class="plain" aria-expanded="false" aria-controls="advice">Подсказка</button>
           <p id="advice" hidden></p>
         </section>
       </div>

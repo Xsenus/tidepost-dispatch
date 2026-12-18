@@ -128,6 +128,14 @@ function draw() {
   const r = simulate(level, plan(), tick),
     f = r.frames.at(-1)!;
   preview = r.status;
+  // Text counterpart to the chart; not live, so auto-play does not read every hull aloud.
+  $("positions").replaceChildren(...f.hulls.map(h => {
+    const li = document.createElement("li");
+    const where = h.arrived !== null ? "доставлено в порт " + port(h.port)
+      : h.port ? "в порту " + port(h.port) : "в пути до порта " + port(h.dest) + ", прибытие на такте " + h.eta;
+    li.textContent = h.id + " · " + boatName(h.id) + ": " + where + ".";
+    return li;
+  }));
   $("map").innerHTML = chart(level, f, r.problem);
   $("clock").textContent =
     "Такт " + f.tick + " · фаза " + (f.tick % level.period);
@@ -135,7 +143,12 @@ function draw() {
     level.period === 3 || level.period === 4
       ? "Цикл: " + level.period + " фазы"
       : "Цикл: " + level.period + " фаз";
-  document.querySelectorAll(".row").forEach((e) => e.classList.remove("error"));
+  document.querySelectorAll(".row.error").forEach(e => {
+    e.classList.remove("error");
+    const select = e.querySelector("select");
+    select?.removeAttribute("aria-invalid");
+    select?.removeAttribute("aria-describedby");
+  });
   if (r.problem) {
     stop();
     const q = r.problem;
@@ -148,23 +161,33 @@ function draw() {
         reason[q.code],
       "bad",
     );
-    if (q.boats.includes(active)) $("row-" + q.tick)?.classList.add("error");
+    if (q.boats.includes(active)) {
+      const row = $("row-" + q.tick);
+      row?.classList.add("error");
+      const select = row?.querySelector("select");
+      select?.setAttribute("aria-invalid", "true");
+      select?.setAttribute("aria-describedby", "result");
+    }
   } else if (r.status === "won") {
     stop();
-    const allDone = !historicDrafts.has(level.id) && levels.every(
-      (l) => l.id === level.id || (state.entries[l.id].completed && !historicDrafts.has(l.id)),
-    );
-    status(
-      allDone
-        ? "Доставлено! Все контракты этой партии отмечены штампами."
-        : "Доставлено! Почтовый штамп получен. Можно выбрать другой контракт.",
-      "win",
-    );
     if (!state.entries[level.id].completed) {
       sound.play(true);
       state.entries[level.id].completed = true;
       persist({ kind: "stamp", id: level.id, revision: level.version, winningPlan: plan() });
       navigation.refreshCompletion(level.id);
+    }
+    if (!canWrite || historicDrafts.has(level.id)) {
+      status("Доставлено! Штамп виден в этой вкладке. Запись на устройство не подтверждена.", "win");
+    } else {
+      const allDone = !historicDrafts.has(level.id) && levels.every(
+        (l) => l.id === level.id || (state.entries[l.id].completed && !historicDrafts.has(l.id)),
+      );
+      status(
+        allDone
+          ? "Доставлено! Все контракты этой партии отмечены штампами."
+          : "Доставлено! Почтовый штамп получен. Можно выбрать другой контракт.",
+        "win",
+      );
     }
   } else
     status(
@@ -177,7 +200,7 @@ function draw() {
 }
 function render() {
   const series = chapter(level.id);
-  $("atlas").textContent = "ПОЛЕВОЙ АТЛАС · " + series.number;
+  $("atlas").textContent = "Полевой атлас · " + series.number;
   $("kicker").textContent =
     "Контракт " + level.id.slice(3) + " / серия «" + series.name + "»";
   $("series-footer").textContent =
@@ -308,7 +331,7 @@ const navigation = mountCampaignNavigation(
     level = levelById.get(id)!;
     active = level.boats[0].id;
     state.selected = id;
-    $("advice").hidden = true;
+    setHint(false);
     persist({ kind: "select", id });
     render();
   },
@@ -340,9 +363,11 @@ $("run").onclick = () => {
   };
   if (running) timer = window.setTimeout(advance, 430);
 };
-$("hint").onclick = () => {
-  $("advice").hidden = !$("advice").hidden;
-};
+function setHint(open: boolean) {
+  $("advice").hidden = !open;
+  $("hint").setAttribute("aria-expanded", String(open));
+}
+$("hint").onclick = () => setHint($("advice").hidden);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     stop();

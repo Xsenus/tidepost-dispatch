@@ -16,7 +16,7 @@
 }
 body {
   margin: 0;
-  background: radial-gradient(ellipse at top right, #efe5c8aa, transparent 46%);
+  background: #f9f4e6;
 }
 .mast {
   background: #123e48;
@@ -46,12 +46,12 @@ body {
 .edition,
 .eyebrow {
   display: block;
-  font: 700 10px/1.6 system-ui;
-  letter-spacing: 0.17em;
+  font: 650 12px/1.5 system-ui;
+  letter-spacing: 0.025em;
 }
 .logo small {
   color: #c0d6ce;
-  font-size: 8px;
+  font-size: 11px;
 }
 .edition {
   color: #d5e2d6;
@@ -140,8 +140,7 @@ button:disabled {
 .chart,
 .editor {
   border: 1px solid var(--line);
-  box-shadow: 0 3px 9px #18383b0b;
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
   background: #fffaf0;
 }
@@ -186,8 +185,8 @@ footer {
   margin: 6px 0;
 }
 summary {
-  min-height: 32px;
-  padding: 6px 0;
+  min-height: 44px;
+  padding: 12px 0;
 }
 #map svg {
   display: block;
@@ -347,7 +346,7 @@ footer {
 .boat-due,
 .tick-phase {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: normal;
   margin-top: 2px;
 }
@@ -360,4 +359,20 @@ footer {
   border-radius: 5px;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.deck-links { display: none; }
+.chart details h3 { font: 650 14px/1.45 system-ui; margin: 14px 0 4px; }
+.chart details ul { margin: 4px 0 12px; padding-inline-start: 1.4em; }
+.row.error select { border: 2px dashed #913c27; }
+
+.editor, .chart { scroll-margin-block-start: 12px; }
+#advice:not([hidden]) { margin: 4px 0 0; padding: 6px 0 6px 12px; border-inline-start: 3px solid var(--rust); line-height: 1.5; }
+@media (max-width: 760px) {
+  .deck-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .deck-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-size: 14px; text-underline-offset: 3px; }
+}
+@media (forced-colors: active) {
+  .boats button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -4px; }
+  .row.error select { border-color: Highlight; }
 }
