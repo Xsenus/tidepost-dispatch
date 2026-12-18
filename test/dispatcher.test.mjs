@@ -264,7 +264,6 @@ test("old catalog may read known progress but cannot overwrite an unknown nonemp
   recent.entries["TP-9000"].completed = true;
   recent.entries["TP-9000"].plan.A = ["H", "D"];
   recent.entries["TP-0002"].completed = true;
-  const oldEditor = fresh(levels);
   const original = JSON.stringify(recent);
   let bytes = original;
   const storage = {
@@ -278,12 +277,11 @@ test("old catalog may read known progress but cannot overwrite an unknown nonemp
   assert.equal(rollback.canWrite, false);
   assert.equal(rollback.value.entries["TP-0002"].completed, true);
   rollback.value.entries["TP-0001"].plan.A[0] = "H";
-  assert.equal(writeSave(levels, storage, rollback.value), false);
-  assert.equal(writeSave(levels, storage, oldEditor), false);
+  assert.equal(writeSave(levels, storage, { kind: "select", id: "TP-0002" }).status, "protected");
   assert.equal(bytes, original);
   assert.deepEqual(loadSave(later, storage), { value: recent, canWrite: true });
 });
-test("only well-formed and empty foreign progress may be discarded", () => {
+test("well-formed empty foreign records can coexist with current saves", () => {
   const recent = fresh(levels);
   for (const [entry, writable] of [
     [{ revision: 1, completed: false, plan: { A: ["", ""] } }, true],
@@ -303,12 +301,15 @@ test("only well-formed and empty foreign progress may be discarded", () => {
       getItem: (key) => (key === KEY ? raw : null),
       setItem: (_key, written) => {
         assert.equal(writable, true);
-        assert.equal(JSON.parse(written).entries["TP-9000"], undefined);
+        assert.deepEqual(JSON.parse(written).entries["TP-9000"], entry);
       },
     };
     const old = loadSave(levels, storage);
     assert.equal(old.canWrite, writable);
-    assert.equal(writeSave(levels, storage, old.value), writable);
+    assert.equal(
+      writeSave(levels, storage, { kind: "select", id: "TP-0002" }).status,
+      writable ? "saved" : "protected",
+    );
   }
 });
 
