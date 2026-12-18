@@ -11,7 +11,7 @@ CAPTURES=ROOT/"qa"/"output"
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    expected_count=936
+    expected_count=960
     per_chapter=8
     expected_chapters=(expected_count+per_chapter-1)//per_chapter
     assert len(manifest)==expected_count, (len(manifest),expected_count)
@@ -458,6 +458,14 @@ def check():
                     (929,"До такта 6","До такта 6","через Луга можно прийти в 6"),
                     (933,"До такта 4","До такта 4","прямая приводит в 5"),
                     (936,"До такта 4","До такта 7","Крачка прямо к Маяку"),
+                    (937,"До такта 5","До такта 5","в 1 лодка ещё плывёт"),
+                    (940,"До такта 4","До такта 3","полоса занята и в 2"),
+                    (943,"До такта 2","До такта 4","Косу в 2 можно отдать только одной лодке"),
+                    (947,"До такта 3","До такта 3","Луга нужны Крачке"),
+                    (950,"До такта 7","До такта 7","в 4 все три фазы открыты"),
+                    (952,"До такта 3","До такта 3","Если Якорь взять Стрижу, он опоздает"),
+                    (953,"До такта 5","До такта 5","окно не закроется, но письмо придёт поздно"),
+                    (960,"До такта 3","До такта 7","Стриж должен оставить ей длинную полосу"),
                 ]:
                     open_contract(page,f"TP-{n:04}")
                     expect(page.locator("#boats button").first).to_contain_text(first_due)
@@ -492,8 +500,8 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 117 · На краю цикла")
-                    page.screenshot(path=CAPTURES/f"campaign-936-{width}.png",full_page=True)
+                    expect(page.locator("#series-footer")).to_contain_text("№ 120 · После передачи")
+                    page.screenshot(path=CAPTURES/f"campaign-960-{width}.png",full_page=True)
                 expect(page.locator("#tide-period")).to_have_text("Цикл: 6 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
@@ -724,6 +732,12 @@ def check():
                     ("TP-0928","116 · Сумки и сроки","5 фаз"),
                     ("TP-0929","117 · На краю цикла","6 фаз"),
                     ("TP-0936","117 · На краю цикла","6 фаз"),
+                    ("TP-0937","118 · Повороты у Шлюза","4 фазы"),
+                    ("TP-0944","118 · Повороты у Шлюза","5 фаз"),
+                    ("TP-0945","119 · Выбор при встрече","6 фаз"),
+                    ("TP-0952","119 · Выбор при встрече","4 фазы"),
+                    ("TP-0953","120 · После передачи","3 фазы"),
+                    ("TP-0960","120 · После передачи","6 фаз"),
                 ]:
                     open_contract(page,cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
