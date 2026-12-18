@@ -11,7 +11,7 @@ CAPTURES=ROOT/"qa"/"output"
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    expected_count=864
+    expected_count=888
     per_chapter=8
     expected_chapters=(expected_count+per_chapter-1)//per_chapter
     assert len(manifest)==expected_count, (len(manifest),expected_count)
@@ -435,6 +435,14 @@ def check():
                     (855,"До такта 4","До такта 4","уже после её окна"),
                     (858,"До такта 2","До такта 5","она ещё занята в 3"),
                     (864,"До такта 3","До такта 7","полосу Рейд–Маяк в 3"),
+                    (865,"До такта 5","До такта 5","Луга позволяют доставить письмо в 3"),
+                    (868,"До такта 4","До такта 4","выход в Яр открывается только в 3"),
+                    (872,"До такта 2","До такта 5","Крачка может выбрать Якорь"),
+                    (876,"До такта 4","До такта 4","пролив свободен в 2"),
+                    (878,"До такта 2","До такта 3","Крачка не может занять ту же полосу в 1"),
+                    (881,"До такта 4","До такта 4","на такт раньше"),
+                    (886,"До такта 3","До такта 9","Стриж берёт Луга"),
+                    (888,"До такта 3","До такта 8","Крачке нужен вход к Косе в 4"),
                 ]:
                     open_contract(page,f"TP-{n:04}")
                     expect(page.locator("#boats button").first).to_contain_text(first_due)
@@ -469,9 +477,9 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 108 · Сумка и прилив")
-                    page.screenshot(path=CAPTURES/f"campaign-864-{width}.png",full_page=True)
-                expect(page.locator("#tide-period")).to_have_text("Цикл: 4 фазы")
+                    expect(page.locator("#series-footer")).to_contain_text("№ 111 · Выбор очереди")
+                    page.screenshot(path=CAPTURES/f"campaign-888-{width}.png",full_page=True)
+                expect(page.locator("#tide-period")).to_have_text("Цикл: 5 фаз")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
                     ("TP-0033","05 · Перекрёстки","4 фазы"),
@@ -683,6 +691,12 @@ def check():
                     ("TP-0856","107 · Общие полосы","4 фазы"),
                     ("TP-0857","108 · Сумка и прилив","4 фазы"),
                     ("TP-0864","108 · Сумка и прилив","4 фазы"),
+                    ("TP-0865","109 · Первый разъезд","4 фазы"),
+                    ("TP-0872","109 · Первый разъезд","4 фазы"),
+                    ("TP-0873","110 · Окна у берегов","4 фазы"),
+                    ("TP-0880","110 · Окна у берегов","4 фазы"),
+                    ("TP-0881","111 · Выбор очереди","3 фазы"),
+                    ("TP-0888","111 · Выбор очереди","5 фаз"),
                 ]:
                     open_contract(page,cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
