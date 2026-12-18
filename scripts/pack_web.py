@@ -5,6 +5,7 @@ import io
 import json
 import os
 import tempfile
+import sys
 from pathlib import Path, PurePosixPath
 import subprocess
 import zipfile
@@ -50,6 +51,7 @@ def write_new(path,raw):
     # No final path exists on our behalf until a closed, flushed, validated inode
     # is linked there exclusively. Never fall back to a copying/overwriting rename.
     staged = identity = None
+    published = False
     try:
         with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.'+path.name+'.',
                                          suffix='.tmp', delete=False) as out:
@@ -61,6 +63,7 @@ def write_new(path,raw):
         if not os.path.samestat(staged.lstat(),identity) or staged.read_bytes()!=raw:
             raise OSError('Staged ZIP readback differs')
         os.link(staged,path)
+        published = True
     finally:
         # A forced process exit may leave an unpublished sibling; it cannot block a
         # future attempt. Do not remove a path which no longer identifies our file.
@@ -69,6 +72,16 @@ def write_new(path,raw):
                 if os.path.samestat(staged.lstat(),identity): staged.unlink()
             except FileNotFoundError:
                 pass
+            except OSError:
+                # The verified final name is already committed, or a primary
+                # exception is propagating. Cleanup must not change that outcome.
+                state = 'already published' if published else 'not published'
+                try:
+                    if sys.stderr is not None:
+                        print(f'Warning: ZIP {state}; could not remove its temporary sibling.',file=sys.stderr)
+                except (OSError,ValueError):
+                    # A closed diagnostic sink must not corrupt the JSON receipt or primary error.
+                    pass
 
 def output_name(requested):
     # Resolve the directory for containment; do not follow the *final* name.

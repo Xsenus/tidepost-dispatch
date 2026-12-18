@@ -1,6 +1,7 @@
 """Tests for the unsigned release archiver; no external services or SDK."""
 import hashlib, io, os, subprocess, sys, tempfile, unittest, zipfile
 from unittest.mock import patch
+from contextlib import redirect_stderr
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from pack_web import pack, write_new, portable, output_name
@@ -93,6 +94,26 @@ class WebPackTests(unittest.TestCase):
             self.assertTrue(link.is_symlink())
             self.assertFalse(target.exists())
             self.assertEqual(list(directory.iterdir()),[link])
+
+    def test_cleanup_denied_after_publish_keeps_success_and_valid_final(self):
+        with tempfile.TemporaryDirectory() as td:
+            directory=Path(td);out=directory/'site.zip'; notices=io.StringIO()
+            with redirect_stderr(notices), patch.object(Path,'unlink',side_effect=PermissionError('locked')):
+                write_new(out,b'verified and published')
+            self.assertEqual(out.read_bytes(),b'verified and published')
+            self.assertIn('already published',notices.getvalue())
+            self.assertEqual(len(list(directory.glob('*.tmp'))),1)
+
+    def test_cleanup_denied_before_publish_preserves_primary_failure(self):
+        with tempfile.TemporaryDirectory() as td:
+            directory=Path(td);out=directory/'site.zip'; notices=io.StringIO()
+            primary=OSError('primary flush fault')
+            with redirect_stderr(notices), patch('os.fsync',side_effect=primary), patch.object(Path,'unlink',side_effect=PermissionError('cleanup fault')):
+                with self.assertRaises(OSError) as raised: write_new(out,b'unpublished')
+            self.assertIs(raised.exception,primary)
+            self.assertFalse(out.exists())
+            self.assertIn('not published',notices.getvalue())
+            self.assertEqual(len(list(directory.glob('*.tmp'))),1)
 
     def test_filesystem_without_links_fails_closed(self):
         with tempfile.TemporaryDirectory() as td:
