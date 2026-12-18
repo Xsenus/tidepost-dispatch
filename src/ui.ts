@@ -2,7 +2,7 @@ import "./style.css";
 import { Signal } from "./audio.ts";
 import { simulate, type Problem, type Run } from "./core.ts";
 import { levels, boatName, chapter } from "./levels.ts";
-import { loadSave, fresh, writeSave } from "./save.ts";
+import { loadSave, fresh, writeSave, type SaveChange } from "./save.ts";
 import { chart } from "./chart.ts";
 import { mountCampaignNavigation } from "./campaign-nav.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -17,6 +17,9 @@ const load = store
   ? loadSave(levels, store)
   : { value: fresh(levels), canWrite: false };
 const state = load.value;
+const historicDrafts = new Map<string, (typeof state.entries)[string]>();
+const historicNotice =
+  "У этого контракта есть сохранение прежней редакции. Оно не перезаписано. Новые ходы и штамп этого контракта остаются только в этой вкладке.";
 let canWrite = load.canWrite;
 const levelById = new Map(levels.map((l) => [l.id, l]));
 let level = levelById.get(state.selected)!,
@@ -26,11 +29,62 @@ let level = levelById.get(state.selected)!,
   started = false,
   preview: Run["status"] = "planned",
   timer = 0;
-function persist() {
-  if (store && canWrite) canWrite = writeSave(levels, store, state);
-  $("save-state").textContent = canWrite
-    ? "Прогресс на этом устройстве"
-    : "Временная сессия: сохранение недоступно";
+function persist(change: SaveChange) {
+  if (!store || !canWrite) return;
+  if (change.kind !== "select" && historicDrafts.has(change.id)) {
+    $("save-state").textContent = historicNotice;
+    return;
+  }
+  const before = state.entries;
+  const result = writeSave(levels, store, change);
+  if ("value" in result) {
+    state.entries = result.value.entries;
+    for (const [id, draft] of historicDrafts) state.entries[id] = draft;
+    const played = change.kind === "stamp" ? before[change.id].plan : undefined;
+    const draftChanged = played !== undefined &&
+      JSON.stringify(played) !== JSON.stringify(state.entries[change.id].plan);
+    if (draftChanged) {
+      // Keep the just-played board on screen. The newer draft stays in storage.
+      state.entries[change.id] = { ...state.entries[change.id], plan: played };
+    }
+    for (const l of levels)
+      if (before[l.id].completed !== state.entries[l.id].completed)
+        navigation.refreshCompletion(l.id);
+    if (change.kind === "cell") {
+      // Update values, not elements, so keyboard focus stays on the same cell.
+      for (let t = 0; t < level.horizon; t++)
+        $<HTMLSelectElement>("move-" + t).value = state.entries[level.id].plan[active][t];
+    }
+    $("save-state").textContent =
+      historicDrafts.has(level.id)
+        ? historicNotice
+        : result.status === "conflict"
+          ? "Маршрут или штамп изменился в другой вкладке. Показан сохранённый маршрут. Проверьте и повторите ход."
+          : draftChanged
+            ? "Штамп сохранён. Более новый черновик остался на устройстве; он откроется при повторном входе в контракт."
+            : "Прогресс на этом устройстве";
+    return;
+  }
+
+  if (result.status === "historic") {
+    // Only this contract is blocked. Keep its new local draft across navigation
+    // but continue saving every other contract through the regular path.
+    historicDrafts.set(change.id, before[change.id]);
+    $("save-state").textContent = historicNotice;
+    return;
+  }
+
+  // Leave unsaved actions visible in this tab. Do not later claim they were
+  // persisted or silently discard them by adopting another snapshot.
+  canWrite = false;
+  const reasons = {
+    protected: "Прежние данные защищены и не перезаписаны.",
+    unavailable: "Хранилище недоступно или заполнено.",
+    raced: "Хранилище изменилось в другой вкладке. Её данные не перезаписаны.",
+    invalid: "Изменение не прошло проверку.",
+  };
+  $("save-state").textContent =
+    reasons[result.status] + " Дальнейшие изменения остаются только в этой вкладке до перезагрузки.";
 }
 function status(msg: string, kind = "") {
   $("result").className = kind;
@@ -97,8 +151,8 @@ function draw() {
     if (q.boats.includes(active)) $("row-" + q.tick)?.classList.add("error");
   } else if (r.status === "won") {
     stop();
-    const allDone = levels.every(
-      (l) => l.id === level.id || state.entries[l.id].completed,
+    const allDone = !historicDrafts.has(level.id) && levels.every(
+      (l) => l.id === level.id || (state.entries[l.id].completed && !historicDrafts.has(l.id)),
     );
     status(
       allDone
@@ -109,7 +163,7 @@ function draw() {
     if (!state.entries[level.id].completed) {
       sound.play(true);
       state.entries[level.id].completed = true;
-      persist();
+      persist({ kind: "stamp", id: level.id, revision: level.version, winningPlan: plan() });
       navigation.refreshCompletion(level.id);
     }
   } else
@@ -210,8 +264,13 @@ function render() {
     sel.value = plan()[active][t];
     sel.onchange = () => {
       resetPreview();
-      plan()[active][t] = sel.value;
-      persist();
+      const entry = state.entries[level.id];
+      const before = entry.plan[active][t];
+      entry.plan[active][t] = sel.value;
+      persist({
+        kind: "cell", id: level.id, revision: level.version, boat: active, tick: t,
+        before, after: sel.value, wasCompleted: entry.completed,
+      });
       draw();
     };
     label.append(cap, sel);
@@ -243,14 +302,14 @@ const navigation = mountCampaignNavigation(
   levels,
   chapter,
   level.id,
-  (id) => state.entries[id].completed,
+  (id) => state.entries[id].completed && !historicDrafts.has(id),
   (id) => {
     resetPreview();
     level = levelById.get(id)!;
     active = level.boats[0].id;
     state.selected = id;
     $("advice").hidden = true;
-    persist();
+    persist({ kind: "select", id });
     render();
   },
 );

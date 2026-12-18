@@ -1,4 +1,4 @@
-import { normalize, empty, type Plan, type Level } from "./core.ts";
+import { normalize, empty, simulate, type Plan, type Level } from "./core.ts";
 
 interface Save {
   version: 2;
@@ -7,6 +7,11 @@ interface Save {
 }
 export const KEY = "tidepost.dispatch.v2";
 export const LEGACY_KEY = "tidepost.dispatch.v1";
+const MAX_SAVE_LENGTH = 2_000_000;
+type SourceSave = Record<string, unknown> & {
+  selected: string;
+  entries: Record<string, unknown>;
+};
 
 // V1 had implicit positional IDs. Only trust the exact published rules behind
 // each original ID, even if a future catalog reuses a legacy revision by mistake.
@@ -101,10 +106,10 @@ function read(
   ls: Level[],
   raw: string | null,
   schema: 1 | 2,
-): { value: Save; canWrite: boolean } {
+): { value: Save; canWrite: boolean; source?: SourceSave } {
   const value = fresh(ls);
   if (raw === null) return { value, canWrite: true };
-  if (raw.length > 2000000) throw Error("size");
+  if (raw.length > MAX_SAVE_LENGTH) throw Error("size");
   const s = JSON.parse(raw);
   if (
     s?.version !== schema ||
@@ -143,7 +148,7 @@ function read(
     };
   }
   if (ls.some((l) => l.id === s.selected)) value.selected = s.selected;
-  return { value, canWrite };
+  return { value, canWrite, source: s as SourceSave };
 }
 export const decode = (ls: Level[], raw: string | null) =>
   read(ls, raw, 2).value;
@@ -154,31 +159,128 @@ export function loadSave(
 ): { value: Save; canWrite: boolean } {
   try {
     const current = storage.getItem(KEY);
-    return current === null
+    const { value, canWrite } = current === null
       ? read(ls, storage.getItem(LEGACY_KEY), 1)
       : read(ls, current, 2);
+    return { value, canWrite };
   } catch {
     return { value: fresh(ls), canWrite: false };
   }
 }
 
-/** Check again before saving: another tab may have written a newer catalog since load. */
+/** One user gesture, never a copy of a tab's whole state. */
+export type SaveChange =
+  | { kind: "select"; id: string }
+  | {
+      kind: "cell";
+      id: string;
+      revision: number;
+      boat: string;
+      tick: number;
+      before: string;
+      after: string;
+      wasCompleted: boolean;
+    }
+  | { kind: "stamp"; id: string; revision: number; winningPlan: Plan };
+
+export type SaveResult =
+  | { status: "saved" | "unchanged" | "conflict"; value: Save }
+  | { status: "protected" | "historic" | "unavailable" | "raced" | "invalid" };
+
 export function writeSave(
   ls: Level[],
   storage: Pick<Storage, "getItem" | "setItem">,
-  state: Save,
-): boolean {
+  change: SaveChange,
+): SaveResult {
+  let current: string | null;
+  let legacy: string | null = null;
   try {
-    if (!loadSave(ls, storage).canWrite) return false;
-    const entries = Object.fromEntries(
-      Object.entries(state.entries).filter(
-        ([, x]) =>
-          x.completed || Object.values(x.plan).some((row) => row.some(Boolean)),
-      ),
-    );
-    storage.setItem(KEY, JSON.stringify({ ...state, entries }));
-    return true;
+    current = storage.getItem(KEY);
+    if (current === null) legacy = storage.getItem(LEGACY_KEY);
   } catch {
-    return false;
+    return { status: "unavailable" };
+  }
+  let latest: ReturnType<typeof read>;
+  try {
+    latest = current === null ? read(ls, legacy, 1) : read(ls, current, 2);
+  } catch {
+    return { status: "protected" };
+  }
+  if (!latest.canWrite) return { status: "protected" };
+  const l = ls.find((entry) => entry.id === change.id);
+  if (!l) return { status: "invalid" };
+
+  const value = latest.value;
+  // Keep untouched V2 records and optional fields, including hidden older
+  // revisions. V1 still migrates solely via its frozen rules; never write V1.
+  const source = current === null ? undefined : latest.source;
+  const entries: Record<string, unknown> = source
+    ? { ...source.entries }
+    : Object.fromEntries(
+        Object.entries(value.entries).filter(([id, entry]) =>
+          !harmlessEmptyEntry(id, entry),
+        ),
+      );
+  let selected = source?.selected ?? value.selected;
+  if (change.kind === "select") {
+    // Selection is a preference: the last explicit selection wins.
+    if (selected === l.id) return { status: "unchanged", value };
+    selected = value.selected = l.id;
+  } else {
+    if (change.revision !== l.version) return { status: "invalid" };
+    const entry = value.entries[l.id];
+    const original = source?.entries[l.id] as
+      | (Record<string, unknown> & { revision: number })
+      | undefined;
+    if (
+      original &&
+      original.revision !== l.version &&
+      !harmlessEmptyEntry(l.id, original)
+    ) return { status: "historic" };
+
+    if (change.kind === "cell") {
+      if (
+        !l.boats.some((b) => b.id === change.boat) ||
+        !Number.isInteger(change.tick) ||
+        change.tick < 0 ||
+        change.tick >= l.horizon ||
+        (change.after !== "" && !l.ports.some((p) => p.id === change.after))
+      ) return { status: "invalid" };
+      const row = entry.plan[change.boat];
+      const now = row[change.tick];
+      if (now === change.after) return { status: "unchanged", value };
+      // A stale draft must also never modify a route newly stamped elsewhere,
+      // even if the selected cell happens to still equal its old value.
+      if (now !== change.before || entry.completed !== change.wasCompleted)
+        return { status: "conflict", value };
+      row[change.tick] = change.after;
+    } else {
+      if (entry.completed) return { status: "unchanged", value };
+      const plan = normalize(l, change.winningPlan);
+      if (!plan || simulate(l, plan).status !== "won")
+        return { status: "invalid" };
+      // The stamp is earned by the playback. The latest draft is independent:
+      // it may already contain another tab's newer edit.
+      entry.completed = true;
+    }
+
+    const packed = { ...original, ...entry };
+    if (harmlessEmptyEntry(l.id, packed)) delete entries[l.id];
+    else entries[l.id] = packed;
+  }
+
+  const encoded = JSON.stringify({ ...source, version: 2, selected, entries });
+  if (encoded.length > MAX_SAVE_LENGTH) return { status: "protected" };
+  try {
+    // Detect a changed snapshot before writing. This is not a lock or CAS:
+    // simultaneous tabs can still interleave between this check and setItem.
+    if (
+      storage.getItem(KEY) !== current ||
+      (current === null && storage.getItem(LEGACY_KEY) !== legacy)
+    ) return { status: "raced" };
+    storage.setItem(KEY, encoded);
+    return { status: "saved", value };
+  } catch {
+    return { status: "unavailable" };
   }
 }
