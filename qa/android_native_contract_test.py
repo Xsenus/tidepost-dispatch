@@ -36,6 +36,41 @@ class NativeOfflineTest(unittest.TestCase):
                 self.manifest(XML.replace('<application ',insertion+'<application '))
         with self.assertRaises(ValueError):self.manifest(XML.replace('android:versionCode=','android:sharedUserId="example.fixture" android:versionCode='))
 
+    def test_unexpected_application_class_and_permissions_rejected(self):
+        for attribute in ('android:name=".ExtraApplication"', 'android:permission="example.protected.ACCESS"',
+                          'android:theme="@style/UnreviewedTheme"', 'android:label="@string/future_label"'):
+            with self.subTest(attribute=attribute),self.assertRaisesRegex(ValueError,'application attributes'):
+                self.manifest(XML.replace('<application ','<application '+attribute+' '))
+
+    def test_minimal_attribute_shapes_at_each_manifest_depth(self):
+        changes=(
+            ('<manifest ', '<manifest android:versionName="0.1" '),
+            ('<uses-sdk ', '<uses-sdk android:maxSdkVersion="36" '),
+            ('<activity ', '<activity android:permission="example.protected.LAUNCH" '),
+            ('<intent-filter>', '<intent-filter android:priority="99">'),
+            ('<action ', '<action invented="true" '),
+            ('<category ', '<category android:label="foreign" '),
+        )
+        for old,new in changes:
+            with self.subTest(old=old,new=new),self.assertRaisesRegex(ValueError,'attributes'):
+                self.manifest(XML.replace(old,new))
+
+    def test_expanded_namespace_not_spelling_controls_attribute_policy(self):
+        self.assertTrue(self.manifest(XML.replace('xmlns:android=','xmlns:d=').replace('android:','d:')))
+        alias=XML.replace('<manifest ','<manifest xmlns:external="urn:other" ')
+        self.assertRaisesRegex(ValueError,'application attributes',self.manifest,
+                               alias.replace('<application ','<application external:debuggable="false" '))
+        self.assertRaisesRegex(ValueError,'application attributes',self.manifest,
+                               XML.replace('<application android:allowBackup','<application allowBackup'))
+
+    def test_leaf_elements_cannot_hide_nested_metadata(self):
+        first=XML.replace('android:name="android.intent.action.MAIN" />',
+                          'android:name="android.intent.action.MAIN"><meta-data android:name="unexpected"/></action>')
+        second=XML.replace('android:targetSdkVersion="36" />',
+                           'android:targetSdkVersion="36"><hidden/></uses-sdk>')
+        for mutation in (first,second):
+            with self.subTest(mutation=mutation[-240:]),self.assertRaises(ValueError):self.manifest(mutation)
+
     def test_min_target_package_and_version_pin(self):
         for old,bad in (('Version="26"','Version="24"'),('Version="36"','Version="34"'),
                         ('android:versionCode="1"','android:versionCode="2"'),

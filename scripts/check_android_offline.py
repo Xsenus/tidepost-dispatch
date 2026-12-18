@@ -80,37 +80,62 @@ def verify_config(path,profile):
     return cfg
 
 
+def manifest_attrs(element, label, *, android=(), plain=()):
+    # ElementTree expands namespace URIs. Arbitrary aliases for Android are OK;
+    # lookalikes in the empty/another namespace are not Android attributes.
+    expected={*(A+name for name in android),*plain}
+    if set(element.attrib)!=expected:
+        raise ValueError(f"Unexpected or missing {label} attributes for the synthetic manifest profile")
+
+
 def verify_manifest(path,profile):
+    if path.stat().st_size>1_048_576:raise ValueError('Unexpected manifest payload')
     raw=path.read_bytes()
-    if len(raw)>1_048_576 or b'<!DOCTYPE' in raw.upper() or b'<!ENTITY' in raw.upper():
-        raise ValueError('Unexpected manifest payload')
+    if b'<!DOCTYPE' in raw.upper() or b'<!ENTITY' in raw.upper():raise ValueError('Unexpected manifest payload')
     root=ET.fromstring(raw)
-    if (root.tag!='manifest' or root.get('package')!=profile['applicationId'] or
-        root.get(A+'versionCode')!=str(profile['versionCode']) or root.get(A+'sharedUserId') is not None):
-        raise ValueError('Merged manifest identity or version is not the exact test profile')
     if any(key.startswith(TOOLS) for node in root.iter() for key in node.attrib):
         raise ValueError('Source overlay still has tools: markers; supply effective merged XML')
+    if any((node.text or '').strip() or (node.tail or '').strip() for node in root.iter()):
+        raise ValueError('Unexpected manifest text')
+    if root.tag!='manifest':raise ValueError('Expected an unnamespaced manifest root')
+    manifest_attrs(root,'manifest',android=('versionCode',),plain=('package',))
+    if (root.get('package')!=profile['applicationId'] or
+        root.get(A+'versionCode')!=str(profile['versionCode'])):
+        raise ValueError('Merged manifest identity or version is not the exact test profile')
     if any(node.tag not in ('uses-sdk','application') for node in root):
         raise ValueError('Offline test candidate has a permission, feature, query or unexpected top-level tag')
     sdks=root.findall('uses-sdk');apps=root.findall('application')
-    if (len(sdks)!=1 or sdks[0].get(A+'minSdkVersion')!=str(profile['minSdk']) or
-        sdks[0].get(A+'targetSdkVersion')!=str(profile['targetSdk'])):
+    if len(sdks)!=1 or len(sdks[0]):raise ValueError('Expected one leaf uses-sdk')
+    sdk=sdks[0]
+    manifest_attrs(sdk,'uses-sdk',android=('minSdkVersion','targetSdkVersion'))
+    if (sdk.get(A+'minSdkVersion')!=str(profile['minSdk']) or
+        sdk.get(A+'targetSdkVersion')!=str(profile['targetSdk'])):
         raise ValueError('Merged manifest SDK range mismatch')
     if len(apps)!=1:raise ValueError('Expected one application')
     app=apps[0]
-    if (any(app.get(A+k)!='false' for k in ('allowBackup','usesCleartextTraffic','debuggable')) or
-        app.get(A+'networkSecurityConfig') is not None or app.get(A+'enabled')=='false'):
+    flags=('allowBackup','usesCleartextTraffic','debuggable')
+    # No custom Application class or component-wide permissions. Unknown metadata
+    # requires explicit review of its value and semantics; this is not a Gradle schema.
+    manifest_attrs(app,'application',android=flags)
+    if any(app.get(A+key)!='false' for key in flags):
         raise ValueError('Offline test flags or network defaults differ')
     if len(app)!=1 or app[0].tag!='activity':raise ValueError('Exactly one explicit launcher, no receivers/services/providers')
-    act=app[0];name=act.get(A+'name','')
+    act=app[0]
+    manifest_attrs(act,'activity',android=('name','exported'))
+    name=act.get(A+'name','')
     if name.startswith('.'):name=profile['applicationId']+name
     if (name!=profile['activity'] or act.get(A+'exported')!='true' or
-        act.get(A+'enabled')=='false' or len(act)!=1 or act[0].tag!='intent-filter'):
+        len(act)!=1 or act[0].tag!='intent-filter'):
         raise ValueError('Unexpected launcher')
-    elements=list(act[0])
+    intent=act[0]
+    manifest_attrs(intent,'intent filter')
+    elements=list(intent)
     if (len(elements)!=2 or {el.tag:el.get(A+'name') for el in elements}!={
         'action':'android.intent.action.MAIN','category':'android.intent.category.LAUNCHER'}):
         raise ValueError('Launcher must not expose deeplinks or other intents')
+    for element in elements:
+        if len(element):raise ValueError('Nested intent leaf data')
+        manifest_attrs(element,element.tag,android=('name',))
     return True
 
 
