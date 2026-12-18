@@ -119,6 +119,74 @@ def staged_zip(data,evidence):
     return buf.getvalue()
 
 
+def verify_webdir(path,*,expected_source,expected_site,catalog):
+    # Hash binding to independently verified input, not proof of a signer or store approval.
+    if not isinstance(expected_source,str) or not re.fullmatch(r'[a-f0-9]{40}',expected_source):
+        raise ValueError('Canonical trusted source SHA required')
+    if not isinstance(expected_site,str) or not re.fullmatch(r'[a-f0-9]{64}',expected_site):
+        raise ValueError('Canonical trusted standalone site SHA required')
+    if path.stat().st_size>MAX_BYTES+65536:raise ValueError('Compressed archive exceeds local budget')
+    catalog_sha=digest(catalog)
+    if len(json.loads(catalog)['levels'])!=1000:raise ValueError('Trusted catalog must contain 1000 levels')
+    with zipfile.ZipFile(path) as archive:
+        members=archive.infolist()
+        names=[item.filename for item in members]
+        meta='webdir-receipt.json'
+        if len({name.casefold() for name in names})!=len(names) or meta not in names:
+            raise ValueError('Duplicate archive member or missing receipt')
+        if any(name!=meta and name!='www/index.html' and
+               (not name.startswith('www/') or not ASSET.fullmatch(name[4:])) for name in names):
+            raise ValueError('Unexpected ZIP member')
+        if sum(m.file_size for m in members)>MAX_BYTES+32768 or archive.getinfo(meta).file_size>32768:
+            raise ValueError('Uncompressed archive exceeds local budget')
+        def unique_fields(pairs):
+            result=dict(pairs)
+            if len(result)!=len(pairs):raise ValueError('Duplicate receipt keys')
+            return result
+        received=json.loads(archive.read(meta),object_pairs_hook=unique_fields)
+        keys={'schema','kind','source','webDir','originModel','levels','catalogSha256',
+              'standaloneSiteSha256','requiresNativeAcceptance','files'}
+        if not isinstance(received,dict) or set(received)!=keys:
+            raise ValueError('Unexpected webdir receipt structure')
+        if (type(received['schema']) is not int or received['schema']!=1
+            or received['kind']!='capacitor-offline-webdir-handoff-not-apk'
+            or received['webDir']!='www' or received['originModel']!='https://localhost'
+            or received['requiresNativeAcceptance'] is not True
+            or type(received['levels']) is not int or received['levels']!=1000):
+            raise ValueError('Receipt disagrees with the offline Android profile')
+        if (received['source'],received['standaloneSiteSha256'],received['catalogSha256'])!=(
+                expected_source,expected_site,catalog_sha):
+            raise ValueError('Receipt does not match trusted source, site or catalog')
+        rows=received['files']; known={}
+        if not isinstance(rows,list):raise ValueError('Invalid file inventory')
+        for row in rows:
+            if not isinstance(row,dict) or set(row)!={'path','bytes','sha256'}:
+                raise ValueError('Invalid inventory row')
+            name=row['path'];size=row['bytes'];sha=row['sha256']
+            if not isinstance(name,str) or not(name=='index.html' or ASSET.fullmatch(name)) or name.casefold() in known:
+                raise ValueError('Invalid or repeated inventory path')
+            if type(size) is not int or size<1 or not isinstance(sha,str) or not re.fullmatch(r'[a-f0-9]{64}',sha):
+                raise ValueError('Invalid inventory size or digest')
+            known[name.casefold()]=name
+        if 'index.html' not in known or set(names)!={meta,*('www/'+name for name in known.values())}:
+            raise ValueError('Receipt and ZIP member sets differ')
+        # Match the existing release verifier's compact JSON (ordered file array and field names).
+        canonical=[{'path':r['path'],'bytes':r['bytes'],'sha256':r['sha256']} for r in rows]
+        if canonical!=sorted(canonical,key=lambda row:row['path']):
+            raise ValueError('Noncanonical inventory order')
+        encoded=json.dumps(canonical,ensure_ascii=False,separators=(',',':')).encode('utf-8')
+        if digest(encoded)!=expected_site:
+            raise ValueError('Receipt inventory digest differs from trusted site')
+        contents={}
+        for row in canonical:
+            name=row['path'];member=archive.getinfo('www/'+name)
+            if member.file_size!=row['bytes']:raise ValueError('Archive member size mismatch')
+            data=archive.read(member)
+            if digest(data)!=row['sha256']:raise ValueError('Archive member digest mismatch')
+            contents[name]=data
+    return contents,received
+
+
 def clean_head():
     def git(*line):return subprocess.check_output(['git',*line],cwd=ROOT).decode('utf-8').strip()
     head=git('rev-parse','HEAD')

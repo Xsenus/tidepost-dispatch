@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import zipfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from stage_rustore import payload, config_gate, staged_zip, digest
+from stage_rustore import payload, config_gate, staged_zip, digest, verify_webdir
 
 HTML=b'<html lang="ru"><head><script type="module" src="./assets/game.js"></script></head><body><a href="#planner">Plan</a></body></html>'
 
@@ -81,5 +81,72 @@ class RustoreWebDirTests(unittest.TestCase):
                       {'loggingBehavior':'production'},{'appId':None},{'webDir':'dist'}):
             with self.subTest(extra=extra),self.assertRaises(ValueError):config_gate(self.config(**extra))
 
+
+class PayloadProofTests(unittest.TestCase):
+    files=RustoreWebDirTests.files
+    checked=RustoreWebDirTests.checked
+    # In addition to the packager's unit tests, verify hostile *readback* independently.
+    def verify_fixture(self,patch=None,change=None,*,source=None,site=None):
+        files=self.files()
+        catalog=json.dumps({'levels':[{'id':f'TP-{i:04}'} for i in range(1,1001)]}).encode()
+        normal={**receipt(files),'catalogSha256':digest(catalog)}
+        data,proof=self.checked(files,receipt_override=normal)
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'webdir.zip'
+            path.write_bytes(staged_zip(data if change is None else change(data),proof if patch is None else patch(proof)))
+            return verify_webdir(path,expected_source=source or normal['commit'],
+                                 expected_site=site or normal['siteSha256'],catalog=catalog)
+
+    def test_handoff_validates_against_trusted_receipt_and_catalog(self):
+        data,proof=self.verify_fixture()
+        self.assertEqual(data,self.files())
+        self.assertTrue(proof['requiresNativeAcceptance'])
+
+    def test_forged_source_origin_flag_schema_levels_and_webdir_fail(self):
+        for key,bad in [('schema',True),('schema',2),('source','f'*40),('source','D'*40),
+                        ('originModel','http://localhost'),('originModel','https://example.invalid'),
+                        ('requiresNativeAcceptance',False),('requiresNativeAcceptance',1),('levels',999),
+                        ('levels',1000.0),('webDir','dist')]:
+            with self.subTest(key=key,bad=bad),self.assertRaises(ValueError):
+                self.verify_fixture(lambda proof:{**proof,key:bad})
+
+    def test_caller_source_and_site_are_not_optional_or_self_reported(self):
+        for args in ({'source':'e'*40},{'source':'D'*40},{'site':'c'*64},{'site':'invalid'}):
+            with self.subTest(args=args),self.assertRaises(ValueError):
+                self.verify_fixture(**args)
+
+    def test_forged_inventory_digest_and_order_fail(self):
+        with self.assertRaisesRegex(ValueError,'trusted site'):
+            self.verify_fixture(lambda p:{**p,'files':[{**r,'sha256':'b'*64} for r in p['files']]})
+        with self.assertRaisesRegex(ValueError,'order'):
+            self.verify_fixture(lambda p:{**p,'files':p['files'][::-1]})
+
+    def test_wrong_catalog_and_hash_correct_member_name_with_bad_bytes_fail(self):
+        with self.assertRaisesRegex(ValueError,'trusted source, site or catalog'):
+            self.verify_fixture(lambda p:{**p,'catalogSha256':'b'*64})
+        with self.assertRaisesRegex(ValueError,'member digest'):
+            self.verify_fixture(change=lambda d:{**d,'assets/game.js':b'export[]'})
+
+    def test_duplicate_json_receipt_fields_fail_before_assets(self):
+        files=self.files()
+        catalog=json.dumps({'levels':[{'id':str(n)} for n in range(1000)]}).encode()
+        normal={**receipt(files),'catalogSha256':digest(catalog)}
+        _,proof=self.checked(files,receipt_override=normal)
+        duplicate=json.dumps(proof).replace('"schema": 1','"schema": 0, "schema": 1')
+        with tempfile.TemporaryDirectory() as td:
+            archive=Path(td)/'duplicate.zip'
+            with zipfile.ZipFile(archive,'w') as z:
+                z.writestr('webdir-receipt.json',duplicate)
+                for name,raw in files.items():z.writestr('www/'+name,raw)
+            with self.assertRaisesRegex(ValueError,'Duplicate receipt keys'):
+                verify_webdir(archive,expected_source=normal['commit'],expected_site=normal['siteSha256'],catalog=catalog)
+
+    def test_oversize_unlisted_and_wrong_size_members_fail(self):
+        with self.assertRaisesRegex(ValueError,'Unexpected ZIP member'):
+            self.verify_fixture(change=lambda d:{**d,'extra.env':b'synthetic'})
+        with self.assertRaisesRegex(ValueError,'member size'):
+            self.verify_fixture(change=lambda d:{**d,'assets/game.js':b'export {a}'})
+        with self.assertRaisesRegex(ValueError,'Uncompressed'):
+            self.verify_fixture(change=lambda d:{**d,'assets/game.js':b'x'*(8_000_000+32769)})
 
 if __name__=='__main__':unittest.main()

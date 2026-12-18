@@ -8,14 +8,15 @@
 npm run build:release
 python scripts/stage_rustore.py --output ../tidepost-rustore-webdir-local.zip
 python qa/rustore_webdir_test.py
-python qa/rustore_webdir_smoke.py ../tidepost-rustore-webdir-local.zip --channel msedge
+node scripts/build-release.mjs --verify-output
+python qa/rustore_webdir_smoke.py ../tidepost-rustore-webdir-local.zip --expected-source <commit> --expected-site-sha <siteSha256> --channel msedge
 ```
 
 Скрипт получает стандартную квитанцию из release verifier именно текущего Git SHA, требует 1 000 уровней, сверяет полный инвентарь и SHA-256 каждого файла; файлы в `www/` не переписываются при упаковке. Локальный валидатор допускает текущий корневой HTML с локальным скриптом и CSS, отбрасывает необъявленные файлы, Yandex-вход, тестовые заглушки, ссылки live reload, неизвестную конфигурацию и происхождение файлов вне сборки. Реальных запросов к сервисам у скрипта нет; ZIP не заменяет предыдущий файл. `webdir-receipt.json` лежит **рядом** с `www/`, не включается в файлы приложения. Явный флаг `requiresNativeAcceptance` означает, что квитанция ничего не подтверждает о Gradle, подписи, совместимости или магазине.
 
 Можно добавить `--check-config <готовый-local-capacitor.config.json>`: тест сверит переносимый `www`, утверждённый формат appId, неизменный `https://localhost`, отсутствие `server.url`, внешних `allowNavigation`, cleartext, смешанного содержимого и принудительного WebView-debug. Настоящий appId выдаёт владелец; скрипт его не придумывает и не копирует конфигурацию в архив. Это строгий локальный профиль Tidepost, не универсальный валидатор всего Capacitor. [Параметры Capacitor](https://capacitorjs.com/docs/config), [Android](https://capacitorjs.com/docs/android).
 
-В браузерной модели свежий контекст без сети и без Service Workers загружает только реальные упакованные байты с перехваченного `https://localhost`. Начальный и последний контракт играются на 390px с эмуляцией касаний. Штамп и точные байты сохранения проверяются после перезагрузки; неизвестные данные сохраняются без изменений. Имитируется локальный origin, а не Android WebView. Никаких сетевых запросов за пакет не должно уйти.
+Для smoke возьмите \`commit\` и \`siteSha256\` из **отдельно доверенной и проверенной standalone-квитанции**, а не из проверяемого ZIP. Сверка привязки и байтов не является цифровой подписью. В браузерной модели свежий контекст без сети и без Service Workers загружает только реальные упакованные байты с перехваченного `https://localhost`. Начальный и последний контракт играются на 390px с эмуляцией касаний. Штамп и точные байты сохранения проверяются после перезагрузки; неизвестные данные сохраняются без изменений. Имитируется локальный origin, а не Android WebView. Никаких сетевых запросов за пакет не должно уйти.
 
 ## Гейты до APK и подачи
 

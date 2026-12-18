@@ -1,27 +1,20 @@
 """Simulate the Capacitor local origin in isolated Chromium; this is not Android/WebView."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from urllib.parse import urlsplit
-import zipfile
+import sys
 from playwright.sync_api import sync_playwright, expect
 from browser_smoke import ROOT, open_contract
+sys.path.insert(0,str(ROOT/'scripts'))
+from stage_rustore import verify_webdir
 
 ORIGIN='https://localhost'
 SAVE='tidepost.dispatch.v2'
 
-def hash256(value): return hashlib.sha256(value).hexdigest()
-
-def check(path, channel):
-    with zipfile.ZipFile(path) as z:
-        evidence=json.loads(z.read('webdir-receipt.json'))
-        assert evidence['kind']=='capacitor-offline-webdir-handoff-not-apk'
-        contents={r['path']:z.read('www/'+r['path']) for r in evidence['files']}
-        assert z.testzip() is None and z.namelist()==sorted(['webdir-receipt.json',*['www/'+name for name in contents]])
-        assert all(hash256(contents[r['path']])==r['sha256'] for r in evidence['files'])
+def check(path, channel, *, expected_source, expected_site):
     catalog=(ROOT/'qa/catalog.json').read_bytes()
-    assert hash256(catalog)==evidence['catalogSha256']
+    contents,evidence=verify_webdir(path,expected_source=expected_source,expected_site=expected_site,catalog=catalog)
     rows=json.loads(catalog)['levels']
     assert len(rows)==1000
     summary=[]
@@ -82,4 +75,5 @@ def check(path, channel):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('zip',type=Path);p.add_argument('--channel')
-    a=p.parse_args();check(a.zip,a.channel)
+    p.add_argument('--expected-source',required=True);p.add_argument('--expected-site-sha',required=True)
+    a=p.parse_args();check(a.zip,a.channel,expected_source=a.expected_source,expected_site=a.expected_site_sha)
