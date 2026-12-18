@@ -22,7 +22,7 @@ def check(dist, first, last):
     ids = [e["id"] for e in entries][first - 1:last]
     assert ids == [f"TP-{n:04}" for n in range(first, last + 1)], ids
     selector = (
-        "#chapters,#levels,#boats button,#rows select,"
+        "#title,#chapters,#levels,#boats button,#rows select,"
         "#run,#step,#rewind,#hint,#sound"
     )
     layout = """selector => {
@@ -61,7 +61,7 @@ def check(dist, first, last):
             browser.close()
         server.shutdown()
         assert not failures, failures
-        print(f"PASS 320×568: {len(ids)} contracts (TP-{first:04}–{last:04}), unclipped controls and hints")
+        print(f"PASS 320×568: {len(ids)} contracts (TP-{first:04}–{last:04}), unclipped title, controls and hints")
 
 
 if __name__ == "__main__":
