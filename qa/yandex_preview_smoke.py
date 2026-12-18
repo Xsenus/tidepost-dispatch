@@ -1,5 +1,6 @@
 """Run the real standalone build inside a strict nested iframe plus an isolated mocked portal."""
 import argparse
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -10,6 +11,30 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
 PAGE=b'<!doctype html><html lang="ru"><head><meta charset=utf-8></head><body><h1>Local synthetic portal fixture</h1><iframe title="Tidepost" width="800" height="650"></iframe><script type=module src="/fixture.js"></script></body></html>'
+
+@contextmanager
+def sandbox_resources(handler, channel):
+    # All resources are owned here, even if startup or an assertion fails.
+    with ThreadingHTTPServer(('127.0.0.1',0),handler) as server:
+        worker=threading.Thread(name='tidepost-yandex-local',
+                                target=server.serve_forever,args=(0.05,),daemon=True)
+        worker.start()
+        try:
+            with sync_playwright() as playwright:
+                browser=playwright.chromium.launch(**({'channel':channel} if channel else {}))
+                try:
+                    ctx=browser.new_context(viewport={'width':1024,'height':768},
+                                            reduced_motion='reduce',service_workers='block')
+                    try:
+                        yield f'http://127.0.0.1:{server.server_port}',browser,ctx
+                    finally:
+                        ctx.close()
+                finally:
+                    browser.close()
+        finally:
+            server.shutdown()
+            worker.join()
+
 
 def run(dist, *, channel):
     fixture=subprocess.check_output(['node','qa/build-yandex-preview-fixture.mjs'],cwd=ROOT)
@@ -29,11 +54,7 @@ def run(dist, *, channel):
             self.send_response(200);self.send_header('Content-Type',mime+'; charset=utf-8')
             self.send_header('X-Content-Type-Options','nosniff'); self.end_headers()
             self.wfile.write(contents)
-    with ThreadingHTTPServer(('127.0.0.1',0),Host) as server, sync_playwright() as p:
-        threading.Thread(target=server.serve_forever,daemon=True).start()
-        base=f'http://127.0.0.1:{server.server_port}'
-        browser=p.chromium.launch(**({'channel':channel} if channel else {}))
-        ctx=browser.new_context(viewport={'width':1024,'height':768},reduced_motion='reduce')
+    with sandbox_resources(Host,channel) as (base,browser,ctx):
         # Browser guard, even if a future code change accidentally tries a non-test network.
         blocked=[]
         def request_guard(route):
@@ -80,7 +101,6 @@ def run(dist, *, channel):
         print(json.dumps({'scope':'mock SDK; actual nested standalone, no non-loopback traffic',
             'signals':statuses(),'requests':responses,'resumeAtTick':1,'contract':'TP-0003','result':'win',
             'listenerCountAfterDispose':0,'externalRequests':len(blocked),'browser':browser.version}))
-        ctx.close();browser.close();server.shutdown()
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--channel')
