@@ -11,7 +11,11 @@ CAPTURES=ROOT/"qa"/"output"
 
 def check():
     manifest=json.loads((ROOT/"qa/catalog.json").read_text(encoding="utf8"))["levels"]
-    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,769)]
+    expected_count=792
+    per_chapter=8
+    expected_chapters=(expected_count+per_chapter-1)//per_chapter
+    assert len(manifest)==expected_count, (len(manifest),expected_count)
+    assert [e["id"] for e in manifest]==[f"TP-{n:04}" for n in range(1,expected_count+1)]
     assert (ROOT/"dist/index.html").is_file(), "npm run build first"
     CAPTURES.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=ROOT/"dist")) as server:
@@ -26,7 +30,7 @@ def check():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
                 page.goto(base,wait_until="networkidle")
-                assert page.locator("#chapters option").count()==96
+                expect(page.locator("#chapters option")).to_have_count(expected_chapters)
                 assert page.locator("#levels option:not([value=''])").count()==8
                 for cid, due, opening, phase in [
                     ("TP-0073", "До такта 6", "Шлюз (фазы 0)", "Фаза 5"),
@@ -646,10 +650,10 @@ def check():
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert page.locator("#chapters").input_value()=="15"
-                for chapter_id in [f"{n:02}" for n in range(1, (len(manifest)+7)//8+1)]:
+                for chapter_id in [f"{n:02}" for n in range(1, expected_chapters+1)]:
                     page.select_option("#chapters",chapter_id)
                     group_options=page.locator("#levels option:not([value=''])")
-                    assert group_options.count()==min(8,len(manifest)-8*(int(chapter_id)-1))
+                    assert group_options.count()==min(per_chapter,expected_count-per_chapter*(int(chapter_id)-1))
                     assert all(text.endswith("✓") for text in group_options.all_text_contents())
                     assert "0120" in page.locator("#kicker").inner_text()
                 page.reload()
