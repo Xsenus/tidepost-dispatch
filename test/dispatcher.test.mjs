@@ -121,8 +121,8 @@ test("canonical content ignores labels, map reflection, ordering, identifier nam
 });
 test("all replay proofs from distinct independently solved levels", () => {
   const m = audit(levels);
-  assert.equal(m.length, 768);
-  assert.equal(new Set(m.map((x) => x.signature)).size, 768);
+  assert.equal(m.length, 792);
+  assert.equal(new Set(m.map((x) => x.signature)).size, 792);
 });
 test("save rejects future/incompatible schema and read-only fallback preserves original", () => {
   const s = fresh(levels);
@@ -312,16 +312,16 @@ test("only well-formed and empty foreign progress may be discarded", () => {
   }
 });
 
-test("all 768 IDs are stable, revisions valid and every contract has a distinct objective", () => {
+test("all 792 IDs are stable, revisions valid and every contract has a distinct objective", () => {
   assert.deepEqual(
     levels.map((l) => l.id).sort(),
     Array.from(
-      { length: 768 },
+      { length: 792 },
       (_, i) => "TP-" + String(i + 1).padStart(4, "0"),
     ),
   );
-  assert.equal(study.size, 768);
-  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 768);
+  assert.equal(study.size, 792);
+  assert.equal(new Set([...study.values()].map((x) => x.objective)).size, 792);
   for (const l of levels)
     assert.ok(Number.isSafeInteger(l.version) && l.version >= 1);
 });
@@ -659,8 +659,8 @@ test("revision 2 invalidates only the prior TP-0114 plan and completion", () => 
 
 test("navigation keeps an exact full ID index and at most eight contracts per group", () => {
   const { groups, byId } = indexCampaign(levels, chapter);
-  assert.equal(byId.size, 768);
-  assert.equal(groups.size, 96);
+  assert.equal(byId.size, 792);
+  assert.equal(groups.size, 99);
   assert.ok([...groups.values()].every((g) => g.entries.length === 8));
   assert.equal(byId.get("TP-0120").group.number, "15");
   for (const [id, group] of [
@@ -826,6 +826,12 @@ test("navigation keeps an exact full ID index and at most eight contracts per gr
     ["TP-0760", "95"],
     ["TP-0761", "96"],
     ["TP-0768", "96"],
+    ["TP-0769", "97"],
+    ["TP-0776", "97"],
+    ["TP-0777", "98"],
+    ["TP-0784", "98"],
+    ["TP-0785", "99"],
+    ["TP-0792", "99"],
   ]) {
     assert.equal(byId.get(id).group.number, group);
   }

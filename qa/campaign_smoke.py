@@ -399,6 +399,14 @@ def check():
                     (761,"До такта 4","До такта 5","когда встречная Крачка"),
                     (767,"До такта 2","До такта 4","одна лодка уходит в 0, другая в 2"),
                     (768,"До такта 2","До такта 4","выдача сама по себе воду не освобождает"),
+                    (769,"До такта 3","До такта 6","прямо в такт её прибытия"),
+                    (772,"До такта 3","До такта 3","новые приказы того такта не исполняются"),
+                    (776,"До такта 2","До такта 3","Северный вход в 1 ещё встречный"),
+                    (779,"До такта 1","До такта 4","если Крачка выбрала Косу"),
+                    (781,"До такта 2","До такта 7","Крачке уже поздно выбирать Луга"),
+                    (786,"До такта 5","До такта 5","перенести паузу назад к Почте"),
+                    (788,"До такта 2","До такта 4","вход по диагонали в 1"),
+                    (792,"До такта 1","До такта 4","покинуть Косу раньше"),
                 ]:
                     open_contract(page,f"TP-{n:04}")
                     expect(page.locator("#boats button").first).to_contain_text(first_due)
@@ -433,8 +441,8 @@ def check():
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")
                 if width in (390,1440):
                     expect(page.locator("#boats button").filter(has_text="Стриж")).to_be_visible()
-                    expect(page.locator("#series-footer")).to_contain_text("№ 96 · Острова на рассвете")
-                    page.screenshot(path=CAPTURES/f"campaign-768-{width}.png",full_page=True)
+                    expect(page.locator("#series-footer")).to_contain_text("№ 99 · Последняя полоса")
+                    page.screenshot(path=CAPTURES/f"campaign-792-{width}.png",full_page=True)
                 expect(page.locator("#tide-period")).to_have_text("Цикл: 4 фазы")
                 for cid, expected_chapter, expected_tide in [
                     ("TP-0025","04 · Узкие окна","4 фазы"),
@@ -623,26 +631,32 @@ def check():
                     ("TP-0760","95 · Часы выдачи","3 фазы"),
                     ("TP-0761","96 · Острова на рассвете","5 фаз"),
                     ("TP-0768","96 · Острова на рассвете","4 фазы"),
+                    ("TP-0769","97 · Часы в проливе","4 фазы"),
+                    ("TP-0776","97 · Часы в проливе","4 фазы"),
+                    ("TP-0777","98 · Разные письма","3 фазы"),
+                    ("TP-0784","98 · Разные письма","3 фазы"),
+                    ("TP-0785","99 · Последняя полоса","3 фазы"),
+                    ("TP-0792","99 · Последняя полоса","4 фазы"),
                 ]:
                     open_contract(page,cid)
                     expect(page.locator("#series-footer")).to_contain_text(expected_chapter)
-                    expect(page.locator("#atlas")).to_have_text(f"ПОЛЕВОЙ АТЛАС · {expected_chapter[:2]}")
+                    expect(page.locator("#atlas")).to_have_text(f"ПОЛЕВОЙ АТЛАС · {expected_chapter.split()[0]}")
                     expect(page.locator("#tide-period")).to_contain_text(expected_tide)
                 open_contract(page,"TP-0120")
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert page.locator("#chapters").input_value()=="15"
-                for chapter_id in [f"{n:02}" for n in range(1,46)]:
+                for chapter_id in [f"{n:02}" for n in range(1, (len(manifest)+7)//8+1)]:
                     page.select_option("#chapters",chapter_id)
                     group_options=page.locator("#levels option:not([value=''])")
-                    assert group_options.count()==8
+                    assert group_options.count()==min(8,len(manifest)-8*(int(chapter_id)-1))
                     assert all(text.endswith("✓") for text in group_options.all_text_contents())
                     assert "0120" in page.locator("#kicker").inner_text()
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0120"
                 assert not errors, errors
                 assert all(urlsplit(u).netloc==urlsplit(base).netloc for u in network)
-                print(f"PASS {width}x{height}: 768/768 campaign schedules through actual UI, progress reloaded")
+                print(f"PASS {width}x{height}: {len(manifest)}/{len(manifest)} campaign schedules through actual UI, progress reloaded")
                 ctx.close()
             browser.close()
         server.shutdown()
