@@ -3,7 +3,7 @@ import hashlib, io, os, subprocess, sys, tempfile, unittest, zipfile
 from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from pack_web import pack, write_new, portable
+from pack_web import pack, write_new, portable, output_name
 
 def row(name,data):
     return {'path':name,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}
@@ -81,6 +81,18 @@ class WebPackTests(unittest.TestCase):
             write_new(output,b'verified retry')
             self.assertEqual(output.read_bytes(),b'verified retry')
             self.assertEqual(original_temps,{p:p.read_bytes() for p in directory.iterdir() if p!=output})
+
+    def test_dangling_destination_is_not_followed(self):
+        with tempfile.TemporaryDirectory() as td:
+            directory=Path(td); target=directory/'other.zip'; link=directory/'site.zip'
+            try: link.symlink_to(target)
+            except (OSError,NotImplementedError) as err: self.skipTest(str(err))
+            actual=output_name(link)
+            self.assertEqual(actual,link)
+            with self.assertRaises(FileExistsError): write_new(actual,b'ours')
+            self.assertTrue(link.is_symlink())
+            self.assertFalse(target.exists())
+            self.assertEqual(list(directory.iterdir()),[link])
 
     def test_filesystem_without_links_fails_closed(self):
         with tempfile.TemporaryDirectory() as td:

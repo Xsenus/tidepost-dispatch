@@ -70,10 +70,15 @@ def write_new(path,raw):
             except FileNotFoundError:
                 pass
 
+def output_name(requested):
+    # Resolve the directory for containment; do not follow the *final* name.
+    # An existing or dangling destination symlink must lose the no-replace race.
+    return requested.parent.resolve(strict=True)/requested.name
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',required=True,type=Path)
-    output=parser.parse_args().output.resolve()
+    output=output_name(parser.parse_args().output)
     if output.is_relative_to(ROOT) or output.suffix.lower()!='.zip':
         parser.error('Choose a new .zip path outside the checkout')
     if not output.parent.is_dir(): parser.error('Output directory must exist')
