@@ -64,15 +64,11 @@
     {
       "id": "TP-0836",
       "sameAs": [
-        "TP-0003",
-        "TP-0008",
-        "TP-0026",
-        "TP-0059",
-        "TP-0531",
-        "TP-0652",
-        "TP-0676",
-        "TP-0783",
-        "TP-0799"
+        "TP-0148",
+        "TP-0629",
+        "TP-0690",
+        "TP-0698",
+        "TP-0760"
       ]
     },
     {
@@ -334,16 +330,16 @@
     },
     {
       "id": "TP-0836",
-      "routeSignature": "1aa999f4a3ac2f9027b52fab8c6d51fe64c58d2fabf73b6192c0a2d3c117af74",
-      "editorialWhy": "Сопоставить оба финиша в3, отсутствие связи между промежуточными причалами и закрытую фазу существующей полосы.",
-      "routeFamilies": 2,
-      "winningSchedules": 2,
+      "routeSignature": "c42b4f9cd10149c79f61a03c2be536dee408ad08118d21ba89e1e0eaa645774f",
+      "editorialWhy": "Сопоставить быстрый верхний рейс с финишем в 3 и два способа закончить в 4: Якорь с первым приказом в 1 и прямая из Почты в 2. Проверить ошибку маршрута из Шлюза к Якорю и фазовый отказ существующей полосы.",
+      "routeFamilies": 3,
+      "winningSchedules": 3,
       "minTotalIdle": 0,
       "earliestFinish": 3,
-      "latestFinish": 3,
+      "latestFinish": 4,
       "timingRejectedTransfers": 0,
       "timingRejectedConflicts": 0,
-      "examined": 14
+      "examined": 19
     },
     {
       "id": "TP-0837",
