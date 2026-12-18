@@ -46,15 +46,43 @@ async function boot() {
   try { requested = sdk?.environment?.i18n?.lang; } catch { /* preserve RU standalone fallback */ }
   document.documentElement.lang = locale(requested);
   const {portalPreview:preview} = await import("./ui.ts");
-  if (!sdk?.features?.LoadingAPI || typeof sdk.on !== "function" || typeof sdk.off !== "function") return;
   const board = document.querySelector("main")!;
   const boardStatus = document.querySelector("#result")!;
   const subscriptions = new Map<() => void, () => void>();
-  let hiddenDuringPortalPause = false, portalPaused = false;
+  let hiddenDuringPortalPause = false, portalPaused = false, receiving = true;
+  let removePageListeners = () => {};
+  function deactivate() {
+    // on()/off() may synchronously deliver a queued callback. Drop it before unlocking.
+    receiving = false;
+    portalPaused = false;
+    board.inert = false;
+    removePageListeners();
+  }
+  function useLocalGame() {
+    deactivate();
+    const existing = document.querySelector("#portal-status");
+    if (existing) return;
+    const notice = document.createElement("p");
+    notice.id = "portal-status";
+    notice.setAttribute("role","status");
+    notice.textContent = "Подключение к Яндекс Играм недоступно. Можно играть, прогресс сохраняется при доступном хранилище браузера.";
+    board.prepend(notice);
+  }
+  let features:SDK["features"];
+  try {
+    if (!sdk || typeof sdk.features?.LoadingAPI?.ready !== "function" ||
+        typeof sdk.on !== "function" || typeof sdk.off !== "function") {
+      useLocalGame();
+      return;
+    }
+    features = sdk.features;
+  } catch { useLocalGame(); return; }
+
   const connect = connectYandexPreview({
-    features:sdk.features,
+    features,
     on(event:PortalEvent,fn) {
       const handler = () => {
+        if (!receiving) return;
         if (event === "game_api_pause" && !portalPaused) {
           hiddenDuringPortalPause = document.hidden;
           portalPaused=true;
@@ -83,7 +111,10 @@ async function boot() {
     pause:preview.stop,
     mayResume:()=>!document.hidden && !hiddenDuringPortalPause,
     resume:preview.resume,
+  }, phase => {
+    if (phase === "subscribe" || phase === "ready") useLocalGame();
   });
+  if (!receiving) return; // subscribe() can fail synchronously before the observer exists
   // Results change on win, invalid preview, edit and on a fresh contract.
   const observer=new MutationObserver(connect.notifyPreview);
   observer.observe(boardStatus,{attributes:true,attributeFilter:["class"]});
@@ -91,13 +122,18 @@ async function boot() {
     if (portalPaused && document.hidden) hiddenDuringPortalPause=true;
     connect.notifyPreview();
   }
-  document.addEventListener("visibilitychange",visibility);
-  host.addEventListener("pagehide",(event) => {
+  function onPageHide(event:PageTransitionEvent) {
     if (event.persisted) return; // bfcache retains the wiring; underlying UI stops on hide
+    deactivate();
+    connect.dispose();
+  }
+  removePageListeners = () => {
     observer.disconnect();
     document.removeEventListener("visibilitychange",visibility);
-    connect.dispose();
-  },{once:false});
+    host.removeEventListener("pagehide",onPageHide);
+  };
+  document.addEventListener("visibilitychange",visibility);
+  host.addEventListener("pagehide",onPageHide);
   connect.markReady();
 }
 void boot().catch(() => {

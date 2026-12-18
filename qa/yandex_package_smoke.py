@@ -23,12 +23,38 @@ YaGames={init:async()=>{log('init');return {
 """
 REJECT=b"window.YaGames={init:()=>Promise.reject(Error('synthetic SDK init failure'))}"
 PENDING=b"window.YaGames={init:()=>new Promise(()=>{})}"
+BAD_READY = b'''
+const listeners=new Map();
+const record={trace:[],listeners};window.yaLocalProof=record;
+window.YaGames={init:()=>{record.trace.push('init');return Promise.resolve({
+ features:{LoadingAPI: READY_IMPLEMENTATION},
+ on(name,callback){
+   listeners.set(name,callback);record.trace.push('on:'+name);
+   if(name==='game_api_pause') callback();
+   THROW_DURING_SUBSCRIBE
+ },
+ off(name,callback){
+   listeners.delete(name);record.trace.push('off:'+name);
+   if(name==='game_api_pause') callback(); // late delivery from a failing host
+ },
+});}};
+'''
+THROWS_SUBSCRIBE=BAD_READY.replace(b'READY_IMPLEMENTATION',b'{ready(){throw Error("Ready must stay uncalled")}}').replace(b'THROW_DURING_SUBSCRIBE',b'if(name==="game_api_resume") throw Error("synthetic second listener failure");')
+BAD_READY=BAD_READY.replace(b'THROW_DURING_SUBSCRIBE',b'')
+MISSING_READY=BAD_READY.replace(b'READY_IMPLEMENTATION',b'{ready:42}')
+THROWS_READY=BAD_READY.replace(b'READY_IMPLEMENTATION',b'''{ready(){
+  window.yaLocalProof.trace.push('ready:'+document.querySelector('main').inert);
+  throw Error('synthetic host rejected Ready');
+}}''')
+FAILED_SETUP=('missing-ready','throws-ready','throws-subscribe')
+CASES=('normal','reject','pending','missing',*FAILED_SETUP)
 
-def check(archive,channel):
+
+def check(archive,channel,cases=CASES):
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None and 'sdk.js' not in z.namelist()
         contents={name:z.read(name) for name in z.namelist()}
-    prefix='/pit/archive/'; attempts=[]; current={'case':'normal'}
+    prefix='/pit/archive/'; attempts=[]; current={'case':cases[0]}
     class Host(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def do_GET(self):
@@ -38,7 +64,7 @@ def check(archive,channel):
                 body=b'<!doctype html><html lang="ru"><title>Local portal</title><iframe title="Tidepost" width="900" height="640" src="/pit/archive/"></iframe></html>'
                 mime='text/html'
             elif path=='/sdk.js':
-                body={'normal':NORMAL,'reject':REJECT,'pending':PENDING,'missing':None}[current['case']]
+                body={'normal':NORMAL,'reject':REJECT,'pending':PENDING,'missing':None,'missing-ready':MISSING_READY,'throws-ready':THROWS_READY,'throws-subscribe':THROWS_SUBSCRIBE}[current['case']]
                 if body is None:self.send_error(404);return
                 mime='application/javascript'
             elif path.startswith(prefix) and (name:=path[len(prefix):] or 'index.html') in contents:
@@ -53,7 +79,7 @@ def check(archive,channel):
             if route.request.url.startswith(base+'/'):route.continue_()
             else:blocked.append(route.request.url);route.abort()
         ctx.route('**/*',gate)
-        for scenario in ('normal','reject','pending','missing'):
+        for scenario in cases:
             current['case']=scenario
             attempts.clear()
             page=ctx.new_page();errors=[]
@@ -87,10 +113,21 @@ def check(archive,channel):
                 assert fw.evaluate('()=>window.yaLocalProof.listeners.size')==0
                 signals=trace()
             else:
+                fw=frame.locator('body')
+                assert not fw.evaluate('()=>document.querySelector("main").inert'),f'{scenario}: board locked after fallback'
+                expect(frame.locator('#portal-status')).to_contain_text('Можно играть')
+                signals=[]
+                if scenario in FAILED_SETUP:
+                    signals=fw.evaluate('()=>window.yaLocalProof.trace')
+                    assert fw.evaluate('()=>window.yaLocalProof.listeners.size')==0,signals
+                    if scenario=='missing-ready':assert signals==['init'],signals
+                    else:
+                        expected=['init','on:game_api_pause','on:game_api_resume']
+                        if scenario=='throws-ready':expected.append('ready:true')
+                        assert signals==[*expected,'off:game_api_pause','off:game_api_resume'],signals
                 frame.locator('#move-0').select_option('H');frame.locator('#move-1').select_option('D')
                 frame.locator('#step').click();frame.locator('#step').click()
                 expect(frame.locator('#result')).to_have_class('win')
-                signals=[]
             assert not errors and not blocked and not any(p.startswith('/assets/') for p in attempts),(errors,blocked,attempts)
             receipts.append({'sdk':scenario,'result':'win','locale':'ru','signals':signals,
                              'requests':list(attempts),'externalRequests':len(blocked)})
@@ -98,5 +135,5 @@ def check(archive,channel):
     print(json.dumps(receipts))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('zip',type=Path);p.add_argument('--channel')
-    args=p.parse_args();check(args.zip,args.channel)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('zip',type=Path);p.add_argument('--channel');p.add_argument('--case',choices=CASES)
+    args=p.parse_args();check(args.zip,args.channel,(args.case,) if args.case else CASES)
