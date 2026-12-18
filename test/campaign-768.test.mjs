@@ -195,7 +195,7 @@ test("TP-0767: встречный теперь может выйти в реал
  const q=replay768(767,{A:{0:"D"},B:{0:"E"},C:{2:"R"}});
  assert.deepEqual([q.frames[2].hulls[1].arrived,q.frames.at(-1).hulls[2].arrived],[2,4]);
 });
-test("TP-0759: Чайка и Крачка причаливают к Шлюзу, а Стриж независимо выходит до или в такт прихода",()=>{
+test("TP-0759: Стриж выходит раньше, но может причалить одновременно",()=>{
  const straight=replay768(759,{A:{0:"H"},B:{0:"H"},C:{1:"K"}});
  const early=replay768(759,{A:{0:"K",1:"H"},B:{0:"H"},C:{0:"K"}});
  assert.deepEqual([straight,early].map(q=>q.frames.at(-1).hulls.map(b=>[b.port,b.arrived])),[
