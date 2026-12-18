@@ -68,7 +68,7 @@ def check(archive,channel):
             if scenario=='normal':
                 fw=frame.locator('body')
                 trace=lambda:fw.evaluate('()=>window.yaLocalProof.trace')
-                emit=lambda what:fw.evaluate('(el,e)=>window.yaLocalProof.emit("game_api_"+e)',what)
+                emit=lambda what:fw.evaluate('(el,e)=>window.yaLocalProof.emit(e)',what)
                 assert trace()==['init','locale','ready','start'],trace()
                 frame.locator('#move-0').select_option('H')
                 frame.locator('#move-1').select_option('D')
