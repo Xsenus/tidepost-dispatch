@@ -387,3 +387,11 @@ $("save-state").textContent = canWrite
   ? "Прогресс на этом устройстве"
   : "Временная сессия: сохранение недоступно";
 render();
+
+// Imported by the opt-in portal entry only; dropped from the standalone bundle.
+export const portalPreview = {
+  running: () => running,
+  stop: () => { stop(); sound.silence(); },
+  silence: () => sound.silence(),
+  resume: () => { if (!running && preview === "planned") $("run").click(); },
+};

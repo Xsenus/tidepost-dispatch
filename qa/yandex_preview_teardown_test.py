@@ -39,6 +39,7 @@ class TeardownTest(unittest.TestCase):
                 def close():
                     events.append('context-close')
                     if inject=='context-close':raise fault
+                    if inject=='double':raise OSError('secondary cleanup fault')
                 return SimpleNamespace(close=close)
             def assert_options(self,options):
                 assert options['service_workers']=='block'
@@ -76,6 +77,9 @@ class TeardownTest(unittest.TestCase):
     def test_context_start_failure_still_closes_browser_driver_and_server(self):
         self.assertEqual(self.exercise('context-start'),
                          ['browser-launch','context-create','browser-close','playwright-close','server-shutdown','server-close'])
+
+    def test_primary_failure_is_not_masked_by_cleanup_failure(self):
+        self.assertEqual(self.exercise('double'),self.exercise('synthetic-assertion'))
 
     def test_browser_start_failure_still_closes_driver_and_server(self):
         self.assertEqual(self.exercise('browser-start'),

@@ -15,6 +15,7 @@ export type PreviewPort = {
   /** True only when a usable board has finished mounting. */
   isReady(): boolean;
   isPlaying(): boolean;
+  isGameplayActive?(): boolean;
   /** Preserve the current turn, and release timer/audio. */
   pause(): void;
   /** False if visibility, user or another layer prevents resuming. */
@@ -39,7 +40,7 @@ export function connectYandexPreview(
     }
   };
   function syncPlaying() {
-    const next = ready && !closed && !blocked && game.isPlaying();
+    const next = ready && !closed && !blocked && (game.isGameplayActive?.() ?? game.isPlaying());
     if (next === playing) return;
     playing = next; // deduplicate even if the portal handler mutates or throws
     const api = sdk.features.GameplayAPI;

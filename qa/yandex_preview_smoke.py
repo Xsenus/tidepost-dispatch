@@ -6,11 +6,22 @@ import json
 from pathlib import Path
 import subprocess
 import threading
+import sys
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
 PAGE=b'<!doctype html><html lang="ru"><head><meta charset=utf-8></head><body><h1>Local synthetic portal fixture</h1><iframe title="Tidepost" width="800" height="650"></iframe><script type=module src="/fixture.js"></script></body></html>'
+
+def cleanup(action):
+    original=sys.exc_info()[1]
+    try:
+        action()
+    except Exception as secondary:
+        if original is None:raise
+        if hasattr(original,'add_note'):
+            original.add_note('Fixture cleanup also failed: '+type(secondary).__name__)
+
 
 @contextmanager
 def sandbox_resources(handler, channel):
@@ -28,11 +39,11 @@ def sandbox_resources(handler, channel):
                     try:
                         yield f'http://127.0.0.1:{server.server_port}',browser,ctx
                     finally:
-                        ctx.close()
+                        cleanup(ctx.close)
                 finally:
-                    browser.close()
+                    cleanup(browser.close)
         finally:
-            server.shutdown()
+            cleanup(server.shutdown)
             worker.join()
 
 
@@ -98,9 +109,10 @@ def run(dist, *, channel):
         assert statuses()==['ready','start','stop','start','stop']
         assert not errors and not blocked and not page.evaluate('window.tidepostPortalFixture.errors')
         assert len(responses)>=5 and all(code==200 for _,code in responses),responses
-        print(json.dumps({'scope':'mock SDK; actual nested standalone, no non-loopback traffic',
+        receipt={'scope':'mock SDK; actual nested standalone, no non-loopback traffic',
             'signals':statuses(),'requests':responses,'resumeAtTick':1,'contract':'TP-0003','result':'win',
-            'listenerCountAfterDispose':0,'externalRequests':len(blocked),'browser':browser.version}))
+            'listenerCountAfterDispose':0,'externalRequests':len(blocked),'browser':browser.version}
+    print(json.dumps(receipt))
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--channel')
