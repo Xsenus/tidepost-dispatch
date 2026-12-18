@@ -46,7 +46,8 @@
     "check:campaign-912-curation": "node --experimental-strip-types scripts/check-campaign-912-curation.mjs",
     "check:campaign-936-curation": "node --experimental-strip-types scripts/check-campaign-936-curation.mjs",
     "check:campaign-960-curation": "node --experimental-strip-types scripts/check-campaign-960-curation.mjs",
-    "check:campaign-984-curation": "node --experimental-strip-types scripts/check-campaign-984-curation.mjs"
+    "check:campaign-984-curation": "node --experimental-strip-types scripts/check-campaign-984-curation.mjs",
+    "check:campaign-1000-curation": "node --experimental-strip-types scripts/check-campaign-1000-curation.mjs"
   },
   "engines": {
     "node": ">=22.14.0"
