@@ -175,3 +175,23 @@ test("fixed contracts TP-0865–0888 have loop-free canonical winning plans", ()
     assert.equal(simulate(level, plan).status, "won", level.id);
   }
 });
+
+test("TP-0865: the Anchor is a route from Post, not a hop from Lock", () => {
+  const post = replay(865, { A: { 2: "J", 4: "D" } });
+  const fromLock = replay(865, { A: { 0: "H", 2: "J" } });
+  assert.deepEqual(outcome(post), ["won", 5]);
+  assert.deepEqual(outcome(fromLock), ["route", 2]);
+});
+
+test("TP-0874: the late Anchor command fails on the third required phase only", () => {
+  const level = levels[873];
+  const lane = level.lanes.find((x) => x.a === "J" && x.b === "D");
+  assert.ok(lane);
+  assert.equal(lane.length, 3);
+  const phasesFor = (start) => Array.from({length:lane.length}, (_, i) => (start + i) % level.period);
+  assert.deepEqual(phasesFor(3), [3, 0, 1]);
+  assert.deepEqual(phasesFor(3).map(x => lane.phases.includes(x)), [true, true, false]);
+  assert.deepEqual(phasesFor(2).map(x => lane.phases.includes(x)), [true, true, true]);
+  assert.deepEqual(outcome(replay(874, { A: { 0: "H", 1: "J", 2: "D" } })), ["won", 5]);
+  assert.deepEqual(outcome(replay(874, { A: { 0: "H", 1: "J", 3: "D" } })), ["phase", 3]);
+});
