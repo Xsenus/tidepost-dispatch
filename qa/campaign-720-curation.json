@@ -1,0 +1,396 @@
+{
+  "schema": 1,
+  "method": "Winning simple fleet itinerary tuples (first arrival, no loops); normalize ports and hulls, keep handoff roles, ignore waiting and unused ports. Same signature is advisory, not proof of an identical timed challenge.",
+  "comparedBeforeBatch": 696,
+  "warnings": [
+    {
+      "id": "TP-0697",
+      "sameAs": [
+        "TP-0146",
+        "TP-0627",
+        "TP-0673"
+      ]
+    },
+    {
+      "id": "TP-0698",
+      "sameAs": [
+        "TP-0148",
+        "TP-0629",
+        "TP-0690"
+      ]
+    },
+    {
+      "id": "TP-0699",
+      "sameAs": [
+        "TP-0146",
+        "TP-0627",
+        "TP-0673",
+        "TP-0697"
+      ]
+    },
+    {
+      "id": "TP-0701",
+      "sameAs": [
+        "TP-0073",
+        "TP-0533"
+      ]
+    },
+    {
+      "id": "TP-0702",
+      "sameAs": [
+        "TP-0171",
+        "TP-0582",
+        "TP-0626",
+        "TP-0675"
+      ]
+    },
+    {
+      "id": "TP-0704",
+      "sameAs": [
+        "TP-0505"
+      ]
+    },
+    {
+      "id": "TP-0712",
+      "sameAs": [
+        "TP-0170"
+      ]
+    },
+    {
+      "id": "TP-0713",
+      "sameAs": [
+        "TP-0512",
+        "TP-0537"
+      ]
+    },
+    {
+      "id": "TP-0715",
+      "sameAs": [
+        "TP-0512",
+        "TP-0537",
+        "TP-0713"
+      ]
+    },
+    {
+      "id": "TP-0716",
+      "sameAs": [
+        "TP-0176",
+        "TP-0604"
+      ]
+    }
+  ],
+  "contracts": [
+    {
+      "id": "TP-0697",
+      "routeSignature": "35837c863b2f5648f9bdab7d1c6473c7e687d1e4087e26b1fd35af59bd9b6bd3",
+      "editorialWhy": "Различить завершённый первый ход и незавершённый подход к Шлюзу, не считать действия после победы новыми решениями.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 0,
+      "earliestFinish": 1,
+      "latestFinish": 2,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 10
+    },
+    {
+      "id": "TP-0698",
+      "routeSignature": "c42b4f9cd10149c79f61a03c2be536dee408ad08118d21ba89e1e0eaa645774f",
+      "editorialWhy": "Сравнить две пересекающие 2–0 полосы с разных причалов и закрытый старт северной полосы с 0; у прежнего TP-0146 длинный шов только на прямой.",
+      "routeFamilies": 3,
+      "winningSchedules": 5,
+      "minTotalIdle": 0,
+      "earliestFinish": 3,
+      "latestFinish": 5,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 24
+    },
+    {
+      "id": "TP-0699",
+      "routeSignature": "35837c863b2f5648f9bdab7d1c6473c7e687d1e4087e26b1fd35af59bd9b6bd3",
+      "editorialWhy": "Отличить отсутствие полосы от закрытой фазы; до срока не хватит времени вернуть лодку из Луг.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 1,
+      "earliestFinish": 3,
+      "latestFinish": 3,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 15
+    },
+    {
+      "id": "TP-0700",
+      "routeSignature": "79dbbc2fadf9717326efe3e0179be61e137fc548c66047d9ab4fe980be4a4f25",
+      "editorialWhy": "В трёх колонках успеть с одной полосой; в следующей получить именно late после законного входа, а не phase.",
+      "routeFamilies": 1,
+      "winningSchedules": 3,
+      "minTotalIdle": 0,
+      "earliestFinish": 2,
+      "latestFinish": 4,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 12
+    },
+    {
+      "id": "TP-0701",
+      "routeSignature": "0daaed8857b79cc7ec552be734e67aebfde5d107f6928ae20240f616f6cef345",
+      "editorialWhy": "Доказать более ранний финиш после паузы у того же промежуточного причала при неизменном первом ходе.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 0,
+      "earliestFinish": 3,
+      "latestFinish": 4,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 17
+    },
+    {
+      "id": "TP-0702",
+      "routeSignature": "5444ef0ed6dfa66d9f013069d4669cce46def30d6b34d60ab08b80fb1c3cfab5",
+      "editorialWhy": "Сохранить два маршрута через Косу, выявить досрочное ответвление только при остановке в Шлюзе и moving в той же строке.",
+      "routeFamilies": 3,
+      "winningSchedules": 3,
+      "minTotalIdle": 0,
+      "earliestFinish": 2,
+      "latestFinish": 3,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 18
+    },
+    {
+      "id": "TP-0703",
+      "routeSignature": "4d3cb941d9481c2577238b88141c174b2cdcdee3a5b98f7981b1676b68cb23a7",
+      "editorialWhy": "Сравнить два направления одной перемычки в 2: после прихода в Луга в 3 выход есть, после прихода к Косе в 3 уже закрыт. В TP-0632 этой перемычки нет.",
+      "routeFamilies": 6,
+      "winningSchedules": 7,
+      "minTotalIdle": 0,
+      "earliestFinish": 3,
+      "latestFinish": 4,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 40
+    },
+    {
+      "id": "TP-0704",
+      "routeSignature": "fc31eb9d9fbefbd9afeb78eeb92b00fed7708dea46d64705ab6c0ee2b4610cea",
+      "editorialWhy": "Доказать три физически разные позиции к 2: после возвращения прямая закрыта, с двух остальных берегов открыта.",
+      "routeFamilies": 5,
+      "winningSchedules": 7,
+      "minTotalIdle": 0,
+      "earliestFinish": 1,
+      "latestFinish": 3,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 31
+    },
+    {
+      "id": "TP-0705",
+      "routeSignature": "94d0ce4a7a2322a4bc22e5781064cf71144a3ef61bad8b3451475069616167bf",
+      "editorialWhy": "Сравнить один и тот же приказ второй лодке в 1 при неизменном движении первой: законный старт против finished.",
+      "routeFamilies": 1,
+      "winningSchedules": 2,
+      "minTotalIdle": 0,
+      "earliestFinish": 2,
+      "latestFinish": 2,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 13
+    },
+    {
+      "id": "TP-0706",
+      "routeSignature": "f2c25bebc7719fed6c4006dde53fc9f07348aa0f4ef78c2989064f8ce5314ad6",
+      "editorialWhy": "Сохранить совместный приход в 2 и более поздний приход только Чайки; отдельно подтвердить движущуюся, но опоздавшую Крачку.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 0,
+      "earliestFinish": 2,
+      "latestFinish": 3,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 18
+    },
+    {
+      "id": "TP-0707",
+      "routeSignature": "75b0d53b35fe9e9dd53a51ea82c5157160dd34b080dc94566c49db27a4bef33c",
+      "editorialWhy": "Подтвердить приоритет по сроку независимым тестом: перестановка при том же маршруте ведёт к late, а совпадение — к collision.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 0,
+      "earliestFinish": 3,
+      "latestFinish": 3,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 2,
+      "examined": 39
+    },
+    {
+      "id": "TP-0708",
+      "routeSignature": "6b544ac6624eab748ae6b9ecfc2defea0d01c592340e064af80f915aa08f0323",
+      "editorialWhy": "Различить столкновение в ещё открытой полосе и отдельную фазу; показать обход одной лодки и точный законный обратный ход.",
+      "routeFamilies": 5,
+      "winningSchedules": 10,
+      "minTotalIdle": 1,
+      "earliestFinish": 3,
+      "latestFinish": 4,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 6,
+      "examined": 47
+    },
+    {
+      "id": "TP-0709",
+      "routeSignature": "abe55157763e0a69bc8264be0bd1bcc3600bf0a8b70c51b7b88fd6181fa7f50b",
+      "editorialWhy": "Одну и ту же обратную команду проверить через условие передачи, а не занятости, и оставить два работающих маршрута после неё.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 3,
+      "earliestFinish": 5,
+      "latestFinish": 5,
+      "timingRejectedTransfers": 5,
+      "timingRejectedConflicts": 0,
+      "examined": 34
+    },
+    {
+      "id": "TP-0710",
+      "routeSignature": "77396df650eae71c26b5d2820880b2bc58331d964b0def56ca6336f18d51556b",
+      "editorialWhy": "Сравнить с прежней пересадкой: обратная команда в 2 теперь законна, а в 1 отказ именно collision.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 1,
+      "earliestFinish": 3,
+      "latestFinish": 4,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 2,
+      "examined": 22
+    },
+    {
+      "id": "TP-0711",
+      "routeSignature": "69e6b0491006031625db843aeba465f5dfd78fba152e683eb1b1a68ebbe1f296",
+      "editorialWhy": "Проверить соединённую карту: оба направления перемычки законны в 1; одновременно они конфликтуют; без обоих остаются прежние отдельные полосы.",
+      "routeFamilies": 8,
+      "winningSchedules": 8,
+      "minTotalIdle": 0,
+      "earliestFinish": 3,
+      "latestFinish": 3,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 1,
+      "examined": 40
+    },
+    {
+      "id": "TP-0712",
+      "routeSignature": "defb1179ca78a131a796223da95c9b2b5f9af41e8cec7ec2f4d5b277d293379a",
+      "editorialWhy": "Проверить синхронное или разнесённое покидание Косы; отвергнуть 2 только у получателя другого берега.",
+      "routeFamilies": 2,
+      "winningSchedules": 3,
+      "minTotalIdle": 0,
+      "earliestFinish": 2,
+      "latestFinish": 3,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 28
+    },
+    {
+      "id": "TP-0713",
+      "routeSignature": "32e4bdf5a5e86883712aac1318b701d5a943b66949c47198311210f6fc5680e9",
+      "editorialWhy": "Проверить закрытую фазу южной прямой в 0 и недостаток открытых фаз северного перехода при старте в 1; оба законных южных плана сохраняют северный старт.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 0,
+      "earliestFinish": 2,
+      "latestFinish": 2,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 15
+    },
+    {
+      "id": "TP-0714",
+      "routeSignature": "ac3d7df5c6c246458e16883869d6b96c20b0543fa8123d5abed40cefb6b110db",
+      "editorialWhy": "Сопоставить, кто занимает прямую в один и тот же час, и запретить копирование прямого хода обеим.",
+      "routeFamilies": 3,
+      "winningSchedules": 3,
+      "minTotalIdle": 0,
+      "earliestFinish": 2,
+      "latestFinish": 3,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 1,
+      "examined": 29
+    },
+    {
+      "id": "TP-0715",
+      "routeSignature": "32e4bdf5a5e86883712aac1318b701d5a943b66949c47198311210f6fc5680e9",
+      "editorialWhy": "Воспроизвести совместное пересечение при стартах в0 и альтернативу Крачки в1; подтвердить, что назначение на чужой берег не создаёт полосу.",
+      "routeFamilies": 2,
+      "winningSchedules": 3,
+      "minTotalIdle": 0,
+      "earliestFinish": 2,
+      "latestFinish": 2,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 17
+    },
+    {
+      "id": "TP-0716",
+      "routeSignature": "f19ad31cb36148cb2123b1955a5d037c1045d97ceb6cf3366fa9207b163a1d70",
+      "editorialWhy": "Отличить transfer1 до выдачи и phase2 уже после неё; два дальнейших маршрута финишируют одинаково.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 2,
+      "earliestFinish": 4,
+      "latestFinish": 4,
+      "timingRejectedTransfers": 2,
+      "timingRejectedConflicts": 0,
+      "examined": 29
+    },
+    {
+      "id": "TP-0717",
+      "routeSignature": "3b09260ee6b9f40bdd375eebe7a586179b0d9b0650f96f6000859f023d817d54",
+      "editorialWhy": "Сопоставить обе законные колонки Крачки без изменений других компонентов, проверить отдельный отказ чужого берега.",
+      "routeFamilies": 1,
+      "winningSchedules": 2,
+      "minTotalIdle": 1,
+      "earliestFinish": 2,
+      "latestFinish": 2,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 0,
+      "examined": 19
+    },
+    {
+      "id": "TP-0718",
+      "routeSignature": "f74f6e2c75eafd515473806661474dc6a7a69276753e36ab0f459508420c456f",
+      "editorialWhy": "Проверить позднюю Косу только для Стрижа, общую раннюю как столкновение и отдельный длинный путь к его собственному адресу.",
+      "routeFamilies": 2,
+      "winningSchedules": 2,
+      "minTotalIdle": 4,
+      "earliestFinish": 5,
+      "latestFinish": 5,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 1,
+      "examined": 38
+    },
+    {
+      "id": "TP-0719",
+      "routeSignature": "bb6e8418eb91141d4f54f101b258d56f6de44997b28612daa427404cc86821b0",
+      "editorialWhy": "Оставить Крачку и запрос Стрижа постоянными; отличить ошибку передачи в3 при другом источнике от последующего законного обхода.",
+      "routeFamilies": 2,
+      "winningSchedules": 3,
+      "minTotalIdle": 3,
+      "earliestFinish": 5,
+      "latestFinish": 6,
+      "timingRejectedTransfers": 1,
+      "timingRejectedConflicts": 0,
+      "examined": 45
+    },
+    {
+      "id": "TP-0720",
+      "routeSignature": "3b67009775e7dc0aa393309ab11e855297a0572bcca86ae395dcbb4412bf7587",
+      "editorialWhy": "Проверить одновременные финиши по отдельным полосам и условный конфликт только при выборе общего выхода с Косы.",
+      "routeFamilies": 4,
+      "winningSchedules": 10,
+      "minTotalIdle": 2,
+      "earliestFinish": 3,
+      "latestFinish": 4,
+      "timingRejectedTransfers": 0,
+      "timingRejectedConflicts": 2,
+      "examined": 51
+    }
+  ]
+}
