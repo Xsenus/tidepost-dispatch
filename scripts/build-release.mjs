@@ -247,7 +247,10 @@ export function localIO(root, { fileSystem: fs = localFs, spawn = execFileSync }
   };
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+// Node resolves an entry-point symlink or junction before setting import.meta.url.
+// Compare canonical paths so the release checks also run through npm --prefix.
+if (process.argv[1] && localFs.existsSync(process.argv[1]) &&
+    pathToFileURL(localFs.realpathSync(process.argv[1])).href === import.meta.url) {
   try {
     const io = localIO(localFs.realpathSync(new URL("..", import.meta.url)));
     if (process.argv.length === 2) buildRelease(io);

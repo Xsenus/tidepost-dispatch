@@ -120,10 +120,10 @@ def newer_revision_bytes_are_untouched(tabs):
                  '{"TP-0001":{"revision":2,"plan":{"A":["H","D"]},"completed":true}}}')
     b.evaluate("([key,raw]) => localStorage.setItem(key,raw)", [KEY, protected])
     move(a, 0, "H")  # A was already open before the newer revision appeared.
-    expect(a.locator("#save-state")).to_contain_text("Временная сессия")
+    expect(a.locator("#save-state")).to_contain_text("Прежние данные защищены и не перезаписаны")
     assert a.evaluate("key => localStorage.getItem(key)", KEY) == protected
     a.reload()
-    expect(a.locator("#save-state")).to_contain_text("Временная сессия")
+    expect(a.locator("#save-state")).to_contain_text("Временная сессия: сохранение недоступно")
     open_contract(a, SECOND)
     assert a.evaluate("key => localStorage.getItem(key)", KEY) == protected
 

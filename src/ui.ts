@@ -5,6 +5,7 @@ import { levels, boatName, chapter } from "./levels.ts";
 import { loadSave, fresh, writeSave, type SaveChange } from "./save.ts";
 import { chart } from "./chart.ts";
 import { mountCampaignNavigation } from "./campaign-nav.ts";
+import { reviewTarget } from "./result-actions.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 let store: Storage | undefined;
@@ -28,6 +29,7 @@ let level = levelById.get(state.selected)!,
   running = false,
   started = false,
   preview: Run["status"] = "planned",
+  problem: Problem | undefined,
   timer = 0;
 function persist(change: SaveChange) {
   if (!store || !canWrite) return;
@@ -92,6 +94,55 @@ function status(msg: string, kind = "") {
 }
 const sound = new Signal();
 const plan = () => state.entries[level.id].plan;
+function nextContract() {
+  if (preview !== "won") return undefined;
+  const current = levels.indexOf(level);
+  return current < 0 ? undefined : levels[current + 1];
+}
+function focusResultTarget(target: HTMLElement) {
+  target.classList.add("result-focus");
+  target.addEventListener(
+    "blur",
+    () => target.classList.remove("result-focus"),
+    { once: true },
+  );
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({
+    block: "nearest",
+    inline: "nearest",
+    behavior: "instant",
+  });
+  // Mobile scroll anchoring may leave the element a few pixels too close
+  // to the edge. Keep room for the whole ring, not only the button.
+  const clearViewportEdge = () => {
+    if (document.activeElement !== target) return;
+    const box = target.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? window.innerHeight);
+    const margin = 14;
+    // Round outward so a fractional remainder cannot leave a no-op on the frame.
+    const dy =
+      box.top < top + margin
+        ? Math.floor(box.top - top - margin)
+        : Math.max(0, Math.ceil(box.bottom - bottom + margin));
+    if (dy) window.scrollBy({ top: dy, behavior: "instant" });
+  };
+  clearViewportEdge();
+  window.requestAnimationFrame(clearViewportEdge);
+}
+function updateResultActions() {
+  const hasNext = !!nextContract();
+  $("next-contract").hidden = !hasNext;
+  $("review-error").hidden = !problem;
+  $("result-actions").hidden = !hasNext && !problem;
+  if (problem) {
+    const target = reviewTarget(level, plan(), problem, active);
+    $("review-error").textContent = target.beforeDeadline
+      ? "Проверить расписание до срока"
+      : "К такту ошибки";
+  }
+}
 function refreshControls() {
   $("run").textContent = running
     ? "Пауза"
@@ -124,7 +175,7 @@ const reason: Record<Problem["code"], string> = {
   finished: "Эта лодка уже выполнила свой контракт.",
   format: "Не удалось прочитать эту команду.",
 };
-function draw() {
+function draw(focusTerminal = false) {
   const r = simulate(level, plan(), tick),
     f = r.frames.at(-1)!;
   preview = r.status;
@@ -136,6 +187,7 @@ function draw() {
     li.textContent = h.id + " · " + boatName(h.id) + ": " + where + ".";
     return li;
   }));
+  problem = r.problem;
   $("map").innerHTML = chart(level, f, r.problem);
   $("clock").textContent =
     "Такт " + f.tick + " · фаза " + (f.tick % level.period);
@@ -196,6 +248,12 @@ function draw() {
         : "Прогноз: такт " + tick + ". Сроки указаны у каждой лодки.",
     );
   refreshControls();
+  updateResultActions();
+  if (focusTerminal && r.status !== "planned") {
+    focusResultTarget(
+      $(problem ? "review-error" : nextContract() ? "next-contract" : "result"),
+    );
+  }
   return r.status;
 }
 function render() {
@@ -344,7 +402,21 @@ $("step").onclick = () => {
   stop();
   started = true;
   tick = Math.min(tick + 1, level.horizon);
-  draw();
+  draw(true);
+};
+$("next-contract").onclick = () => {
+  const next = nextContract();
+  if (next && navigation.open(next.id)) focusResultTarget($("title"));
+};
+$("review-error").onclick = () => {
+  if (!problem) return;
+  const target = reviewTarget(level, plan(), problem, active);
+  if (active !== target.boat) {
+    active = target.boat;
+    render();
+  }
+  const row = $("move-" + target.tick);
+  if (row) focusResultTarget(row);
 };
 $("run").onclick = () => {
   if (running) {

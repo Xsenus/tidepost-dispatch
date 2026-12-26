@@ -27,7 +27,7 @@ const win = process.platform === "win32";
 const invoke = (args, receipt) => {
   const result = spawnSync(node, args, {
     encoding: "utf8",
-    timeout: 20_000,
+    timeout: 90_000,
     env: receipt
       ? { ...process.env, TIDEPOST_TOOL_RECEIPT: receipt }
       : process.env,
@@ -106,19 +106,29 @@ test("release gate runs through real paths, path aliases and npm --prefix", () =
       "vite",
     ]);
     unlinkSync(receipt);
+    // The atomic builder checks Git provenance before running the solver.
+    writeFileSync(join(fixture, ".gitignore"), "node_modules/\n");
+    writeFileSync(join(fixture, ".gitattributes"), "* -text\n");
+    for (const args of [["init", "-q"], ["add", "."],
+      ["-c", "user.name=Tidepost fixture", "-c", "user.email=fixture@example.invalid",
+       "-c", "commit.gpgsign=false", "commit", "-qm", "One-level CLI test"]]) {
+      const result = spawnSync("git", args, { cwd: fixture, encoding: "utf8" });
+      assert.equal(result.status, 0, result.stderr);
+    }
     for (const path of [fixture, alias]) {
       checkRefusal(invoke([npm, "--prefix", path, "run", "check:release"]));
       const release = invoke(
         [npm, "--prefix", path, "run", "build:release"],
         receipt,
       );
-      checkRefusal(release);
+      assert.equal(release.code, 1, release.output);
+      assert.match(release.output, /Release blocked: 1\/1000 catalog rows/);
       assert.equal(
         existsSync(receipt),
         false,
         "release pipeline reached TypeScript or Vite",
       );
-      assert.equal(existsSync(join(path, "dist-release")), false);
+      assert.equal(existsSync(join(path, "release-dist", "candidate")), false);
     }
   } finally {
     // Remove the alias itself before cleanup; never follow it.

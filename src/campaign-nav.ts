@@ -86,19 +86,32 @@ export function mountCampaignNavigation(
     shown = next;
     showGroup();
   };
+  function open(id: string) {
+    const selected = byId.get(id);
+    if (!selected || selected.id === active.id) return false;
+    active = selected;
+    if (shown !== selected.group.number) {
+      shown = selected.group.number;
+      chapterSelect.value = shown;
+      showGroup();
+    } else {
+      contractSelect.value = id;
+      updateNote();
+    }
+    onOpen(id);
+    return true;
+  }
   contractSelect.onchange = () => {
     const selected = byId.get(contractSelect.value);
     if (!selected || selected.group.number !== shown) {
       contractSelect.value = visible.has(active.id) ? active.id : "";
       return;
     }
-    if (selected.id === active.id) return;
-    active = selected;
-    updateNote();
-    onOpen(selected.id);
+    open(selected.id);
   };
 
   return {
+    open,
     refreshCompletion(id: string) {
       const op = visible.get(id),
         entry = byId.get(id);
