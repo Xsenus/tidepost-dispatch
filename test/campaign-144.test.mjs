@@ -4,7 +4,7 @@ import {
   analyzeRoutes,
   warnOnRouteFamilies,
 } from "../scripts/campaign-route-warning.mjs";
-import { signature } from "../scripts/catalog.mjs";
+import { signature } from "../scripts/catalog-core.mjs";
 import { empty, simulate } from "../src/core.ts";
 import { levels } from "../src/levels.ts";
 import { original114 } from "./fixtures/tp-0114-original.mjs";
