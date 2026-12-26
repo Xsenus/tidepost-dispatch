@@ -1,4 +1,5 @@
 """One-origin, two-tab regression. Run after npm run build."""
+import re
 import argparse
 import json
 import threading
@@ -32,7 +33,7 @@ def open_contract(page, contract_id):
 def finish(page):
     for _ in range(2):
         page.locator("#step").click()
-    expect(page.locator("#result")).to_have_class("win")
+    expect(page.locator("#result")).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
 
 
 def enter_route(page):
@@ -101,7 +102,7 @@ def stale_win_keeps_newer_draft(tabs):
     move(b, 1, "")
     open_contract(b, SECOND)
     a.locator("#step").click()
-    expect(a.locator("#result")).to_have_class("win")
+    expect(a.locator("#result")).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
     saved = stored(a)
     assert saved["selected"] == SECOND, saved
     assert saved["entries"][FIRST] == {

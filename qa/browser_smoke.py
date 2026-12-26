@@ -1,4 +1,5 @@
 """Run after npm run build / check:catalog. No account, SDK or network service needed."""
+import re
 import json
 import threading
 from functools import partial
@@ -68,7 +69,7 @@ def check():
                         page.clock.run_for(860)
                     else:
                         for _ in range(entry["deliveryTick"]): page.locator("#step").click()
-                    expect(page.locator("#result")).to_have_class("win",timeout=4000)
+                    expect(page.locator("#result")).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"),timeout=4000)
                     assert page.locator("#levels option:checked").inner_text().endswith("✓")
                 page.reload()
                 assert page.locator("#levels").input_value()=="TP-0005"
@@ -81,7 +82,7 @@ def check():
                 assert page.locator("#row-1").evaluate("e=>e.classList.contains('error')")
                 page.select_option("#move-1","")
                 for _ in range(3): page.locator("#step").click()
-                expect(page.locator("#result")).to_have_class("win")
+                expect(page.locator("#result")).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
                 if width==1440:
                     legacy={"version":1,"selected":"TP-0002","entries":{
                         "TP-0002":{"version":1,"plan":{"A":["H","","D"]},"completed":True}

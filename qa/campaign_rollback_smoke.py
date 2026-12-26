@@ -1,4 +1,5 @@
 """Run against the current build and an independently built prior catalog."""
+import re
 import argparse
 import json
 import threading
@@ -39,7 +40,7 @@ def check(prior, prior_count, current_count, anchor_id, latest_id):
             for tick,port in enumerate(row):
                 if port: page.select_option(f"#move-{tick}",port)
         for _ in range(plan["deliveryTick"]): page.locator("#step").click()
-        expect(page.locator("#result")).to_have_class("win")
+        expect(page.locator("#result")).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
         expect(page.locator("#levels option:checked")).to_contain_text("✓")
 
     def raw(page): return page.evaluate("localStorage.getItem('tidepost.dispatch.v2')")

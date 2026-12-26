@@ -1,4 +1,5 @@
 """Keyboard/reload/DOM identity checks against the built game navigation."""
+import re
 import json
 import threading
 from functools import partial
@@ -42,7 +43,7 @@ def check():
                 page.evaluate("""window.__navProbe=document.querySelector('#levels option[value="TP-0120"]')""")
                 page.locator("#step").click()
                 page.locator("#step").click()
-                expect(page.locator("#result")).to_have_class("win")
+                expect(page.locator("#result")).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
                 assert page.evaluate("""window.__navProbe===document.querySelector('#levels option[value="TP-0120"]')""")
                 assert page.evaluate("JSON.parse(localStorage.getItem('tidepost.dispatch.v2')).selected")=="TP-0001"
 

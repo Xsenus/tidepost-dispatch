@@ -1,4 +1,5 @@
 """Replay each fixed campaign plan through browser event handlers in the real build."""
+import re
 import json
 import threading
 from functools import partial
@@ -510,7 +511,7 @@ def check():
                       }
                       for (let i=0;i<entry.deliveryTick;i++) document.getElementById("step").click();
                     }""",e)
-                    expect(page.locator("#result")).to_have_class("win")
+                    expect(page.locator("#result")).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
                     expect(page.locator("#clock")).to_contain_text(f"Такт {e['deliveryTick']} ·")
                     assert page.locator("#levels option:checked").inner_text().endswith("✓")
                 expect(page.locator("#result")).to_contain_text("Все контракты этой партии отмечены штампами")

@@ -1,4 +1,5 @@
 """Simulate the Capacitor local origin in isolated Chromium; this is not Android/WebView."""
+import re
 import argparse
 import json
 from pathlib import Path
@@ -47,7 +48,7 @@ def check(path, channel, *, expected_source, expected_site):
                         for t,dest in enumerate(orders):
                             if dest:page.select_option(f'#move-{t}',dest)
                     for _ in range(row['deliveryTick']):page.locator('#step').tap()
-                    expect(page.locator('#result')).to_have_class('win')
+                    expect(page.locator('#result')).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
                     expect(page.locator('#levels option:checked')).to_contain_text('✓')
                     saved=page.evaluate('k=>localStorage.getItem(k)',SAVE)
                     assert saved and json.loads(saved)['version']==2

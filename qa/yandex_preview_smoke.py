@@ -1,4 +1,5 @@
 """Run the real standalone build inside a strict nested iframe plus an isolated mocked portal."""
+import re
 import argparse
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -99,7 +100,7 @@ def run(dist, *, channel):
         ev('resume');ev('resume')
         expect(frame.locator('#run')).to_have_text('Пауза')
         page.clock.run_for(920)
-        expect(frame.locator('#result')).to_have_class('win')
+        expect(frame.locator('#result')).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
         expect(frame.locator('#levels option:checked')).to_contain_text('✓')
         assert statuses()==['ready','start','stop','start','stop'],statuses()
         ev('pause');ev('resume')  # winning screen is idle

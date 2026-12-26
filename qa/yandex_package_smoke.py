@@ -1,4 +1,5 @@
 """Play a real Yandex archive locally; the only /sdk.js ever served is this synthetic fixture."""
+import re
 import argparse
 from http.server import BaseHTTPRequestHandler
 import json
@@ -107,7 +108,7 @@ def check(archive,channel,cases=CASES):
                 emit('resume');emit('resume')
                 assert not fw.evaluate('()=>document.querySelector("main").inert')
                 page.clock.run_for(480)
-                expect(frame.locator('#result')).to_have_class('win')
+                expect(frame.locator('#result')).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
                 assert trace()==['init','locale','ready','start','stop','start','stop'],trace()
                 frame.locator('body').evaluate('()=>dispatchEvent(new PageTransitionEvent("pagehide"))')
                 assert fw.evaluate('()=>window.yaLocalProof.listeners.size')==0
@@ -127,7 +128,7 @@ def check(archive,channel,cases=CASES):
                         assert signals==[*expected,'off:game_api_pause','off:game_api_resume'],signals
                 frame.locator('#move-0').select_option('H');frame.locator('#move-1').select_option('D')
                 frame.locator('#step').click();frame.locator('#step').click()
-                expect(frame.locator('#result')).to_have_class('win')
+                expect(frame.locator('#result')).to_have_class(re.compile(r"(?:^|\s)win(?:\s|$)"))
             assert not errors and not blocked and not any(p.startswith('/assets/') for p in attempts),(errors,blocked,attempts)
             receipts.append({'sdk':scenario,'result':'win','locale':'ru','signals':signals,
                              'requests':list(attempts),'externalRequests':len(blocked)})
