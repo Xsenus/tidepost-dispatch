@@ -2,10 +2,42 @@ import { chapter } from "./levels.ts";
 import type { Level, Frame, Problem } from "./core.ts";
 /** Trusted, authored catalog only: player-entered text never becomes SVG markup. */
 export function chart(l: Level, f: Frame, problem?: Problem): string {
+  // Fit the whole chart once per layout. All frames use the same transform,
+  // even when a boat leaves a corner and sails along the uppermost lane.
+  const fit = (values: number[], low: number, high: number) => {
+    const start = Math.min(...values);
+    const end = Math.max(...values);
+    const scale = Math.min(1, (high - low) / (end - start || 1));
+    const shift = Math.max(low - start * scale, Math.min(0, high - end * scale));
+    return (v: number) => v * scale + shift;
+  };
+  const mapX = fit(l.ports.map((p) => p.xy[0] * 5), 48, 452);
+  const mapY = fit(l.ports.map((p) => p.xy[1] * 2.65), 55, 219);
   const point = (id: string) => {
     const p = l.ports.find((p) => p.id === id)!;
-    return [p.xy[0] * 5, p.xy[1] * 2.65];
+    return [mapX(p.xy[0] * 5), mapY(p.xy[1] * 2.65)];
   };
+  // Reserve the path of each hull (including its offset and letter) before
+  // placing the decorative masthead. The lower stamp must clear port names.
+  const top = l.ports
+    .map((p) => point(p.id))
+    .filter(([, y]) => y < 78)
+    .map(([x]) => [x, x]);
+  const bottom = l.ports.map((p) => point(p.id)).filter(([, y]) => y > 196);
+  for (const lane of l.lanes) {
+    const [a, b] = [point(lane.a), point(lane.b)].sort((u, v) => u[1] - v[1]);
+    if (a[1] < 78) {
+      const t = b[1] < 78 ? 1 : (78 - a[1]) / (b[1] - a[1]);
+      const x = a[0] + (b[0] - a[0]) * t;
+      top.push([Math.min(a[0], x), Math.max(a[0], x)]);
+    }
+  }
+  const title = [21, 179, 333].find((x) =>
+    top.every(([left, right]) => right + 37 < x || left - 37 > x + 145),
+  );
+  const stamp = [477, 267, 62].find((x) =>
+    bottom.every(([left]) => left + 40 < x - 44 || left - 40 > x),
+  );
   const svgPaths = l.lanes
     .map((e, i) => {
       const [x, y] = point(e.a),
@@ -82,12 +114,14 @@ export function chart(l: Level, f: Frame, problem?: Problem): string {
   return (
     '<svg viewBox="0 0 500 265" role="img" aria-label="Схема островов и лодок на такте ' +
     f.tick +
-    '"><defs><pattern id="sea" width="34" height="21" patternUnits="userSpaceOnUse"><path d="M3 13q3 -3 6 0t6 0" stroke="#659795" opacity=".32" fill="none"/></pattern></defs><rect width="500" height="265" fill="#104651"/><rect width="500" height="265" fill="url(#sea)"/><rect x="9" y="9" width="482" height="247" rx="3" stroke="#71938a" opacity=".56" fill="none"/><text x="21" y="29" fill="#bfd9c9" font-size="10" letter-spacing="3">ПОРТОВАЯ СЛУЖБА</text><g>' +
+    '"><defs><pattern id="sea" width="34" height="21" patternUnits="userSpaceOnUse"><path d="M3 13q3 -3 6 0t6 0" stroke="#659795" opacity=".32" fill="none"/></pattern></defs><rect width="500" height="265" fill="#104651"/><rect width="500" height="265" fill="url(#sea)"/><rect x="9" y="9" width="482" height="247" rx="3" stroke="#71938a" opacity=".56" fill="none"/>' +
+    (title === undefined ? "" : `<text x="${title}" y="29" fill="#bfd9c9" font-size="10" letter-spacing="3">ПОРТОВАЯ СЛУЖБА</text>`) +
+    "<g>" +
     svgPaths +
     ports +
     boats +
-    '</g><text x="477" y="242" text-anchor="end" fill="#c2d8c8" font-size="10">АРХ. ' +
-    chapter(l.id).number +
-    "</text></svg>"
+    "</g>" +
+    (stamp === undefined ? "" : `<text x="${stamp}" y="242" text-anchor="end" fill="#c2d8c8" font-size="10">АРХ. ${chapter(l.id).number}</text>`) +
+    "</svg>"
   );
 }
