@@ -29,6 +29,16 @@ const source=copy[entry[1]].toString()
 for(const key of game.storage){
   if(!source.includes('"'+key+'"'))throw Error('Unrecognized storage schema')
 }
+// Reuse the pinned entry's own stop + silence callback. Keep the native
+// pagehide listener intact. Never synthesize a browser lifecycle event.
+const hide=/window\.addEventListener\("pagehide",(\(\)=>\{[\w$]+\(\),[\w$]+\.silence\(\)\})\)/g
+const toggle='this.enabled&&this.play(!1)'
+if([...source.matchAll(hide)].length!==1||source.split(toggle).length!==2)
+  throw Error('Unrecognized Tidepost preview lifecycle')
+const social=source.replace(hide,(original,callback)=>
+  original+',window.addEventListener("xsen-channel-pause",'+callback+')')
+  // A pending audio unlock can settle after the view was hidden.
+  .replace(toggle,'this.enabled&&!document.body.inert&&this.play(!1)')
 const bridge=await readFile(fileURLToPath(import.meta.resolve('@vkontakte/vk-bridge/dist/browser.min.js')))
 const license=await readFile(new URL('./LICENSE',import.meta.resolve('@vkontakte/vk-bridge/package.json')))
 const start=await readFile('channels/start.js')
@@ -37,7 +47,7 @@ await mkdir(out,{recursive:true})
 for(const app of ['vk','ok']){
   // Keep deployments on different HTTPS origins. Distinct keys are another
   // guard for local previews served under one loopback origin.
-  let code=source
+  let code=social
   for(const key of game.storage)code=code.replaceAll('"'+key+'"','"'+app+'.'+key+'"')
   const entryName='assets/'+app+'-'+hash(code).slice(0,14)+'.js'
   const markup=html.replace('<html lang="ru">','<html lang="ru" data-pending data-channel="'+app+'">')

@@ -59,6 +59,72 @@ def interact(frame,channel):
     assert data and json.loads(data)
     return key
 
+def check_bridge_pause(page,frame,post,key):
+    body=frame.locator("body")
+    assert body.evaluate("() => !document.hidden")
+    snapshot=lambda:body.evaluate("(_,key)=>localStorage.getItem(key)",key)
+    def hide():
+        post({"type":"VKWebAppViewHide","data":{}})
+        expect(body).to_have_attribute("inert","")
+        assert body.evaluate("() => !document.hidden")
+    def restore():
+        post({"type":"VKWebAppViewRestore","data":{}})
+        expect(body).not_to_have_attribute("inert","")
+    # Stop a winning voyage without a page visibility transition. Freeze timers
+    # until the host replies so a slow CI host cannot finish the voyage first.
+    page.clock.pause_at("2026-01-01T01:00:00Z")
+    frame.locator("#levels").select_option(value="TP-0001")
+    frame.locator("#move-0").select_option(label="→ Береста")
+    frame.locator("#move-1").select_option(label="→ Маяк")
+    run=frame.locator("#run")
+    # Delay Web Audio unlock until after the native host hides this view.
+    body.evaluate("""() => {
+        const resume=AudioContext.prototype.resume
+        const gain=AudioContext.prototype.createGain
+        const unlocked=new Promise(resolve=>window.unlockSound=resolve)
+        window.soundStarts=0
+        AudioContext.prototype.resume=function(){
+            return resume.call(this).then(()=>unlocked)
+        }
+        AudioContext.prototype.createGain=function(){
+            window.soundStarts++
+            return gain.call(this)
+        }
+    }""")
+    frame.locator("#sound").click()
+    run.click()
+    expect(run).to_have_text("Пауза")
+    before=snapshot()
+    hide()
+    hide()
+    body.evaluate("() => unlockSound()")
+    expect(frame.locator("#sound")).to_have_attribute("aria-pressed","true")
+    assert body.evaluate("() => soundStarts === 0")
+    page.clock.run_for(1600)
+    expect(frame.locator("#clock")).to_contain_text("Такт 0")
+    expect(run).to_have_text("Продолжить")
+    assert snapshot()==before
+    restore()
+    page.clock.run_for(1600)
+    assert snapshot()==before
+    expect(frame.locator("#clock")).to_contain_text("Такт 0")
+    # A manually paused schedule must likewise stay put through hide/restore.
+    run.click()
+    page.clock.run_for(450)
+    run.click()
+    expect(run).to_have_text("Продолжить")
+    hide()
+    restore()
+    page.clock.run_for(1600)
+    expect(frame.locator("#clock")).to_contain_text("Такт 1")
+    assert snapshot()==before
+    run.click()
+    page.clock.run_for(500)
+    expect(frame.locator("#result")).to_have_class("win")
+    assert snapshot()!=before
+    assert body.evaluate("() => soundStarts === 1")
+    expect(frame.locator("#sound")).to_have_attribute("aria-pressed","true")
+
 def run(browser,channel,mode):
     files=unpack(channel)
     ctx=browser.new_context(viewport={"width":390 if mode=="mobile" else 1280,"height":820},
@@ -81,6 +147,7 @@ def run(browser,channel,mode):
         route.abort()
     ctx.route("**/*",serve)
     page=ctx.new_page()
+    if channel!="android": page.clock.install(time="2026-01-01T00:00:00Z")
     page.on("pageerror",lambda err:errors.append(str(err)))
     page.set_default_timeout(9000)
     try:
@@ -118,10 +185,7 @@ def run(browser,channel,mode):
                 post({"type":"VKWebAppInitResult","data":{"request_id":request,"result":True}})
                 expect(frame.locator("#channel-status")).to_have_count(0)
                 key=interact(frame,channel)
-                post({"type":"VKWebAppViewHide","data":{}})
-                expect(frame.locator("body")).to_have_attribute("inert","")
-                post({"type":"VKWebAppViewRestore","data":{}})
-                expect(frame.locator("body")).not_to_have_attribute("inert","")
+                check_bridge_pause(page,frame,post,key)
                 messages=page.evaluate("mobileCalls" if mode=="mobile" else "calls")
                 assert len(messages)==1
         assert not unexpected and not errors,(unexpected,errors)
@@ -136,6 +200,7 @@ with sync_playwright() as pw:
         results=[run(browser,app,case) for app in ("vk","ok") for case in ("web","mobile","rejected")]
         results.append(run(browser,"android","extracted-web-assets"))
         report={"mode":"offline SDK host stubs and APK asset test, not a device or portal run",
+                "bridgePause":"voyage timer, manual pause, delayed audio unlock and local save",
                 "edge":browser.version,"artifacts":RECEIPT["artifacts"],"results":results}
         (OUT/"verification.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     finally:

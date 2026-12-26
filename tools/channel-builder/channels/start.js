@@ -6,7 +6,12 @@
   let timer
   try{
     let hidden=false
-    const visibility=()=>{document.body.inert=hidden||document.hidden}
+    const visibility=()=>{
+      const paused=hidden||document.hidden
+      document.body.inert=paused
+      // A native bridge may hide the game while the document is still visible.
+      if(paused)window.dispatchEvent(new Event('xsen-channel-pause'))
+    }
     bridge.subscribe(({detail})=>{
       if(detail.type==='VKWebAppViewHide')hidden=true
       else if(detail.type==='VKWebAppViewRestore')hidden=false
