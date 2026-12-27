@@ -176,7 +176,9 @@ def check_weather(page):
     if not page.locator("#speed").text_content().startswith("1"):
         page.click("#speed")
     for contract, weather in [("TP-0002", "bay"), ("TP-0009", "fjord"),
-                              ("TP-0017", "shower"), ("TP-0025", "moon")]:
+                              ("TP-0017", "shower"), ("TP-0025", "moon"),
+                              ("TP-0033", "lagoon"), ("TP-0041", "aurora"),
+                              ("TP-0049", "volcano"), ("TP-0057", "reef")]:
         open_contract(page, contract)
         for motion in ("no-preference", "reduce"):
             page.emulate_media(reduced_motion=motion)
@@ -189,9 +191,12 @@ def check_weather(page):
                 document.querySelector('#rewind').click();
                 step();
                 const result = {weather: sky.dataset.atmosphere, foam: count('foam'),
-                    glint: count('glint'), rain: count('squall')};
+                    glint: count('glint'), rain: count('squall'), climate: count('climate')};
+                const foam = () => map.querySelector('[data-foam]').getAnimations()[0];
+                const effect = foam();
+                step();
+                result.reused = effect === foam();
                 if (sky.dataset.atmosphere === 'bay') {
-                    step();
                     result.open = count('tide-turn');
                     result.rising = map.querySelector('[data-tide-turn]')?.dataset.tideTurn;
                     step();
@@ -206,12 +211,14 @@ def check_weather(page):
             }""")
             enabled = int(motion != "reduce")
             assert info["weather"] == weather and info["kept"] and info["finite"], info
+            assert info["reused"], info
+            assert info["climate"] == enabled * int(weather in ("lagoon", "aurora", "volcano", "reef")), info
             assert not info["pending"] and info["glint"] == info["foam"] == enabled, info
             assert info["rain"] == enabled * int(weather in ("fjord", "shower")), info
             if weather == "bay":
                 assert info["open"] == info["closed"] == enabled, info
                 assert info["rising"] == "open" and info["falling"] == "closed", info
-    print("PASS four horizons, precipitation, foam, glint, opening and closing tide rings")
+    print("PASS eight horizons, weather, reused foam, glint, opening and closing tide rings")
 
 
 def check():

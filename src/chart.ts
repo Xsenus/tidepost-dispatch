@@ -1,3 +1,4 @@
+import { shoreEffects } from "./chart-weather.ts";
 import { crossing, underway, type Sample } from "./chart-motion.ts";
 import { cargo, sender, marker, mailOffset, mailDescription, mailSymbols, letterFlight, stamping } from "./chart-mail.ts";
 import { canSail } from "./planning.ts";
@@ -5,7 +6,7 @@ import { chapter } from "./levels.ts";
 import { ocean, scenery } from "./chart-art.ts";
 import { layout, poses, type BoatPose, type Layout } from "./chart-layout.ts";
 import { arrows, chartLabel, itinerary, type Leg } from "./chart-route.ts";
-import type { Level, Frame, Plan, Problem } from "./core.ts";
+import type { Level, Frame, Plan, Problem, Run } from "./core.ts";
 
 function lanes(level: Level, map: Layout, tick: number, fleet: BoatPose[], legs: Leg[], problem?: Problem) {
   const gates: string[] = [];
@@ -135,6 +136,12 @@ interface Scene {
   tick: number;
   fleet: BoatPose[];
   svg: SVGSVGElement;
+  routes: Element;
+  vessels: Element;
+  ports: NodeListOf<Element>;
+  routeInk?: string;
+  vesselInk?: string;
+  breeze?: ReturnType<typeof shoreEffects>;
   animations: Animation[];
   motion: Map<string, { samples: Sample[]; animation: Animation; duration: number }>;
 }
@@ -149,40 +156,8 @@ function animate(scene: Scene, target: Element | null, frames: Keyframe[],
 }
 
 function breeze(scene: Scene, duration: number) {
-  const { svg } = scene;
-  const options = { duration, easing: "ease-in-out" };
-  animate(scene, svg.querySelector("[data-ripples]"), [
-    { transform: "translateX(-3px)", opacity: .59 },
-    { transform: "translateX(3px)", opacity: .95 },
-    { transform: "translateX(0)", opacity: .59 },
-  ], options);
-  animate(scene, svg.querySelector("[data-foam]"), [
-    { opacity: .48, transform: "translateY(0)" },
-    { opacity: .92, transform: "translateY(2px)" },
-    { opacity: .48, transform: "translateY(0)" },
-  ], options);
-  if (duration < 300) return; // Avoid rapid flashes and weather shifts at double speed.
-  animate(scene, svg.querySelector("[data-squall]"), [
-    { transform: "translate(6px,-12px)" }, { transform: "translate(0,0)" },
-  ], duration);
-  animate(scene, svg.querySelector("[data-glint]"), [
-    { transform: "translateX(0)" }, { transform: "translateX(3px)", opacity: .54 },
-    { transform: "translateX(0)" },
-  ], options);
-  if (duration >= 1000) animate(scene, svg.querySelector("[data-clouds]"), [
-    { transform: "translateX(-5px)" }, { transform: "translateX(0)" },
-  ], options);
-  animate(scene, svg.querySelector("[data-drift]"), [
-    { transform: "translate(0,0)" }, { transform: "translate(4px,-2px)" },
-    { transform: "translate(0,0)" },
-  ], options);
-  animate(scene, svg.querySelector("[data-gulls]"), [
-    { transform: "translate(0,0)" }, { transform: "translate(-5px,2px)" }, { transform: "translate(0,0)" },
-  ], options);
-  for (const rotor of svg.querySelectorAll("[data-rotor]"))
-    animate(scene, rotor, [{ transform: "rotate(0)" }, { transform: "rotate(90deg)" }], options);
-  for (const light of svg.querySelectorAll("[data-beacon]"))
-    animate(scene, light, [{ opacity: .13 }, { opacity: .8 }, { opacity: .13 }], options);
+  scene.breeze ??= shoreEffects(scene.svg);
+  scene.breeze(duration, scene.animations);
 }
 
 // Each boat already rests at the final model position. Animate only the
@@ -275,8 +250,8 @@ export function settleChart(container: HTMLElement) {
 
 /** Keep the expensive stationary art and geometry mounted across ticks. */
 export function drawChart(container: HTMLElement, level: Level, frame: Frame, problem?: Problem,
-  active?: string, duration = 320, destinations: readonly string[] = [], draft?: Plan) {
-  const legs = itinerary(level, draft, active);
+  active?: string, duration = 320, destinations: readonly string[] = [], draft?: Plan, full?: Run) {
+  const legs = itinerary(level, draft, active, full);
   let scene = scenes.get(container);
   const motion = duration > 0 && !document.hidden && !container.closest("[inert]") && !!container.animate &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -286,7 +261,11 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     const fleet = poses(level, map, frame);
     container.innerHTML = sheet(level, map, frame, fleet, legs, problem, active);
     const svg = container.querySelector("svg")!;
-    scene = { level, map, fleet, tick: frame.tick, svg, animations: [], motion: new Map() };
+    scene = {
+      level, map, fleet, tick: frame.tick, svg, animations: [], motion: new Map(),
+      routes: svg.querySelector("[data-routes]")!, vessels: svg.querySelector("[data-fleet]")!,
+      ports: svg.querySelectorAll("[data-port]"),
+    };
     scenes.set(container, scene);
     if (motion) {
       animate(scene, svg, [{ opacity: 0.65 }, { opacity: 1 }], { duration: 125 });
@@ -319,13 +298,19 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
       }
     }
     svg.setAttribute("aria-label", chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame));
-    svg.querySelector("[data-routes]")!.innerHTML = lanes(level, map, frame.tick, scene.fleet, legs, problem);
-    svg.querySelector("[data-fleet]")!.innerHTML = boats(level, frame, scene.fleet, map, active, problem);
+    const routeInk = lanes(level, map, frame.tick, scene.fleet, legs, problem);
+    const vesselInk = boats(level, frame, scene.fleet, map, active, problem);
+    if (routeInk !== scene.routeInk) scene.routes.innerHTML = routeInk;
+    if (vesselInk !== scene.vesselInk) scene.vessels.innerHTML = vesselInk;
+    scene.routeInk = routeInk;
+    // Transfers add transient attributes to their envelope. Never carry
+    // those attributes into another tick, even when the artwork is identical.
+    scene.vesselInk = motion && advancing ? undefined : vesselInk;
     if (motion && advancing) {
       sail(scene, starts, duration);
       breeze(scene, Math.round(duration * 1.25));
     }
   }
-  for (const port of scene.svg.querySelectorAll("[data-port]"))
+  for (const port of scene.ports)
     port.toggleAttribute("data-open", destinations.includes(port.getAttribute("data-port")!));
 }

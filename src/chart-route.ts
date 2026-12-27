@@ -1,4 +1,4 @@
-import { simulate, type Level, type Plan } from "./core.ts";
+import { simulate, type Level, type Plan, type Run } from "./core.ts";
 import type { BoatPose, Layout, Point } from "./chart-layout.ts";
 
 export interface Leg {
@@ -10,11 +10,12 @@ export interface Leg {
 
 // Use accepted simultaneous departures only. A conflict or missed deadline
 // stops the trace for every boat, including a valid command in the same row.
-export function itinerary(level: Level, plan?: Plan, active?: string): Leg[] {
+export function itinerary(level: Level, plan?: Plan, active?: string, full?: Run): Leg[] {
   if (!active || !plan?.[active]?.some(Boolean)) return [];
-  const { frames } = simulate(level, plan);
+  const { frames } = full ?? simulate(level, plan);
   const legs: Leg[] = [];
-  for (const frame of frames.slice(0, -1)) {
+  for (let i = 0; i + 1 < frames.length; i++) {
+    const frame = frames[i];
     const to = plan[active][frame.tick];
     if (!to) continue;
     const from = frame.hulls.find(h => h.id === active)!.port;

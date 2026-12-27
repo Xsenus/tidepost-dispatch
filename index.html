@@ -71,6 +71,10 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="m8 22 4-10 4 10m-7-3h6M8 6a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14"/></svg>
               SOS
             </button>
+            <button id="open-album" aria-controls="album" aria-haspopup="dialog">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h20v20H2z" stroke-dasharray="2 2"/><path d="M5 5h14v14H5zM9 14h6l-3-6zm3 0v2"/></svg>
+              Марки <span id="print-count"></span>
+            </button>
             <div id="stamps" aria-hidden="true"></div><span id="chapter-score"></span>
           </div>
         </div>
@@ -84,6 +88,15 @@
         <div><strong id="trip-title"></strong><span id="stop-goal"></span><p id="stop-tip"></p></div>
         <button id="trip-list" aria-haspopup="dialog" aria-controls="logbook">К маршруту</button>
         <button id="leave-trip">К кампании</button>
+      </section>
+      <section id="mail-call" hidden aria-label="Почта маяков">
+        <button id="letter-open" aria-haspopup="dialog" aria-controls="album" title="Посмотреть марку"></button>
+        <div class="call-body">
+          <strong id="letter-title"></strong>
+          <p id="letter-rule"></p><p id="letter-state"></p>
+          <p id="letter-tip" hidden></p>
+        </div>
+        <button id="letter-coach" aria-controls="letter-tip">Ход для марки</button>
       </section>
       <div class="workbench">
         <section class="chart" id="chart-panel" tabindex="-1" aria-label="Карта и прогноз">
@@ -202,6 +215,7 @@
             <button id="speed" title="Скорость воспроизведения">1×</button>
           </div>
           <div id="result" role="status" aria-live="polite" tabindex="-1"></div>
+          <button id="stamp-receipt" hidden aria-haspopup="dialog" aria-controls="album"></button>
           <div id="result-actions" class="result-actions" hidden>
             <button type="button" id="next-contract" class="primary" hidden>Следующий контракт</button>
             <button type="button" id="trip-finish" class="primary" aria-haspopup="dialog" hidden>Итоги экспедиции</button>
@@ -213,6 +227,36 @@
       <footer>
         <span id="atlas"></span><span id="series-footer"></span><span id="save-state" role="status"></span>
       </footer>
+      <dialog id="album" aria-labelledby="album-name">
+        <div class="album-head">
+          <h2 id="album-name">Почта маяков</h2>
+          <b id="album-score"></b>
+          <button id="album-close" aria-label="Закрыть альбом">×</button>
+        </div>
+        <div id="album-pages">
+          <section id="folio" aria-label="Коллекция марок">
+            <h3>Почтовые марки</h3>
+            <p>Зайдите в порт в указанный такт и завершите рейс. За каждое письмо вы получите одну марку.</p>
+            <div id="stamp-box" role="group" aria-label="Выбрать марку"></div>
+            <p id="album-key">8 побережий · по три письма в каждой серии</p>
+          </section>
+          <section id="dispatch" aria-label="Письмо с побережья">
+            <div class="print-line">
+              <button id="stamp-prev" aria-label="Предыдущая марка">←</button>
+              <div id="print"></div>
+              <button id="stamp-next" aria-label="Следующая марка">→</button>
+            </div>
+            <div id="dispatch-sheet" aria-live="polite">
+              <strong id="print-coast"></strong><h3 id="print-title"></h3>
+              <p id="print-text"></p>
+              <p id="print-rule"></p>
+              <p id="print-status"></p>
+            </div>
+            <button class="primary" id="sail"></button>
+            <button id="unread" hidden>К следующему письму</button>
+          </section>
+        </div>
+      </dialog>
       <dialog id="radio-room" aria-labelledby="radio-label">
         <div class="radio-mast">
           <h2 id="radio-label">Радиограммы <b>SOS</b></h2>

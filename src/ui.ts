@@ -3,6 +3,9 @@ import "./atlas.css";
 import "./awards.css";
 import "./expedition.css";
 import "./radio.css";
+import "./album.css";
+import { mountAlbum } from "./album.ts";
+import { coasts } from "./postage.ts";
 import { mountRadio } from "./radio.ts";
 import { mountOrders, commands } from "./orders.ts";
 import { passageSound } from "./position.ts";
@@ -264,7 +267,11 @@ const tideTable = mountTides(at => {
   draw();
 });
 
-const radio = mountRadio(sound, store, pause, () => (Number(chapter(level.id).number) - 1) % 4, reason);
+const radio = mountRadio(sound, store, pause, () => (Number(chapter(level.id).number) - 1) % 8, reason);
+const album = mountAlbum({
+  level: () => level, pause, sound, select: selectCommand, plan,
+  launch(index) { openAt(index, -1); },
+}, store);
 const gridCommand = $<HTMLSelectElement>("grid-command");
 const grid = mountOrders($("all-orders"), cell => {
   resetPreview();
@@ -362,7 +369,7 @@ function draw(focusTerminal = false, advanced = false) {
   }));
   problem = r.problem;
   drawChart($("map"), level, f, problem ?? projection?.problem, active,
-    advanced ? Math.round(320 / speed) : 200, [...options.keys()], started ? undefined : plan());
+    advanced ? Math.round(320 / speed) : 200, [...options.keys()], started ? undefined : plan(), full);
   $("course-key").hidden = started || !$("map").querySelector("[data-course]");
   updateFleet(full);
   showGrid(full, f.tick);
@@ -466,7 +473,9 @@ function draw(focusTerminal = false, advanced = false) {
     }
     const writable = canWrite && !historicDrafts.has(level.id);
     const saved = advanced ? awards.record(writable) : true;
-    if (victory) sound.play(lastStop && !trips.remaining() ? "seal" : chapterWin ? "chapter" : "win", position);
+    const received = victory && album.receive(r, writable);
+    if (victory) sound.play(received ? "souvenir" :
+      lastStop && !trips.remaining() ? "seal" : chapterWin ? "chapter" : "win", position);
     const score = document.createElement("strong");
     score.className = "challenge";
     const early = goals(level).fastest;
@@ -482,6 +491,7 @@ function draw(focusTerminal = false, advanced = false) {
         ? "Составьте расписание. Пустой такт означает ожидание."
         : "Прогноз: такт " + tick + ". Сроки указаны у каждой лодки.",
     );
+  album.update(full, started ? r : undefined);
   refreshControls();
   updateResultActions();
   if (r.status === "won") updateProgress();
@@ -604,7 +614,8 @@ function buildBoard() {
   zoom(false);
   renderLesson();
   const series = chapter(level.id);
-  sound.scene((Number(series.number) - 1) % 4);
+  const coast = (Number(series.number) - 1) % coasts.length;
+  sound.scene(coast);
   $("atlas").textContent = "ПОЛЕВОЙ АТЛАС · " + series.number;
   $("tier").textContent = (study.get(level.id)?.tier ?? 1) + " из 5";
   $("tides").replaceChildren(...Array.from({ length: level.period }, (_, phase) => {
@@ -615,7 +626,7 @@ function buildBoard() {
   $("kicker").textContent =
     "Контракт " + level.id.slice(3) + " · " + series.name;
   $("series-footer").textContent =
-    "Архипелаг № " + series.number + " · " + series.name;
+    "Архипелаг № " + series.number + " · " + series.name + " · " + coasts[coast];
   $("title").textContent = level.title;
   $("brief").textContent = level.brief;
   const boats = $("boats");
@@ -930,7 +941,7 @@ if (store && typeof window.requestIdleCallback === "function") {
 export const portalPreview = {
   running: () => running,
   stop: () => { pause(); sound.silence(); },
-  silence: () => { radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
+  silence: () => { album.close(); radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
   resumeSound,
   resume: () => { if (!running && preview === "planned") $("run").click(); },
 };

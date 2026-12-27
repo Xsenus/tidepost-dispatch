@@ -1,4 +1,4 @@
-"""Run after npm run build. Verify the game's 23 event sounds in headless Chromium."""
+"""Check 23 campaign, expedition and SOS cues after build. Album cues use album_smoke.py."""
 import argparse
 import json
 import os

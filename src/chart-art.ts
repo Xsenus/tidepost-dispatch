@@ -9,6 +9,10 @@ const themes = [
   ["#1a2d59", "#275f94", "#599ec4", "#96e0ee", "#d0e6dd", "#355376"],
   ["#253855", "#595471", "#b16e71", "#ffc57c", "#e1be4e", "#935c2b"],
   ["#091032", "#19275b", "#305687", "#5cc3ca", "#799696", "#203259"],
+  ["#046771", "#079e95", "#3ccbb3", "#fff39b", "#a8d256", "#168c55"],
+  ["#0c2848", "#195170", "#217b89", "#7bf7e6", "#9fd0ef", "#284787"],
+  ["#29182d", "#57334b", "#8a4545", "#fe8133", "#a36b4a", "#572f35"],
+  ["#0f123c", "#2b235f", "#5d388a", "#25efdc", "#8dcad3", "#2f376c"],
 ];
 
 const foliage = [
@@ -16,6 +20,22 @@ const foliage = [
   '<path fill="#e9fbff" d="M0-24l-5 10 4-1 2 2 3-1ZM-3-12l-3 4 5-1 3 2 3-2-6-2ZM-4-6l-3 3 5-1 4 2 5-2-8-1Z"/>',
   '<path fill="#ad4a29" d="M0-3C-11-3-9-16-4-16Q-3-26 4-19C11-12 8-4 0-3Z"/><path fill="#f79833" d="M0-4C-9-4-9-15-4-16Q-1-24 3-17Q7-11 0-4Z"/><path fill="#ffd766" d="M-4-16Q-1-24 2-17L-3-8Q-8-12-4-16Z"/>',
   '<path fill="#427587" d="M0-23l-4 9 3-1-4 6 3-1-4 6 5-1Z"/><path fill="#8cbab0" d="M0-23l-3 8 2-1Z"/>',
+];
+
+const flora = [
+  `<path d="M-1 1Q-7-10 1-21L3-20Q-3-10 2 1Z" fill="#9c5628"/>
+    <path fill="#105e43" d="M1-19q-9 3-11 9-2-8 8-12-6-1-10 3 2-9 13-5 1-6 10-5l-6 6q10-2 10 7-5-5-11-4 6 3 3 10Z"/>
+    <path fill="#93d842" d="M-11-20q2-6 11-4l-4 2ZM2-23q10-2 12 6l-6-4ZM0-20l-7 6 3-5Z"/>`,
+  `<path d="M-1 0h2v-6h-2Z" fill="#634440"/>
+    <path d="M0-27l-8 22 8 3 9-3Z" fill="#4879a0"/>
+    <path d="M0-27l-5 12 4-1-5 7 5-1-6 6 6 1Z" fill="#a9fff2"/>
+    <path d="M0-27l3 8-3-2ZM1-14l4 4-4-1M-5-6l3-2-3 4Z" fill="#ffffff"/>`,
+  `<path fill="#4a3844" d="M-9-2l3-16 5-4 5 11 5 2-2 7Z"/>
+    <path fill="#935552" d="M-8-3l2-15 5-4-2 16ZM2-2l2-9 4 2-1 6Z"/>
+    <path d="M-6-15l1 3 2 1-1 5M4-8v3" fill="none" stroke="#ff9248" stroke-width="1.25"/>`,
+  `<path fill="none" d="M0 1v-22m0 13-6-4v-4m6 4 5-4v-8m0 5 5-3m-10 7-5-5v-3" stroke="#26758a" stroke-width="4.2" stroke-linecap="round"/>
+    <path fill="none" d="M-1 0v-21m1 12-6-4v-4m6 5 5-4v-8m0 5 5-3m-10 7-5-5v-3" stroke="#58ebdb" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-6-17h.1M-5-23h.1M5-24h.1M10-22h.1" stroke="#f8daff" stroke-width="3" stroke-linecap="round"/>`,
 ];
 
 function definitions(region: number) {
@@ -34,9 +54,9 @@ function definitions(region: number) {
       <path fill="none" stroke="${deep}" opacity=".27" stroke-linecap="round" d="M65 43h9m-7 3h2M116 14h5m-78 46h6m-43-32h3m98 10h5"/>
     </pattern>
     <g id="pine">
-      <path fill="#784f31" d="M-1 0h2v-7h-2z"/>
+      ${flora[region - 4] ?? `<path fill="#784f31" d="M-1 0h2v-7h-2z"/>
       <path fill="${forest}" d="M0-23l-4 9 2-1-4 7 3-1-4 6 7 1 7-2-5-6 3 1-3-6 2 1Z"/>
-      ${foliage[region]}
+      ${foliage[region]}`}
     </g>
     <g id="rocks">
       <path fill="#4c6263" d="M-9 1l4-5 4 2 4-5 5 2 2 5-6 2Z"/>
@@ -48,14 +68,14 @@ function definitions(region: number) {
       <path fill="#6b4135" d="M8-16v-5h3v8M-5 1v-8h5v8M8-4v-4h2v4M-4-10v-3h3v3"/>
       <path fill="#9f402f" d="M-13-9l10-11H8l8 11H4l-7-8-7 8Z"/>
       <path fill="#f47042" d="M-3-20H8l8 9H5Z"/>
-      <path fill="none" stroke="${region === 1 ? "#eafbff" : "#ffc683"}" stroke-width="${region === 1 ? 2.7 : 1}" d="M-11-11l8-9H8"/>
-      ${region === 3 ? '<path fill="#ffdf76" d="M8-4v-4h2v4M-4-10v-3h3v3M-4 0v-6h3v6"/>' : ""}
+      <path fill="none" stroke="${region % 4 === 1 ? "#eafbff" : "#ffc683"}" stroke-width="${region % 4 === 1 ? 2.7 : 1}" d="M-11-11l8-9H8"/>
+      ${region % 4 === 3 ? '<path fill="#ffdf76" d="M8-4v-4h2v4M-4-10v-3h3v3M-4 0v-6h3v6"/>' : ""}
     </g>
     <g id="shore">
       <path fill="${deep}" opacity=".47" d="M-30 2l4 8 13 6 22 1 19-6 6-7-3-6-15 6Z"/>
-      <path fill="#925837" d="M-30-1l3 9 13 6 15 1 14-2 13-5 2-10Z"/>
+      <path fill="${region === 6 ? "#422737" : "#925837"}" d="M-30-1l3 9 13 6 15 1 14-2 13-5 2-10Z"/>
       <path fill="#c88848" d="M-29 0l3 7 8 4-1-7 3 7 12 3-2-7 5 7 8-2 2-8 1 7 9-2 5-12Z"/>
-      <path data-shore="" d="M-30 0Q-31-5-22-7L-12-11 -3-10Q4-15 17-10L23-8Q36-1 26 5L15 9 6 10 -4 12 -17 9 -26 6Z" fill="#ffe298" stroke="#ffeeb0" stroke-width="1.2"/>
+      <path data-shore="" d="M-30 0Q-31-5-22-7L-12-11 -3-10Q4-15 17-10L23-8Q36-1 26 5L15 9 6 10 -4 12 -17 9 -26 6Z" fill="${region === 4 ? "#ffcfab" : region === 6 ? "#b26e52" : region === 7 ? "#75c5d7" : "#ffe298"}" stroke="${region === 7 ? "#7bfff3" : "#ffeeb0"}" stroke-width="1.2"/>
       <path fill="#e3b057" d="M-26-1l7-5 29-3 11 4 5 6-13 6-20-2-9 2-7-3Z"/>
       <path fill="${grass}" d="M-25-1l6-6 21-5 16 3 6 6-6 6-11 2-9-1-14 1Z"/>
       <path fill="${forest}" opacity=".77" d="M-17-7l19-5 16 3 4 7-6 4-8 1-18-2-4 1-7-5Z"/>
@@ -96,6 +116,16 @@ const waters = [
    <path fill="none" stroke="#d46a36" d="M-12 2l12-6M4 7l9-2M-26-9l4 2"/>`,
   `<path fill="#fff0b5" d="M0-8l1 6 5 2-5 1-1 6-1-6-5-1 5-2ZM-18 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1ZM21-10l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
    <circle cx="7" cy="9" r="1.1" fill="#f8df84"/>`,
+  `<path fill="#04565d" d="M-10-1q2-10 15-7l-1-6q11 2 8 10l3 2q9-2 5 5l-6 1-4-1q2 7-8 10l2-6q-12 3-14-4l-7 2 4-6-4-6Z"/>
+    <path d="M-4-4l6-2 5 4-5 5-6-2Z" fill="#4eb78a"/>`,
+  `<path fill="#a6ffe2" d="M-25 4l10-6h8l5-8L4 2l6-2 9 5-26 4Z"/>
+    <path fill="#4e97bb" d="M-23 4l17 3 6-4-2-13 6 13 13 2-24 4Z"/>
+    <path d="M-21 9h11m1 2h19" stroke="#d7ffff"/>`,
+  `<path d="M-23 5h13m10-7h21m-29 2h4m-8 11h28" stroke="#ffc272" stroke-linecap="round"/>
+    <path d="M-14 3l4-8 7-3L4 4Z" fill="#261833"/><path d="M-14 3l4-8 7-3-6 6Z" fill="#d56941"/>`,
+  `<path d="M-11-1Q-9-14 1-12Q9-10 11-1L4 1 1-1-4 1Z" fill="#91fcf5"/>
+    <path d="M-6-7q4-4 8-2m-9 9q-4 5 1 9m4-10q5 3 0 11m6-11q4 3 2 9" stroke="#6fffdc" fill="none" stroke-width="1.7"/>
+    <path d="M18-4h.1m-33 10h.1m14 8h.1" stroke="#ffd7ff" stroke-width="2.6" stroke-linecap="round"/>`,
 ];
 
 export function ocean(series: number, sparse: boolean, map: Layout) {
@@ -114,7 +144,7 @@ export function ocean(series: number, sparse: boolean, map: Layout) {
     <g data-ripples="" fill="none" stroke="#d4ffee" stroke-linecap="round" stroke-width="1.3" opacity=".59">
       <path d="M114 37h11m-7 3h4m227 53h7m-4 3h13M136 177h9m4 0h3M307 222h12m-23 3h14M458 149h9m-5 3h2M30 112h7m-3 3h5"/>
     </g>
-    <g data-drift="" opacity="${sparse ? .9 : .47}">
+    <g data-drift="" opacity="${sparse ? .9 : region >= 4 ? .65 : .47}">
       <use href="#drift" x="148" y="215"/><use href="#drift" x="333" y="77"/>
       <use href="#drift" transform="translate(29,159) scale(.64)"/>
       <use href="#drift" transform="translate(364,210) scale(.8)"/>
@@ -252,7 +282,7 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
           <path d="M-41 3q1 4 5 7m-3 3 9 4m57-2 6-2m3-3 4-6M-36-4l-3-4m73 5 3-5"/>
         </g>
         <use href="#shore"/>
-        ${(series - 1) % themes.length === 1 ? '<path d="M-28-1l8-7 13-2 18-2 10 4 5 7-9 2h-24l-9 4-8-2Z" fill="#ebfaff"/>' : ""}
+        ${(series - 1) % 4 === 1 ? '<path d="M-28-1l8-7 13-2 18-2 10 4 5 7-9 2h-24l-9 4-8-2Z" fill="#ebfaff"/>' : ""}
         <use href="#pine" x="${variant === 0 ? 14 : -14}" y="${variant - 4}"/>
         <use href="#pine" transform="translate(${variant === 0 ? -14 : -20},0) scale(.72)"/>
         <use href="#rocks" transform="translate(-17,4) scale(.64)"/>

@@ -14,7 +14,7 @@ export interface Advice {
 
 // A recipient can precede its sender in the catalog. Choose by time, using
 // the selected boat only to break ties between simultaneous corrections.
-function firstChange(level: Level, draft: Plan, suggestion: Plan, active: string) {
+export function firstChange(level: Level, draft: Plan, suggestion: Plan, active: string) {
   for (let tick = 0; tick < level.horizon; tick++) {
     const different = level.boats.filter(({ id }) => draft[id]?.[tick] !== suggestion[id][tick]);
     if (different.length) {

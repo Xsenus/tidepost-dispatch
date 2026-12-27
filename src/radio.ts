@@ -71,7 +71,7 @@ export function mountRadio(sound: Signal, store: Storage | undefined, pauseCampa
   function paint(moving = false) {
     const frame = run.frames[Math.min(tick, run.frames.length - 1)];
     const error = run.problem?.tick === frame.tick ? run.problem : undefined;
-    drawChart(map, level, frame, error, selected.boat, moving ? 320 : 180, [], moving ? undefined : plan);
+    drawChart(map, level, frame, error, selected.boat, moving ? 320 : 180, [], moving ? undefined : plan, run);
     $("radio-time").textContent = "Такт " + frame.tick + " · фаза " + (frame.tick % level.period);
     const cell = moving ? { boat: selected.boat, tick: frame.tick } : selected;
     orders.paint(level, plan, run, cell, change, true);
@@ -121,7 +121,7 @@ export function mountRadio(sound: Signal, store: Storage | undefined, pauseCampa
     }));
     selected = { boat: level.boats[0].id, tick: 0 };
     commands(level, command);
-    sound.scene((Number(chapter(level.id).number) - 1) % 4);
+    sound.scene((Number(chapter(level.id).number) - 1) % 8);
     sound.play("radio");
     replace();
     $("radio-inside").scrollTop = 0;

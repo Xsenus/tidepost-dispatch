@@ -1,17 +1,23 @@
-// Original Foley synthesized once per sound. No downloads, timers or render-loop work.
+// Original Foley synthesized on demand. No downloads, timers or render-loop work.
 const durationMs = {
   select: 105, paper: 185, start: 385, step: 235, exchange: 360,
   delivery: 490, win: 735, error: 205, rewind: 180,
   wait: 148, plot: 164, hint: 298, pause: 132, speed: 168, contract: 310,
   collision: 312, tide: 400, chapter: 988,
   expedition: 469, seal: 856, radio: 620, rescue: 940, erase: 157,
+  album: 527, leaf: 213, souvenir: 1038,
   swell: 11300, bay: 11900, fjord: 8300, rain: 7900, moon: 9100,
+  lagoon: 8700, aurora: 10700, basalt: 8900, reef: 9700,
 };
 export const scenes = [
   { sample: "bay", label: "Бухта и чайки", swell: 1 },
   { sample: "fjord", label: "Ветер во фьордах", swell: .68 },
   { sample: "rain", label: "Дождь у причала", swell: .79 },
   { sample: "moon", label: "Ночной прибой", swell: .52 },
+  { sample: "lagoon", label: "Коралловая лагуна", swell: .65 },
+  { sample: "aurora", label: "Северное сияние", swell: .45 },
+  { sample: "basalt", label: "Вулканический берег", swell: .73 },
+  { sample: "reef", label: "Светящийся риф", swell: .46 },
 ] as const;
 export type Sample = keyof typeof durationMs;
 export type Cue = Exclude<Sample, "swell" | (typeof scenes)[number]["sample"]>;
@@ -29,7 +35,8 @@ export function synthesize(ctx: AudioContext, name: Sample) {
     let phase = 0;
     for (let i = 0; i < count; i++) {
       const t = i / count;
-      const level = gain * Math.min(1, i / attack) * (1 - t) ** 3;
+      const d = 1 - t;
+      const level = gain * Math.min(1, i / attack) * d * d * d;
       pcm[at * ms + i] += level * Math.sin(phase);
       phase += (2 * Math.PI / rate) * (hz + (endHz - hz) * t);
     }
@@ -39,16 +46,19 @@ export function synthesize(ctx: AudioContext, name: Sample) {
   function wash(at: number, length: number, low: number, high: number,
                 gain: number, shape: number[], variation = 0) {
     let seed = length + at + 1 + variation, body = 0, bass = 0;
-    const count = length * ms;
-    for (let i = 0; i < count; i++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      body += high * (seed / 2147483648 - 1 - body);
-      bass += low * (body - bass);
-      const pos = i * (shape.length - 1) / (count - 1);
-      const k = Math.min(Math.floor(pos), shape.length - 2);
-      const x = pos - k;
-      const level = shape[k] + x * x * (3 - 2 * x) * (shape[k + 1] - shape[k]);
-      pcm[at * ms + i] += gain * level * (body - bass);
+    const start = at * ms, count = length * ms, segments = shape.length - 1;
+    // The envelope has only a few knots per second. Advance a segment at
+    // a time, keeping lookups and rounding out of the long sample loop.
+    for (let k = 0, i = 0; k < segments; k++) {
+      const end = k + 1 === segments ? count : Math.ceil((k + 1) * (count - 1) / segments);
+      const a = shape[k], diff = shape[k + 1] - a;
+      for (; i < end; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+        body += high * ((seed >>> 0) / 2147483648 - 1 - body);
+        bass += low * (body - bass);
+        const x = i * segments / (count - 1) - k;
+        pcm[start + i] += gain * (a + x * x * (3 - 2 * x) * diff) * (body - bass);
+      }
     }
   }
 
@@ -70,6 +80,26 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       phase += (2 * Math.PI / rate) * (hz * curve + 15 * Math.sin(47 * t));
       pcm[at * ms + i] += gain * Math.sin(Math.PI * t) ** 2 *
         (Math.sin(phase) + .43 * Math.sin(2 * phase + Math.sin(118 * t)));
+    }
+  }
+
+  // Seed per side, so a coast sounds the same when rebuilt from scratch.
+  function scatter(seed: number) {
+    return (limit: number) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return Math.floor(seed / 4294967296 * limit);
+    };
+  }
+
+  // The high-frequency part of a crack travels faster through sheet ice.
+  // One short impulse disperses into a descending, hollow sweep.
+  function ice(at: number, gain: number) {
+    let phase = 0;
+    for (let i = 0; i < 667 * ms; i++) {
+      const d = 1 - i / (667 * ms), decay = d * d * d;
+      phase += (2 * Math.PI / rate) * (95 + 1220 * decay * decay * decay);
+      pcm[at * ms + i] += gain * Math.min(1, i / (9 * ms)) * decay *
+        (Math.sin(phase) + .34 * Math.sin(phase * 1.91));
     }
   }
 
@@ -109,6 +139,36 @@ export function synthesize(ctx: AudioContext, name: Sample) {
     case "contract":
       wash(0, 275, .24, .74, .128, [0, .62, .09, 1, .51, .13, .28, 0]);
       ring(192, 115, 272, .11, 152);
+      break;
+    case "album":
+      // Brass clasp releasing, stiff spine and a cover settling on the desk.
+      ring(0, 128, 528, .107, 306);
+      ring(12, 154, 1382, .054);
+      wash(39, 405, .18, .58, .123, [0, .62, .92, .27, .96, .44, .17, 0]);
+      for (const at of [81, 111, 149, 193]) ring(at, 61, 118 + at, .057, 151);
+      ring(328, 194, 172, .132, 101);
+      wash(328, 119, .18, .71, .088, [0, 1, .25, .37, 0]);
+      break;
+    case "leaf":
+      // A thin glassine page bends, flips and brushes the next stamp.
+      wash(0, 162, .39, .92, .144, [0, .53, .36, .71, 1, .31, .07, 0]);
+      ring(71, 94, 280, .078, 494);
+      wash(121, 90, .24, .71, .103, [0, 1, .21, .7, 0]);
+      break;
+    case "souvenir":
+      // Tear along perforations, press in the stamp and catch a long
+      // metallic reflection as the mechanism releases.
+      for (const at of [0, 31, 57, 79, 98, 114]) {
+        wash(at, 34, .27, .82, .096, [0, 1, .29, 0]);
+        ring(at, 44, 514 + at, .049, 329);
+      }
+      ring(159, 212, 187, .167, 92);
+      wash(169, 194, .15, .67, .112, [0, 1, .37, .68, 0]);
+      ring(209, 128, 426, .092, 271);
+      bell(336, 699, 967);
+      ring(336, 661, 974, .049);
+      ring(337, 522, 2298, .024);
+      wash(374, 615, .19, .53, .044, [0, .69, 1, .35, .51, .24, 0]);
       break;
     case "expedition":
       // Unfold the chart and latch the compass lid.
@@ -262,11 +322,7 @@ export function synthesize(ctx: AudioContext, name: Sample) {
           side ? [0, .44, .84, .54, .78, 1, .6, .39, 0]
             : [0, .75, .58, .93, 1, .62, .71, .52, 0], side);
         // Scattered impacts on the wooden pier, moving left to right.
-        let seed = 875 + side;
-        const pick = (limit: number) => {
-          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-          return Math.floor(seed / 4294967296 * limit);
-        };
+        const pick = scatter(875 + side);
         for (let at = 165 + side * 114; at < durationMs.rain - 166; at += 18 + pick(98)) {
           wash(at, 18 + pick(29), .25, .9, .013 + pick(16) / 1000, [0, 1, .39, .18, 0]);
           if (!pick(4)) ring(at, 34 + pick(45), 550 + pick(640), .011, 1520);
@@ -283,6 +339,82 @@ export function synthesize(ctx: AudioContext, name: Sample) {
           wash(at, 957, .08, .38, .032, [0, .41, 1, .31, .45, .21, 0]);
           ring(at + 331, 249, 154, .012, 88);
           ring(at + 645, 127, 435 + at % 118, .012, 982);
+        }
+      }
+      break;
+    case "lagoon":
+      for (let side = 0; side < 2; side++) {
+        pcm = buffer.getChannelData(side);
+        // Small, fast wavelets breaking in the shallows. A shorebird
+        // flutters across the bay, its calls receding to the right.
+        wash(0, durationMs.lagoon, .13, .49, .026,
+          side ? [0, .6, 1, .25, .67, .9, .4, .77, 0]
+            : [0, .89, .45, .73, .95, .48, .67, .34, 0], side);
+        const pick = scatter(173 + side);
+        for (let at = 239 + side * 331; at < 7920; at += 562 + pick(593)) {
+          wash(at, 388 + pick(336), .16, .73, .033, [0, .24, 1, .53, .64, .28, 0]);
+          for (let j = 0; j < 4; j++)
+            ring(at + 146 + pick(301), 46 + pick(64), 592 + pick(520), .009, 1747);
+        }
+        for (const at of [2692, 2947, 3573]) {
+          const close = (at < 3100) !== !!side;
+          gull(at, at === 3573 ? 207 : 139, 1970 - at % 235, close ? .008 : .004);
+        }
+      }
+      break;
+    case "aurora":
+      for (let side = 0; side < 2; side++) {
+        pcm = buffer.getChannelData(side);
+        wash(0, durationMs.aurora, .017, .146, .058,
+          side ? [0, .27, .78, .62, .23, .41, .93, .55, 0]
+            : [0, .61, .88, .34, .21, .75, .46, .22, 0], side);
+        // Wind-blown snow and the distant reply from the opposite bank.
+        wash(3092 + 750 * side, 4065, .31, .79, .014, [0, .34, .72, .46, 1, .35, 0]);
+        for (const at of [1846, 7359]) {
+          const near = (at < 3000) !== !!side;
+          const t = at + (near ? 0 : 49);
+          wash(t, 88, .14, .73, near ? .029 : .012, [0, 1, .25, .17, 0]);
+          ice(t, near ? .019 : .009);
+          ice(t + 217, near ? .004 : .007);
+        }
+      }
+      break;
+    case "basalt":
+      for (let side = 0; side < 2; side++) {
+        pcm = buffer.getChannelData(side);
+        // Low surf in rock cavities. Water turns to steam across the
+        // warm shelf, exposing small impacts from cooling pebbles.
+        wash(0, durationMs.basalt, .008, .085, .084,
+          side ? [0, .29, .86, .41, .67, .97, .66, .53, 0]
+            : [0, .84, .39, .93, .77, .44, .19, .65, 0], side);
+        const pick = scatter(224 + side);
+        for (const at of side ? [1356, 3651, 6772] : [412, 3239, 5690]) {
+          wash(at, 1825, .23, .76, .032, [0, 1, .87, .56, .64, .33, .28, 0]);
+          ring(at + 32, 343, 104 + pick(51), .017, 63);
+          for (let j = 0; j < 19; j++)
+            wash(at + 375 + pick(1265), 17 + pick(24), .28, .89, .018, [0, 1, .16, 0]);
+        }
+      }
+      break;
+    case "reef":
+      for (let side = 0; side < 2; side++) {
+        pcm = buffer.getChannelData(side);
+        // The submerged perspective softens the surf. Rising pockets of
+        // air break into smaller bubbles between scattered shrimp snaps.
+        wash(0, durationMs.reef, .021, .134, .057,
+          side ? [0, .39, .64, .87, .37, .79, .66, 0]
+            : [0, .83, .69, .43, .98, .27, .57, 0], side);
+        const pick = scatter(560 + side);
+        for (const at of side ? [1652, 4895, 7619] : [574, 3633, 6821]) {
+          wash(at, 956, .077, .36, .022, [0, 1, .32, .45, .21, 0]);
+          for (let j = 0; j < 9; j++) {
+            const hz = 291 + pick(212 + j * 78);
+            ring(at + j * 88 + pick(105), 122 + pick(107), hz, .016, hz * 2.48);
+          }
+        }
+        for (let at = 172 + side * 147; at < 9400; at += 107 + pick(488)) {
+          wash(at, 16, .26, .85, .021, [0, 1, .27, 0]);
+          wash(at + 18, 27, .21, .68, .012, [0, .77, .15, 0]);
         }
       }
       break;

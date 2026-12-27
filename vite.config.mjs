@@ -13,6 +13,17 @@ function packPorts(list, names) {
   }).join("");
 }
 
+// Fixed-width hull records keep the original boat order, including a
+// recipient that precedes its sender. A single base-36 digit covers all dues.
+function packBoats(list) {
+  return list.split(" ").map(spec => {
+    const match = /^([A-C]):([A-Z])>([A-Z]):(\d{1,2})(?:\/([A-C]))?$/.exec(spec);
+    if (!match || +match[4] > 12 || +match[4] < 1) throw Error("Bad campaign boat " + spec);
+    const [, id, start, goal, due, from] = match;
+    return id + start + goal + (+due).toString(36) + (from ?? "-");
+  }).join("");
+}
+
 function packLanes(list, period = 4) {
   return list.split(" ").map(spec => {
     const match = /^([A-Z])-([A-Z]):([1-3])(?:@([0-5]+))?$/.exec(spec);
@@ -64,8 +75,8 @@ function playableRecipes() {
             const lanes = packLanes(fields[9].value, fields[11]?.value);
             edits.push({
               start: fields[8].start,
-              end: fields[9].end,
-              text: `[portNames,"${ports}"],"${lanes}"`,
+              end: fields[10].end,
+              text: `[portNames,"${ports}"],"${lanes}","${packBoats(fields[10].value)}"`,
             });
           }
         }

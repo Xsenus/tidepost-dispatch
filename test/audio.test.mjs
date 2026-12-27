@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Signal } from "../src/audio.ts";
+import { scenes } from "../src/foley.ts";
 
 // Capture real PCM and source lifetimes, including a delayed browser unlock.
 function device(t, permission = () => Promise.resolve()) {
@@ -165,7 +166,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   for (const cue of ["select", "paper", "start", "step", "exchange",
                      "delivery", "win", "error", "rewind", "pause", "hint", "wait",
                      "plot", "speed", "contract", "tide", "collision", "chapter", "expedition", "seal",
-                     "radio", "rescue", "erase"]) {
+                     "radio", "rescue", "erase", "album", "leaf", "souvenir"]) {
     sound.play(cue);
     const effect = [...live].find(s => !s.loop);
     const pcm = effect.buffer.pcm;
@@ -174,15 +175,32 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     assert.ok(rmsDb >= -35 && rmsDb <= -28, cue + " " + rmsDb + " dBFS");
     effect.end();
   }
-  assert.equal(effects.size, 23);
-  assert.equal(buffers.length, 26);
-  assert.ok(buffers.reduce((n, pcm) => n + pcm.byteLength, 0) < 2_550_000);
-  for (let chapter = 1; chapter <= 8; chapter++) {
-    sound.scene(chapter % 4);
+  assert.equal(effects.size, 26);
+  assert.equal(buffers.length, 29);
+  const bytes = channels => channels.reduce((n, pcm) => n + pcm.byteLength, 0);
+  assert.ok(bytes(buffers) < 2_710_000);
+  assert.equal(scenes.length, 8);
+  for (let chapter = 1; chapter < scenes.length; chapter++) {
+    sound.scene(chapter);
     advance(.7);
   }
-  assert.equal(buffers.length, 32);
-  assert.ok(buffers.reduce((n, pcm) => n + pcm.byteLength, 0) < 5_000_000);
+  assert.equal(buffers.length, 43);
+  const swell = buffers[0];
+  // The fake retains every generated channel for analysis. The real
+  // cache keeps three stereo pairs. Bound it using the three longest.
+  const coasts = buffers.filter(pcm => !effects.has(pcm) && pcm !== swell);
+  assert.equal(coasts.length, 16);
+  for (let i = 0; i < coasts.length; i += 2) {
+    const left = coasts[i], right = coasts[i + 1];
+    assert.equal(left.length, right.length);
+    assert.notDeepEqual(left, right);
+  }
+  const longest = coasts.sort((a, b) => b.length - a.length).slice(0, 6);
+  assert.ok(bytes([...effects, swell, ...longest]) < 4_700_000);
+  for (const pcm of coasts) {
+    const rmsDb = 10 * Math.log10(pcm.reduce((sum, x) => sum + x * x, 0) / pcm.length);
+    assert.ok(rmsDb >= -52 && rmsDb <= -40, rmsDb + " dBFS");
+  }
   function peak(pcm) {
     assert.equal(pcm[0], 0);
     assert.equal(pcm.at(-1), 0);
@@ -191,14 +209,14 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     return value;
   }
   const worst = 4 * Math.max(...[...effects].map(peak)) +
-    peak(buffers[0]) + Math.max(...buffers.filter(pcm => pcm.length > 90000).map(peak));
+    peak(swell) + Math.max(...coasts.map(peak));
   assert.ok(worst < 1);
   for (let i = 0; i < 20; i++) { advance(.05); sound.play("step"); }
   assert.equal(live.size, 6);
   assert.equal(loops().length, 2);
   sound.play("win");
   assert.equal(live.size, 3);
-  assert.equal(buffers.length, 32);
+  assert.equal(buffers.length, 43);
 });
 
 test("failure to resume leaves the board usable and silent", async t => {
@@ -275,7 +293,7 @@ test("the first restored tap plays once, even when media permission arrives late
 test("a common swell continues across scenes, only the latest weather change queues", async t => {
   const { stats, loops, advance, gains, buffers } = device(t);
   const sound = new Signal(false, true);
-  sound.scene(1);
+  sound.scene(7);
   sound.scene(0);
   assert.equal(stats.contexts, 0);
   await sound.unlock();
@@ -287,23 +305,23 @@ test("a common swell continues across scenes, only the latest weather change que
   assert.deepEqual(gains[3].ramp, { from: 1, to: 0, at: 2.65 });
   assert.deepEqual(gains[4].ramp, { from: 0, to: 1, at: 2.65 });
   assert.equal(loops().length, 3);
-  for (let i = 0; i < 40; i++) sound.scene(i % 4);
+  for (let i = 0; i < 160; i++) sound.scene(i % 8);
   advance(.64);
   assert.equal(loops().length, 3);
   advance(.02);
-  assert.deepEqual(loops().map(s => s.buffer.duration), [11.3, 8.3, 9.1]);
+  assert.deepEqual(loops().map(s => s.buffer.duration), [11.3, 8.3, 9.7]);
   advance(.66);
   assert.equal(loops()[0], swell);
-  assert.equal(loops()[1].buffer.duration, 9.1);
-  assert.equal(gains[2].value, .52);
+  assert.equal(loops()[1].buffer.duration, 9.7);
+  assert.equal(gains[2].value, .46);
   assert.equal(buffers.length, 7); // No rain buffer was needed.
   sound.scene(2);
   sound.silence();
   assert.equal(loops().length, 0);
   advance(3);
-  sound.scene(3);
+  sound.scene(7);
   await sound.resume();
-  assert.deepEqual(loops().map(s => s.buffer.duration), [11.3, 9.1]);
+  assert.deepEqual(loops().map(s => s.buffer.duration), [11.3, 9.7]);
   assert.equal(gains.length, 5);
   assert.equal(buffers.length, 9);
   sound.scene(1);
@@ -370,4 +388,60 @@ test("pending boat cues retain their position, unsupported panning falls back to
   assert.equal(live.size, 2);
   for (const source of live) assert.equal(source.route.gain, gains[2]);
   assert.equal(panners.length, 1);
+});
+
+test("the three most recently used coasts survive skips and rebuild deterministically on eviction", async t => {
+  const { loops, advance, buffers, gains, stats } = device(t);
+  const sound = new Signal(false, true);
+  await sound.unlock();
+  const [swell, bay] = loops();
+  function visit(index) {
+    sound.scene(index);
+    assert.equal(loops().length, 3);
+    advance(.7);
+    assert.equal(loops().length, 2);
+    assert.equal(loops()[0], swell);
+    return loops()[1].buffer;
+  }
+  const lagoon = visit(4);
+  const aurora = visit(5);
+  assert.equal(visit(0), bay.buffer); // Refresh the oldest entry.
+  visit(6); // Evict lagoon.
+  assert.equal(visit(0), bay.buffer);
+  assert.equal(visit(5), aurora);
+  assert.equal(buffers.length, 9);
+  const rebuilt = visit(4);
+  assert.notEqual(rebuilt, lagoon);
+  assert.deepEqual(rebuilt.pcm, lagoon.pcm);
+  assert.equal(buffers.length, 11);
+  sound.scene(7);
+  await sound.setVolume("sea", 0);
+  for (let i = 0; i < 80; i++) sound.scene(i % 8);
+  assert.equal(buffers.length, 13);
+  assert.equal(loops().length, 0);
+  await sound.toggleAmbient();
+  assert.equal(loops()[1].buffer.duration, 9.7);
+  assert.equal(buffers.length, 13);
+  assert.equal(gains.length, 5);
+  assert.equal(stats.contexts, 1);
+});
+
+test("a newly earned stamp takes priority over simultaneous page turns", async t => {
+  const { live, advance } = device(t);
+  const sound = new Signal(true);
+  await sound.unlock();
+  sound.play("album");
+  for (let i = 0; i < 20; i++) sound.play("leaf");
+  assert.equal(live.size, 2);
+  advance(.06);
+  sound.play("leaf");
+  sound.play("step");
+  assert.equal(live.size, 4);
+  sound.play("souvenir", { x: 85 });
+  assert.equal(live.size, 1);
+  assert.equal([...live][0].buffer.duration, 1.038);
+  assert.ok([...live][0].route.pan.value > 0);
+  sound.silence();
+  await sound.resume();
+  assert.equal(live.size, 0);
 });

@@ -17,7 +17,7 @@ PROBE = """
 (() => {
   const live = new Set(), contexts = [];
   const probe = window.audioProbe = {
-    effects: 0, loops: 0, gains: [],
+    effects: 0, loops: 0, gains: [], coasts: 0,
     get active() { return live.size; },
     get devices() { return contexts.length; },
     get state() { return contexts[0]?.state; },
@@ -35,6 +35,10 @@ PROBE = """
   };
   window.AudioContext = class extends AudioContext {
     constructor(...args) { super(...args); contexts.push(this); }
+    createBuffer(channels, length, rate) {
+      if (channels === 2 && rate === 12000) probe.coasts++;
+      return super.createBuffer(channels, length, rate);
+    }
     createGain() {
       const bus = super.createGain();
       probe.gains.push(bus.gain);
@@ -171,14 +175,22 @@ def check(page, base):
     ambient.click()
     waves_only()
     assert page.evaluate("audioProbe.layers") == [11.3, 11.9]
-    for contract, duration in (("TP-0009", 8.3), ("TP-0017", 7.9), ("TP-0025", 9.1), ("TP-0033", 11.9)):
+    for contract, duration, label in (
+        ("TP-0009", 8.3, "Ветер во фьордах"), ("TP-0017", 7.9, "Дождь у причала"),
+        ("TP-0025", 9.1, "Ночной прибой"), ("TP-0033", 8.7, "Коралловая лагуна"),
+        ("TP-0041", 10.7, "Северное сияние"), ("TP-0049", 8.9, "Вулканический берег"),
+        ("TP-0057", 9.7, "Светящийся риф"), ("TP-0065", 11.9, "Бухта и чайки"),
+        ("TP-0057", 9.7, "Светящийся риф"),
+    ):
         open_contract(page, contract)
+        expect(page.locator('label[for="sea-level"]')).to_have_text(label)
         page.wait_for_function(
             "duration => audioProbe.waves === 2 && audioProbe.layers[1] === duration",
             arg=duration, timeout=5000,
         )
         assert page.evaluate("audioProbe.layers[0] === 11.3")
-    assert page.evaluate("audioProbe.loops === 6 && audioProbe.gains.length === 5")
+    # A full circuit rebuilt the oldest coast, then a step back reused the reef.
+    assert page.evaluate("audioProbe.loops === 11 && audioProbe.gains.length === 5 && audioProbe.coasts === 9")
     open_contract(page, "TP-0009")
     ambient.click()
     page.wait_for_function("audioProbe.active === 0 && audioProbe.state === 'suspended'")
@@ -194,4 +206,4 @@ if __name__ == "__main__":
     handler = partial(Handler, directory=args.dist.resolve())
     with sandbox_resources(handler, args.channel) as (origin, browser, context):
         check(context.new_page(), origin)
-        print(f"PASS Chromium {browser.version}: Web Audio, 30 pauses, four coastlines, saved preferences, silent play")
+        print(f"PASS Chromium {browser.version}: Web Audio, 30 pauses, eight coastlines, saved preferences, silent play")

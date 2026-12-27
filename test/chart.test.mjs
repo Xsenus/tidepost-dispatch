@@ -24,7 +24,7 @@ test("Map margins and decorative text stay clear of all possible docked boats", 
   for (const level of levels) {
     const frame = firstFrame(level);
     const svg = chart(level, frame);
-    const atmospheres = ["bay", "fjord", "shower", "moon"];
+    const atmospheres = ["bay", "fjord", "shower", "moon", "lagoon", "aurora", "volcano", "reef"];
     const sky = atmospheres[(Number(chapter(level.id).number) - 1) % atmospheres.length];
     assert.equal(svg.match(/data-atmosphere="(\w+)"/)?.[1], sky, level.id);
     assert.equal(svg.includes("data-squall="), ["fjord", "shower"].includes(sky), level.id);
@@ -149,8 +149,10 @@ test("Every replay route traces the right hull to its goal without adding waitin
   const replays = new Map(manifest.levels.map(({ id, replay }) => [id, replay]));
   for (const level of levels) {
     const plan = replays.get(level.id);
+    const full = simulate(level, plan);
     for (const boat of level.boats) {
       const legs = itinerary(level, plan, boat.id);
+      assert.deepEqual(itinerary(level, plan, boat.id, full), legs, level.id);
       assert.equal(legs.at(-1).to, boat.goal, level.id);
       assert.equal(legs.length, plan[boat.id].filter(Boolean).length, level.id);
       let port = boat.start;

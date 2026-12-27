@@ -35,6 +35,7 @@ export class Signal {
   private starting?: Promise<void>;
   private pending?: { cue: Cue; at: number; position?: SoundPosition };
   private samples = new Map<Sample, AudioBuffer>();
+  private weatherCache = new Set<Sample>();
   private effects = new Set<AudioBufferSourceNode>();
   private panners: { node: StereoPannerNode; busy: boolean }[] = [];
   private waves = new Set<AudioBufferSourceNode>();
@@ -249,6 +250,18 @@ export class Signal {
   }
 
   private start(ctx: AudioContext, name: Sample, loop: boolean, bus: GainNode, rate = 1, point?: SoundPosition) {
+    // Retain the last three stereo environments in order of use. The
+    // outgoing coast remains cached through the fade, even on a fast skip.
+    // Effects and the common swell are small and stay resident.
+    if (loop && name !== "swell") {
+      this.weatherCache.delete(name);
+      this.weatherCache.add(name);
+      if (this.weatherCache.size > 3) {
+        const [oldest] = this.weatherCache;
+        this.weatherCache.delete(oldest);
+        this.samples.delete(oldest);
+      }
+    }
     let buffer = this.samples.get(name);
     if (!buffer) {
       buffer = synthesize(ctx, name);
@@ -283,7 +296,7 @@ export class Signal {
     const last = this.last.get(cue);
     if (last && at - last.at < .045) return;
     if (this.effects.size >= 4) {
-      if (!["win", "chapter", "seal", "radio", "rescue", "error", "collision", "tide"].includes(cue)) return;
+      if (!["win", "chapter", "seal", "souvenir", "radio", "rescue", "error", "collision", "tide"].includes(cue)) return;
       this.stopEffects();
     }
     try {

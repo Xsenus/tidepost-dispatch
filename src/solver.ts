@@ -14,6 +14,7 @@ export function solve(
   budget = 100_000,
   draft?: Plan,
   minimizeCrossings = false,
+  call?: { boat: string; port: string; tick: number },
 ): { plan: Plan | null; explored: number } {
   let explored = 0;
   const step = () => {
@@ -21,6 +22,7 @@ export function solve(
   };
   const options = l.boats.map((b) => {
     const out: Itinerary[] = [];
+    const stop = call?.boat === b.id ? call : undefined;
     // For interactive hints, discard known dead ends. A single boat's ability
     // to reach its goal depends only on port and tick, not on its earlier path.
     // The reference search retains its exact visited-node manifest.
@@ -34,7 +36,10 @@ export function solve(
       first: number,
     ) {
       step();
+      // Cross the appointed tick only on a real arrival. Pruning before
+      // recursion also keeps the dead-end key (port, tick) sufficient.
       if (port === b.goal) {
+        if (stop && t < stop.tick) return;
         // Prefer keeping existing commands, then minimize new ones. A changed
         // command costs more than filling every empty slot in the whole plan.
         let cost = 0;
@@ -58,6 +63,8 @@ export function solve(
         const e = l.lanes[i],
           dst = e.a === port ? e.b : e.b === port ? e.a : null;
         if (!dst || t + e.length > b.due) continue;
+        if (stop && t < stop.tick && t + e.length >= stop.tick &&
+          (t + e.length !== stop.tick || dst !== stop.port)) continue;
         let open = true;
         for (let k = t; k < t + e.length; k++)
           if (!e.phases.includes(k % l.period)) {
@@ -75,7 +82,7 @@ export function solve(
           Math.min(first, t),
         );
       }
-      visit(port, t + 1, m, iv, first);
+      if (!stop || t + 1 !== stop.tick) visit(port, t + 1, m, iv, first);
       if (out.length === before) deadEnds?.[t].add(port);
     }
     visit(b.start, 0, Array(l.horizon).fill(""), [], Infinity);

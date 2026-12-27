@@ -301,6 +301,18 @@ function unpackLanes(data: string, period: number): Lane[] {
   return lanes;
 }
 
+function unpackBoats(data: string): Boat[] {
+  const fleet: Boat[] = [];
+  for (let i = 0; i < data.length; i += 5) {
+    const from = data[i + 4];
+    fleet.push({
+      id: data[i], start: data[i + 1], goal: data[i + 2], due: parseInt(data[i + 3], 36),
+      ...(from === "-" ? {} : { from }),
+    });
+  }
+  return fleet;
+}
+
 export function recipe([
   id,
   version,
@@ -332,7 +344,7 @@ export function recipe([
         : Array.from({ length: period }, (_, i) => i),
     };
   });
-  const boats = boatList.split(" ").map((spec): Boat => {
+  const boats = typeof portList !== "string" ? unpackBoats(boatList) : boatList.split(" ").map((spec): Boat => {
     const m = /^([A-C]):([A-Z])>([A-Z]):(\d{1,2})(?:\/([A-C]))?$/.exec(spec);
     if (!m) throw Error("bad campaign charter " + spec);
     return {

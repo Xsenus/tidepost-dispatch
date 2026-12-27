@@ -1,3 +1,4 @@
+import { coasts } from "./chart-coasts.ts";
 import type { Layout } from "./chart-layout.ts";
 
 // The sky has its own shallow perspective. The horizon stays behind the
@@ -7,6 +8,10 @@ const skies = [
   { name: "fjord", zenith: "#5068a0", sky: "#b9ceee", haze: "#ffe6d1", light: "#fffcf1", far: "#839ec4", cliff: "#526d98", trees: "#264d72" },
   { name: "shower", zenith: "#7a5671", sky: "#f38359", haze: "#ffd882", light: "#ffed9f", far: "#d27354", cliff: "#8a4b4d", trees: "#53384a" },
   { name: "moon", zenith: "#11183c", sky: "#404885", haze: "#7fa7d0", light: "#fff6cf", far: "#4c6597", cliff: "#2c3c74", trees: "#132252" },
+  { name: "lagoon", zenith: "#26afd0", sky: "#7de7d0", haze: "#fff3c7", light: "#fffac7", far: "#57afa0", cliff: "#248376", trees: "#125f56" },
+  { name: "aurora", zenith: "#0c163f", sky: "#263a78", haze: "#70f0d3", light: "#d1fff0", far: "#6282c1", cliff: "#2f487c", trees: "#1b335c" },
+  { name: "volcano", zenith: "#b33245", sky: "#fc6e35", haze: "#ffb041", light: "#ffe585", far: "#b94e48", cliff: "#703240", trees: "#321e36" },
+  { name: "reef", zenith: "#140d39", sky: "#4d307d", haze: "#ba83ec", light: "#acfef9", far: "#67509b", cliff: "#2c215d", trees: "#151738" },
 ];
 
 const mountain = `<path d="M0 53V25l29-11 18 8 12-6 22 15 30-20 15 9 9-1 17 13 19-6 25 11 18-3 17 8 30 7 42-7 15-10 18 6 31-17 11 4 23-13 21 13 18-5 21 7 29-13 10 4v35Z"/>`;
@@ -22,7 +27,7 @@ const stars = `<path d="M39 13v.2M95 11v.2M178 25v.2M202 10v.2M227 34v.2M249 19v
   <path d="M85 28l2-6 1 6 6 1-6 1-1 5-2-5-5-1ZM211 22l1-4 1 4 5 1-5 1-1 5-1-5-5-1ZM410 11l1-4 1 4 6 1-6 1-1 5-1-5-5-1Z"/>`;
 
 function weather(region: number) {
-  if (region === 0 || region === 3) return "";
+  if (region !== 1 && region !== 2) return "";
   const snow = region === 1;
   const marks = snow ? "M19 3v.1M51 11v.1M38 23v.1M72 32v.1M5 41v.1M95 39v.1M48 49v.1M90 17v.1"
     : "M8 11l-4 6M37 35l-5 7M72 16l-3 5M52 3l-4 6M85 44l-5 7M25 24l-3 5";
@@ -44,10 +49,11 @@ export function skyline(series: number, map: Layout) {
   const { name, zenith, sky, haze, light, far, cliff, trees } = skies[region];
   const north = Math.min(...map.labels.map(l => l.center[1]));
   const height = Math.round(Math.max(30, Math.min(54, north - 30 * Math.max(1, map.size))));
-  const left = Math.floor((series - 1) / 4) % 2;
+  const custom = coasts[region - 4];
+  const left = !!custom && (map.title === 21 || (!map.title && series % 16 < 9));
   const x = map.title === 179 ? (left ? 142 : 352) : map.title === 333 || (!map.title && left) ? 205 : 296;
   const y = height * (region === 2 ? .59 : .51), r = height * .245;
-  const night = region === 3;
+  const night = region === 3 || region === 5 || region === 7;
   const scale = `scale(1,${height / 54})`;
   return `<g data-atmosphere="${name}" pointer-events="none">
     <defs>
@@ -69,14 +75,14 @@ export function skyline(series: number, map: Layout) {
     <g transform="${scale}">
       <g data-clouds="" opacity="${night ? .9 : .66}" fill="${light}">${night ? stars : clouds}</g>
       <g transform="${left ? 'translate(500,0) scale(-1,1)' : 'translate(0,0)'}">
-        <g fill="${far}">${mountain}${region === 1 ? ice : ""}</g>
-        <g fill="${cliff}">${islands}</g>
+        <g fill="${far}">${custom?.far ?? mountain}${region === 1 ? ice : ""}</g>
+        <g fill="${cliff}">${custom?.cliff ?? islands}</g>
         <path d="M0 53H500" stroke="${light}" stroke-width="1.6"/>
       </g>
     </g>
     <rect y="${height}" width="500" height="${height + 15}" fill="url(#fog)"/>
     <g transform="${scale}">
-      <g fill="${trees}">${cape}</g>
+      <g fill="${trees}">${custom?.trees ?? cape}</g>
       <path d="M11 62h37m19-3h16m10 0h15m15-4h27m7 1h35m196 5h17m24 1h22m8-2h19m-15 4h6" stroke="${light}" opacity=".81"/>
     </g>
     <g transform="translate(${x},${height})">
