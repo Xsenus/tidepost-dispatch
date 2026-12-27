@@ -1,4 +1,4 @@
-"""Check 23 campaign, expedition and SOS cues after build. Album cues use album_smoke.py."""
+"""Check 27 voyage, navigator and SOS cues after build. Album cues use album_smoke.py."""
 import argparse
 import json
 import os
@@ -18,6 +18,7 @@ MILLISECONDS = {
     "wait": 148, "plot": 164, "hint": 298, "pause": 132, "speed": 168,
     "contract": 310, "collision": 312, "tide": 400, "chapter": 988,
     "expedition": 469, "seal": 856, "radio": 620, "rescue": 940, "erase": 157,
+    "navigator": 427, "window": 278, "wake": 207, "hold": 127,
 }
 CLIPS = """
 (() => {
@@ -106,27 +107,31 @@ def check(page, base):
     assert page.evaluate("audioProbe.pan.value > .25")
     for level, sounds in (
         ("TP-0002", ("step", "tide")),
-        ("TP-0003", ("step", "step", "error")),
+        ("TP-0003", ("hold", "hold", "error")),
         ("TP-0004", ("step", "collision")),
         ("TP-0013", ("step", "delivery", "delivery", "exchange", "win")),
     ):
         check_action(level, "contract")
+        if level == "TP-0003":
+            check_action("#pilot-toggle", "navigator")
+            check_action('#pilot-routes [data-depart="1"][data-port="H"]', "window")
+            page.locator("#pilot-toggle").click()
         for name in sounds:
             check_action("#step", name)
     check_action("#open-trips", "expedition")
     assert page.locator("#trip-select").input_value() == "0"
     check_action("#stops button[data-id=TP-0786]", "contract")
     assert page.locator("#levels").input_value() == "TP-0786"
-    for name in ("step", "step", "step", "step", "seal"):
+    for name in ("hold", "hold", "step", "hold", "seal"):
         check_action("#step", name)
     assert page.locator("#trip-finish").is_visible()
     check_action("#sos", "radio")
     # SOS 1 contains a repeated order on tick 1 of the trip to Yar.
     page.locator('#radio-orders [data-boat="A"][data-tick="1"]').click()
     check_action(("#radio-command", ""), "erase")
-    check_action("#radio-run", "start", "step", "step", "rescue")
+    check_action("#radio-run", "start", "step", "wake", "rescue")
     assert page.locator("#radio-next").is_visible()
-    assert seen == set(MILLISECONDS) and len(set(MILLISECONDS.values())) == 23
+    assert seen == set(MILLISECONDS) and len(set(MILLISECONDS.values())) == 27
     assert page.evaluate("audioProbe.devices === 1 && !audioProbe.loops && !audioProbe.active")
     assert not errors, errors
 
@@ -140,4 +145,4 @@ if __name__ == "__main__":
     handler = partial(Handler, directory=args.dist.resolve())
     with sandbox_resources(handler, args.channel) as (origin, browser, context):
         check(context.new_page(), origin)
-        print(f"PASS Chromium {browser.version}: 23 distinct cues, no live sources at the end")
+        print(f"PASS Chromium {browser.version}: 27 distinct cues, no live sources at the end")

@@ -4,6 +4,8 @@ import catalog from "../qa/catalog.json" with { type: "json" };
 import { levels } from "../src/levels.ts";
 import { simulate } from "../src/core.ts";
 import { passageSound } from "../src/position.ts";
+import { races } from "../src/unison.ts";
+import { raceProof } from "../qa/unison-plans.mjs";
 
 test("map sounds follow the active hull on every contract, including handoffs and long crossings", () => {
   const plans = new Map(catalog.levels.map(({ id, replay }) => [id, replay]));
@@ -17,15 +19,27 @@ test("map sounds follow the active hull on every contract, including handoffs an
       const name = level.id + "/" + tick;
       const before = frames[tick - 1].hulls;
       const point = passageSound(level, frames, tick);
+      const timed = passageSound(level, frames, tick, 160);
+      assert.equal(timed.motion.ms, 160);
       const movers = hulls.filter((h, i) => !h.port || h.port !== before[i].port);
       if (!movers.length) {
         assert.equal(point, undefined, name);
+        assert.equal(timed.motion.phase, "hold", name);
         holds++;
         continue;
       }
       passages++;
       assert.ok(movers.some(h => h.id === point.boat), name);
+      assert.equal(timed.motion.phase, before.find(b => b.id === point.boat).port ? "launch" : "sail", name);
       const receivers = level.boats.filter(b => b.from && plan[b.id].findIndex(Boolean) === tick - 1);
+      assert.equal(timed.motion.pickup, !!receivers.length, name);
+      const arriving = hulls.filter(h => h.arrived === tick);
+      if (arriving.some(h => h.id === point.boat)) {
+        const group = [timed, ...(timed.motion.together ?? [])];
+        assert.equal(group.length, arriving.length, name);
+        for (const hull of arriving)
+          assert.equal(group.find(p => p.boat === hull.id).x, ports.get(hull.port), name);
+      }
       if (receivers.length) {
         assert.ok(receivers.some(b => b.id === point.boat), name);
         handoffs++;
@@ -50,4 +64,19 @@ test("map sounds follow the active hull on every contract, including handoffs an
     }
   }
   assert.ok(passages > 0 && holds > 0 && handoffs > 0 && crossings > 0);
+});
+
+test("each pennant finish locates every wake at the correct destination", () => {
+  for (const race of races) {
+    const level = levels[race.index];
+    const { frames } = simulate(level, raceProof(race).win);
+    const point = passageSound(level, frames, frames.at(-1).tick, 320);
+    const fleet = [point, ...point.motion.together];
+    assert.equal(fleet.length, level.boats.length, level.id);
+    for (const boat of level.boats) {
+      const arrival = fleet.find(p => p.boat === boat.id);
+      const pier = level.ports.find(p => p.id === boat.goal);
+      assert.equal(arrival.x, pier.xy[0], level.id);
+    }
+  }
 });

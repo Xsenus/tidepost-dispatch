@@ -32,6 +32,7 @@ export function mountRadio(sound: Signal, store: Storage | undefined, pauseCampa
   let run: ReturnType<typeof simulate>;
 
   function pause() {
+    sound.stopVoyage();
     if (playing) {
       clearTimeout(timer);
       playing = false;
@@ -133,7 +134,7 @@ export function mountRadio(sound: Signal, store: Storage | undefined, pauseCampa
     if (document.hidden || document.querySelector("main")?.inert) return pause();
     if (tick < run.frames.length - 1) tick++;
     paint(true);
-    const position = passageSound(level, run.frames, tick);
+    const position = passageSound(level, run.frames, tick, 320);
     if (tick < run.frames.length - 1) {
       const now = run.frames[tick].hulls;
       const handoff = level.boats.some(b => b.from && plan[b.id].findIndex(Boolean) === tick - 1);
@@ -155,7 +156,7 @@ export function mountRadio(sound: Signal, store: Storage | undefined, pauseCampa
       sound.play("rescue", position);
     } else if (p) {
       feedback("Такт " + p.tick + " · " + p.boats.map(boatName).join(", ") + ". " + reasons[p.code], "bad");
-      sound.play(p.code === "collision" ? "collision" : p.code === "phase" ? "tide" : "error");
+      sound.play(p.code === "collision" ? "collision" : p.code === "phase" ? "tide" : "error", position);
     }
     orders.paint(level, plan, run, selected, change, true);
   }
@@ -167,6 +168,7 @@ export function mountRadio(sound: Signal, store: Storage | undefined, pauseCampa
   $("radio-run").onclick = () => {
     if (playing) return pause();
     if (!paused) {
+      sound.stopVoyage();
       tick = 0;
       paint();
       sound.play("start");

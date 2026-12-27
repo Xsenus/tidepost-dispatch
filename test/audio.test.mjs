@@ -58,10 +58,15 @@ function device(t, permission = () => Promise.resolve()) {
     }
     createBufferSource() {
       return {
-        playbackRate: { value: 1 },
+        playbackRate: {
+          value: 1,
+          setValueAtTime(v, t) { this.value = v; this.at = t; },
+          linearRampToValueAtTime(to, at) { this.ramp = { to, at }; },
+        },
         connect(route) { this.connected = true; this.route = route; },
         disconnect() { this.connected = false; },
         start(at, offset) {
+          this.at = at;
           this.offset = offset;
           assert.ok(this.connected);
           live.add(this);
@@ -166,25 +171,27 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   for (const cue of ["select", "paper", "start", "step", "exchange",
                      "delivery", "win", "error", "rewind", "pause", "hint", "wait",
                      "plot", "speed", "contract", "tide", "collision", "chapter", "expedition", "seal",
-                     "radio", "rescue", "erase", "album", "leaf", "souvenir"]) {
+                     "radio", "rescue", "erase", "album", "leaf", "souvenir",
+                     "navigator", "window", "unison", "wake", "hold"]) {
     sound.play(cue);
     const effect = [...live].find(s => !s.loop);
     const pcm = effect.buffer.pcm;
     effects.add(pcm);
     const rmsDb = 10 * Math.log10(pcm.reduce((sum, x) => sum + x * x, 0) / pcm.length);
-    assert.ok(rmsDb >= -35 && rmsDb <= -28, cue + " " + rmsDb + " dBFS");
+    const detail = cue === "wake" || cue === "hold";
+    assert.ok(detail ? rmsDb >= -40 && rmsDb < -35 : rmsDb >= -35 && rmsDb <= -28, cue + " " + rmsDb + " dBFS");
     effect.end();
   }
-  assert.equal(effects.size, 26);
-  assert.equal(buffers.length, 29);
+  assert.equal(effects.size, 31);
+  assert.equal(buffers.length, 34);
   const bytes = channels => channels.reduce((n, pcm) => n + pcm.byteLength, 0);
-  assert.ok(bytes(buffers) < 2_710_000);
+  assert.ok(bytes(buffers) < 2_900_000);
   assert.equal(scenes.length, 8);
   for (let chapter = 1; chapter < scenes.length; chapter++) {
     sound.scene(chapter);
     advance(.7);
   }
-  assert.equal(buffers.length, 43);
+  assert.equal(buffers.length, 48);
   const swell = buffers[0];
   // The fake retains every generated channel for analysis. The real
   // cache keeps three stereo pairs. Bound it using the three longest.
@@ -196,7 +203,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     assert.notDeepEqual(left, right);
   }
   const longest = coasts.sort((a, b) => b.length - a.length).slice(0, 6);
-  assert.ok(bytes([...effects, swell, ...longest]) < 4_700_000);
+  assert.ok(bytes([...effects, swell, ...longest]) < 4_850_000);
   for (const pcm of coasts) {
     const rmsDb = 10 * Math.log10(pcm.reduce((sum, x) => sum + x * x, 0) / pcm.length);
     assert.ok(rmsDb >= -52 && rmsDb <= -40, rmsDb + " dBFS");
@@ -216,7 +223,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   assert.equal(loops().length, 2);
   sound.play("win");
   assert.equal(live.size, 3);
-  assert.equal(buffers.length, 43);
+  assert.equal(buffers.length, 48);
 });
 
 test("failure to resume leaves the board usable and silent", async t => {
@@ -444,4 +451,105 @@ test("a newly earned stamp takes priority over simultaneous page turns", async t
   sound.silence();
   await sound.resume();
   assert.equal(live.size, 0);
+});
+
+function crossing(ms, phase = "launch", pickup = false) {
+  // A future mark gives the fake device zero UI delay, even on a busy CI host.
+  return { x: 85, fromX: 15, boat: "B", motion: { started: performance.now() + 1000, ms, phase, pickup } };
+}
+
+test("both speeds fit the wake to the chart and strike the destination as the stamp lands", async t => {
+  const { live } = device(t);
+  const sound = new Signal(true);
+  await sound.unlock();
+  for (const ms of [320, 160]) {
+    for (const [cue, pre] of [["delivery", 0], ["win", 0], ["rescue", .189], ["souvenir", .159]]) {
+      sound.play(cue, crossing(ms));
+      const [wake, strike] = live;
+      const duration = ms / 1000;
+      assert.equal(wake.buffer.duration, .207);
+      assert.equal(wake.route.pan.ramp.at, duration);
+      assert.ok(wake.route.pan.value < 0 && wake.route.pan.ramp.to > 0);
+      const rate = wake.playbackRate;
+      assert.equal(rate.ramp.at, duration);
+      assert.ok(Math.abs((rate.value + rate.ramp.to) * duration / 2 - wake.buffer.duration) < 1e-6);
+      assert.ok(Math.abs(strike.at - Math.max(0, .98 * duration - pre / strike.playbackRate.value)) < 1e-6);
+      assert.equal(strike.route.pan.value, wake.route.pan.ramp.to);
+      sound.stopVoyage();
+      assert.equal(live.size, 0);
+    }
+    sound.play("exchange", crossing(ms, "launch", true));
+    const [wake, transfer] = live;
+    assert.ok(Math.abs(wake.at - .34 * ms / 1000) < 1e-6);
+    assert.ok(Math.abs(transfer.at + .042 / transfer.playbackRate.value - wake.at) < 1e-6);
+    assert.ok(transfer.route.pan.value < 0);
+    sound.stopVoyage();
+  }
+});
+
+test("a simultaneous delivery gives each boat its own wake and places one impact between them", async t => {
+  const { live, panners } = device(t);
+  const sound = new Signal(true);
+  await sound.unlock();
+  const point = crossing(320);
+  point.motion.together = [{ boat: "A", x: 15, fromX: 70 }, { boat: "C", x: 50, fromX: 18 }];
+  for (let i = 0; i < 20; i++) {
+    sound.play("unison", point);
+    assert.equal(live.size, 4);
+    const [one, two, three, impact] = live;
+    assert.ok(one.route.pan.ramp.to > 0 && two.route.pan.ramp.to < 0);
+    assert.equal(three.route.pan.ramp.to, 0);
+    assert.equal(impact.route.pan.value, 0);
+    assert.equal(impact.buffer.duration, .876);
+    sound.stopVoyage();
+  }
+  assert.equal(panners.length, 4);
+});
+
+test("pausing a crossing cancels future strikes but preserves control feedback and the sea", async t => {
+  const { live, loops, advance } = device(t);
+  const sound = new Signal(true, true);
+  await sound.unlock();
+  const waves = loops();
+  sound.play("delivery", crossing(320));
+  const strike = [...live].at(-1);
+  assert.ok(strike.at > .3);
+  advance(.08);
+  sound.play("step", crossing(320, "sail"));
+  assert.ok(!live.has(strike));
+  assert.equal([...live].at(-1).buffer.duration, .207);
+  sound.play("rewind");
+  sound.stopVoyage();
+  assert.deepEqual(loops(), waves);
+  assert.equal(live.size, 3);
+  assert.equal([...live].at(-1).buffer.duration, .18);
+  sound.play("win", crossing(320));
+  await sound.setVolume("effects", 0);
+  assert.deepEqual([...live], waves);
+  await sound.setVolume("effects", 50);
+  sound.play("win", crossing(320));
+  sound.silence();
+  await sound.resume();
+  assert.equal(live.size, 2);
+  assert.equal(loops().length, 2);
+});
+
+test("a pause during permission cancels the pending voyage and expired motion is never replayed", async t => {
+  const { live } = device(t);
+  const sound = new Signal(true);
+  const activation = sound.unlock();
+  sound.play("win", crossing(320));
+  sound.stopVoyage();
+  await activation;
+  assert.equal(live.size, 0);
+  const slow = crossing(160);
+  slow.motion.started = performance.now() - 500;
+  sound.play("win", slow);
+  assert.equal(live.size, 1);
+  assert.equal([...live][0].at, 0);
+  sound.stopVoyage();
+  sound.play("step", crossing(320, "hold"));
+  const [clock] = live;
+  assert.equal(clock.buffer.duration, .127);
+  assert.equal(clock.route.pan, undefined);
 });

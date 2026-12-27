@@ -4,6 +4,10 @@ import "./awards.css";
 import "./expedition.css";
 import "./radio.css";
 import "./album.css";
+import "./pilot.css";
+import "./unison.css";
+import { mountUnison } from "./unison-view.ts";
+import { mountPilot } from "./pilot-view.ts";
 import { mountAlbum } from "./album.ts";
 import { coasts } from "./postage.ts";
 import { mountRadio } from "./radio.ts";
@@ -206,10 +210,13 @@ function stop() {
   refreshControls();
 }
 function pause() {
+  sound.stopVoyage();
   stop();
+  if (started) showPilot();
   settleChart($("map"));
 }
 function resetPreview() {
+  sound.stopVoyage();
   stop();
   tick = 0;
   cursor = 0;
@@ -272,6 +279,22 @@ const album = mountAlbum({
   level: () => level, pause, sound, select: selectCommand, plan,
   launch(index) { openAt(index, -1); },
 }, store);
+const regatta = mountUnison({
+  level: () => level, plan, boat: () => active, sound, select: selectCommand,
+  launch(index) { atlas.close(); openAt(index, -1); },
+}, store);
+const navigatorPanel = mountPilot(sound, at => {
+  resetPreview();
+  cursor = at;
+  draw();
+}, destination => {
+  if (!started && options.has(destination)) edit(cursor, destination, true);
+});
+function showPilot(full = simulation(), at = tick) {
+  navigatorPanel({ level, plan: plan(), full, boat: active, tick: Math.min(at, full.frames.length - 1),
+    blocked: !started && !!full.problem && cursor > full.problem.tick,
+    started, running });
+}
 const gridCommand = $<HTMLSelectElement>("grid-command");
 const grid = mountOrders($("all-orders"), cell => {
   resetPreview();
@@ -370,6 +393,7 @@ function draw(focusTerminal = false, advanced = false) {
   problem = r.problem;
   drawChart($("map"), level, f, problem ?? projection?.problem, active,
     advanced ? Math.round(320 / speed) : 200, [...options.keys()], started ? undefined : plan(), full);
+  const position = advanced ? passageSound(level, r.frames, tick, Math.round(320 / speed)) : undefined;
   $("course-key").hidden = started || !$("map").querySelector("[data-course]");
   updateFleet(full);
   showGrid(full, f.tick);
@@ -380,7 +404,6 @@ function draw(focusTerminal = false, advanced = false) {
   seek.value = String(f.tick);
   seek.setAttribute("aria-valuetext", "Такт " + f.tick + " из " + level.horizon + ", фаза " + f.tick % level.period);
   $("seek-time").textContent = f.tick + " из " + level.horizon;
-  const position = advanced ? passageSound(level, r.frames, f.tick) : undefined;
   const victory = advanced && r.status === "won";
   const lastStop = victory && trips.last();
   const chapterWin = victory && finishesChapter();
@@ -474,7 +497,8 @@ function draw(focusTerminal = false, advanced = false) {
     const writable = canWrite && !historicDrafts.has(level.id);
     const saved = advanced ? awards.record(writable) : true;
     const received = victory && album.receive(r, writable);
-    if (victory) sound.play(received ? "souvenir" :
+    const flag = victory && regatta.receive(r, writable);
+    if (victory) sound.play(flag ? "unison" : received ? "souvenir" :
       lastStop && !trips.remaining() ? "seal" : chapterWin ? "chapter" : "win", position);
     const score = document.createElement("strong");
     score.className = "challenge";
@@ -492,8 +516,10 @@ function draw(focusTerminal = false, advanced = false) {
         : "Прогноз: такт " + tick + ". Сроки указаны у каждой лодки.",
     );
   album.update(full, started ? r : undefined);
+  regatta.update(started ? r : full, started);
   refreshControls();
   updateResultActions();
+  showPilot(full, f.tick);
   if (r.status === "won") updateProgress();
   if (focusTerminal && r.status !== "planned") {
     focusResultTarget(
@@ -795,7 +821,7 @@ function openAt(index: number, training: number, expedition = -1) {
   focusResultTarget($("title"));
 }
 const atlas = mountAtlas(() => level.id, complete, openAt, pause, () => sound.play("paper"),
-  awards.medals, trips.open, () => sound.play("expedition"));
+  awards.medals, trips.open, () => sound.play("expedition"), regatta.show);
 $("leave-trip").onclick = () => openAt(levels.indexOf(level), -1);
 $("retry-goal").onclick = () => {
   if (!trips.active()) return;
@@ -861,6 +887,7 @@ $("run").onclick = () => {
     return;
   }
   if (preview !== "planned") resetPreview();
+  sound.stopVoyage();
   running = true;
   started = true;
   sound.play("start");

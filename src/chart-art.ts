@@ -62,12 +62,19 @@ function definitions(region: number) {
       <path fill="#4c6263" d="M-9 1l4-5 4 2 4-5 5 2 2 5-6 2Z"/>
       <path fill="#b9b49a" d="M-9 1l4-5 3 2-4 3M-1-2l4-5 5 2-4 1-2 4-4 1Z"/>
     </g>
+    <g id="port-halo" fill="none" stroke-linecap="round">
+      <path d="M-35-4Q-41 6-24 13M24 13Q41 6 35-4M-28-11Q-23-15-12-16M12-16Q23-15 28-11" stroke="#673711" stroke-width="4.2" opacity=".7"/>
+      <path d="M-35-4Q-41 6-24 13M24 13Q41 6 35-4M-28-11Q-23-15-12-16M12-16Q23-15 28-11" stroke-width="2.2"/>
+      <path d="M-38 0h4m72 0h-4M-22 14h2m40 0h2" stroke="#fff7cc" stroke-width="2"/>
+    </g>
     <g id="cottage">
       <path fill="#fff3c7" d="M-9 1v-12l7-7 7 7V1Z"/>
       <path fill="#dcab71" d="M4 1v-12h9V0Z"/>
       <path fill="#6b4135" d="M8-16v-5h3v8M-5 1v-8h5v8M8-4v-4h2v4M-4-10v-3h3v3"/>
       <path fill="#9f402f" d="M-13-9l10-11H8l8 11H4l-7-8-7 8Z"/>
       <path fill="#f47042" d="M-3-20H8l8 9H5Z"/>
+      <path fill="none" stroke="#bd482e" stroke-width=".75" d="M0-19l7 8M4-19l7 8M2-15h10"/>
+      <path d="M7-21h5" stroke="#ffd998" stroke-width="1.6"/>
       <path fill="none" stroke="${region % 4 === 1 ? "#eafbff" : "#ffc683"}" stroke-width="${region % 4 === 1 ? 2.7 : 1}" d="M-11-11l8-9H8"/>
       ${region % 4 === 3 ? '<path fill="#ffdf76" d="M8-4v-4h2v4M-4-10v-3h3v3M-4 0v-6h3v6"/>' : ""}
     </g>
@@ -85,6 +92,10 @@ function definitions(region: number) {
       <path stroke="#995534" stroke-width="1.4" d="M10 4l3 9 8-2-3-9Z" fill="#e5a456"/>
       <path fill="none" stroke="#885132" d="M10 6l8-2M11 8l8-2M12 10l8-2M11 13V8M21 11V6"/>
       <path d="M10 8h2m8-2h2" stroke="#ffe1a1" stroke-linecap="round" stroke-width="1.3"/>
+      <path d="M-17 10q5 4 15 3m3 0h3m4 0h2" fill="none" stroke="#fff0ac" stroke-linecap="round" stroke-width="1.2"/>
+      <path d="M21 7q4 0 4-5m-4 8 5-2" fill="none" stroke="#724430" stroke-width=".8"/>
+      <circle cx="24" cy="4" r="2.1" fill="#9c5b2e" stroke="#ffca7a" stroke-width=".9"/>
+      <path d="M24 2v1m0 2v1m-2-2h1m2 0h1" stroke="#fff4cd" stroke-width="1.1"/>
     </g>
     <path id="shoal" d="M-40 4Q-47-3-35-10L-22-14 -9-13Q6-19 21-14L33-11Q41-9 39-4Q48 4 32 11L17 14 8 19 -9 19 -18 15Q-34 16-40 4Z"/>
     <g id="wash" fill="none" stroke="#eaffea" stroke-linecap="round">
@@ -276,7 +287,7 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
       <ellipse rx="35" ry="34" fill="transparent"/>
       <g transform="scale(${size})">
         <ellipse rx="33" ry="12" cy="5" fill="#13435a" opacity=".36"/>
-        <path data-tip="" d="M-31 6q24 21 62 0" fill="none" stroke="#ffdc75" stroke-width="2.5" stroke-linecap="round"/>
+        <use data-tip="" data-corona="" href="#port-halo" stroke="#ffdc75" pointer-events="none"/>
         <g data-landing="" opacity="0" fill="none" stroke="#fffcd4" stroke-linecap="round">
           <path d="M-35 0q0 9 15 13m7 2 7 1m17 0q19-3 22-13" stroke-width="2"/>
           <path d="M-41 3q1 4 5 7m-3 3 9 4m57-2 6-2m3-3 4-6M-36-4l-3-4m73 5 3-5"/>
@@ -290,10 +301,13 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
         <path d="M-21 5h3m7 3h4m-15-1h1m25 1h3" stroke="#fffbd1" stroke-linecap="round"/>
       </g>
       <g transform="translate(0,${labels[i].y - y})">
-        <path data-tip="" d="M-5 ${-font * .76}l5-5 5 5Z" fill="#fce9ad"/>
+        <path d="M${-width / 2 + 1} ${font * .56}q2 5 6 5h${width - 14}q4 0 6-5Z" fill="#0a293b" opacity=".66"/>
+        <path data-tip="" data-marker="" d="M-6 ${-font * .76 + 1}l6-7 6 7Z" fill="#ffefba" stroke="#885028" stroke-width="1"/>
         <rect x="${-width / 2}" y="${-font * .76}" width="${width}" height="${font * 1.52}" rx="6" fill="#083d4e" stroke="#b4e4d4" stroke-width=".7"/>
+        <path d="M${-width / 2 + 4} ${-font * .52}h${width - 8}" stroke="#fff5c7" stroke-width=".8" opacity=".33"/>
         <text text-anchor="middle" y="${font * .35}" font-weight="700" font-size="${font}" fill="#fff8dc">${name}</text>
       </g>
+      <g data-pennant=""></g>
     </g></g>`;
   }).join("");
   return { shoals: shoals + foam, ports };

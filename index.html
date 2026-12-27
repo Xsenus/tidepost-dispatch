@@ -98,6 +98,17 @@
         </div>
         <button id="letter-coach" aria-controls="letter-tip">Ход для марки</button>
       </section>
+      <section id="race-brief" hidden aria-labelledby="race-title">
+        <div id="race-signal"></div>
+        <div class="race-message">
+          <strong id="race-title"></strong>
+          <p id="race-rule"></p>
+          <p id="race-times"></p>
+          <p id="race-tip" hidden></p>
+        </div>
+        <button id="race-coach" aria-controls="race-tip">Подсказать ход</button>
+        <button id="race-list" aria-haspopup="dialog" aria-controls="logbook">Все вымпелы</button>
+      </section>
       <div class="workbench">
         <section class="chart" id="chart-panel" tabindex="-1" aria-label="Карта и прогноз">
           <div class="charthead">
@@ -131,6 +142,17 @@
                 Отменить
               </button>
             </div>
+          </div>
+          <div id="pilot">
+            <button id="pilot-toggle" aria-expanded="false" aria-controls="pilot-panel">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M6 18l4-8 8-4-4 8zM10 10l4 4"/></svg>
+              Штурман <span>Выходы и время прибытия</span>
+            </button>
+            <section id="pilot-panel" aria-label="Штурман" hidden>
+              <strong id="pilot-title"></strong>
+              <p id="pilot-note"></p>
+              <div id="pilot-routes"></div>
+            </section>
           </div>
           <label class="timeline" id="timeline">
             <span>Прогноз</span><input id="seek" aria-label="Такт прогноза" type="range" min="0" step="1" value="0"/>
@@ -216,6 +238,7 @@
           </div>
           <div id="result" role="status" aria-live="polite" tabindex="-1"></div>
           <button id="stamp-receipt" hidden aria-haspopup="dialog" aria-controls="album"></button>
+          <button id="race-next" hidden></button>
           <div id="result-actions" class="result-actions" hidden>
             <button type="button" id="next-contract" class="primary" hidden>Следующий контракт</button>
             <button type="button" id="trip-finish" class="primary" aria-haspopup="dialog" hidden>Итоги экспедиции</button>
@@ -335,7 +358,44 @@
           <button id="catalog" aria-pressed="true">Контракты</button>
           <button id="school" aria-pressed="false">Школа штурмана</button>
           <button id="trips" aria-pressed="false">Экспедиции</button>
+          <button id="unison" aria-pressed="false">В один такт</button>
         </div>
+        <section id="race-page" hidden aria-label="В один такт">
+          <div class="race-hero">
+            <svg viewBox="0 0 236 132" aria-hidden="true">
+              <path d="M0 102Q44 73 95 94T206 88L236 80V132H0Z" fill="#2e8c91"/>
+              <path d="M0 116Q59 89 120 110T236 95V132H0Z" fill="#14616e"/>
+              <path d="M23 121l14-3m6-2 18-3m99 5 24-4m8-2 11-2M18 76h17m147-7h36" stroke="#afebe0" opacity=".6" stroke-width="2" stroke-linecap="round"/>
+              <g fill="none" stroke="#f3be69" stroke-width="4"><circle cx="119" cy="19" r="11"/><path d="M112 23h14m-7-1v9M81 42l-7-7m-5 4 10-10"/></g>
+              <circle cx="119" cy="72" r="47" fill="#ad5732" stroke="#eb9d54" stroke-width="2"/>
+              <circle cx="119" cy="69" r="46" fill="#134653" stroke="#ffda8f" stroke-width="4"/>
+              <circle cx="119" cy="69" r="40" fill="#fff2cd" stroke="#e5a353" stroke-width="2"/>
+              <circle cx="119" cy="69" r="34" fill="none" stroke="#275861" stroke-width="5" stroke-dasharray="1.6 7.3"/>
+              <path d="M119 45v24l16 10" stroke="#143c46" stroke-width="5" fill="none" stroke-linecap="round"/>
+              <path class="race-hand" d="M114 76l22-32" stroke="#c04326" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="119" cy="69" r="4" fill="#e4763b" stroke="#953b25"/>
+              <g transform="translate(45 88)">
+                <path d="M0-47v57m-23 0 16-40" stroke="#193941" stroke-width="3"/>
+                <path d="M-3-38Q-26-16-25 0l22-3Zm6 2V1l24-2Z" fill="#fff2c9"/>
+                <path d="M0-48l-25 6 25 6M3-19 16-2 8 0Z" fill="#f37848"/>
+                <path d="M-30 3Q-6 7 33 1l-10 15h-44z" fill="#cf5836" stroke="#163e4b" stroke-width="2"/>
+                <path d="M-27 5Q-2 10 30 3" fill="none" stroke="#ffc978" stroke-width="3"/>
+              </g>
+              <g transform="translate(193 93) scale(-.9 .9)">
+                <path d="M0-47v57m-23 0 16-40" stroke="#193941" stroke-width="3"/>
+                <path d="M-3-38Q-26-16-25 0l22-3Zm6 2V1l24-2Z" fill="#fff2c9"/>
+                <path d="M0-48h-25v12H0M3-19 16-2 8 0Z" fill="#ffbf54"/>
+                <path d="M-30 3Q-6 7 33 1l-10 15h-44z" fill="#eca444" stroke="#163e4b" stroke-width="2"/>
+                <path d="M-27 5Q-2 10 30 3" fill="none" stroke="#ffecac" stroke-width="3"/>
+              </g>
+              <path d="M8 104q11-5 22 0t22 0 22 0l8 1m72 4q11-5 22 0t22 0 22 0" stroke="#ffe7b6" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M12 33q8-2 13 5 2-7 12-11m140-2q8-2 12 5 3-7 12-9" fill="none" stroke="#fff1c9" stroke-width="2"/>
+            </svg>
+            <div><b id="race-score"></b><h3 id="race-series"></h3><p id="race-story"></p></div>
+          </div>
+          <div id="race-tabs" role="group" aria-label="Серия испытаний"></div>
+          <div id="race-cards"></div>
+        </section>
         <section id="voyages" hidden aria-label="Выбор экспедиции">
           <div class="trip-picker">
             <button id="trip-prev" aria-label="Предыдущая экспедиция">←</button>

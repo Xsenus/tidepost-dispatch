@@ -1,3 +1,4 @@
+import { coursePreview, flagInk, pennant, previewInk } from "./chart-preview.ts";
 import { shoreEffects } from "./chart-weather.ts";
 import { crossing, underway, type Sample } from "./chart-motion.ts";
 import { cargo, sender, marker, mailOffset, mailDescription, mailSymbols, letterFlight, stamping } from "./chart-mail.ts";
@@ -39,7 +40,8 @@ function lanes(level: Level, map: Layout, tick: number, fleet: BoatPose[], legs:
     }
     return `<path d="${path}" stroke="${error ? "#9a351f" : "#07394c"}" stroke-width="${error ? 8 : 6}" opacity=".62"/>${ink}`;
   });
-  return paths.join("") + highlighted.join("") + arrows(level, map, fleet, legs) + gates.join("");
+  return paths.join("") + highlighted.join("") + '<g data-guide="" pointer-events="none"></g>' +
+    arrows(level, map, fleet, legs) + gates.join("");
 }
 
 const paint: Record<string, [string, string]> = {
@@ -106,10 +108,14 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
   return `<svg viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame)}" font-family="system-ui,sans-serif">
     <style>
       [data-port]:not([data-open]) [data-tip] { display: none }
+      [data-port][data-goal] rect { fill: #852f29; stroke: #ffde95; stroke-width: 1.4 }
       [data-port][data-open] { cursor: pointer }
-      [data-port][data-open] rect { fill: #fce9ad; stroke: #73451d; stroke-width: 1.4 }
+      [data-port][data-open] rect { fill: #ffefba; stroke: #885028; stroke-width: 1.5 }
       [data-port][data-open] text { fill: #123442 }
-      [data-port][data-open]:hover rect { fill: #ffc863; stroke: #fff4cd; stroke-width: 2 }
+      [data-port][data-open][data-goal] rect { fill: #ffdf99; stroke: #9a3626; stroke-width: 2 }
+      [data-port][data-pointed][data-open] rect { fill: #ffcd5e; stroke: #fff6ca; stroke-width: 2 }
+      [data-port][data-pointed] [data-corona] { stroke: #fff5af; stroke-width: 2.6 }
+      [data-port][data-pointed] [data-marker] { fill: #ffcd5e }
     </style>
     ${mailSymbols}
     ${ocean(Number(series), sparse, map)}
@@ -119,9 +125,11 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
       <text x="${map.title}" y="29" fill="#fff6cf" font-size="10" letter-spacing="2">ПОРТОВАЯ СЛУЖБА</text>
     </g>`}
     ${map.stamp === undefined || sparse ? "" : `<text x="${map.stamp}" y="242" text-anchor="end" fill="#dbf4e7" font-size="10">АРХ. ${series}</text>`}
+    <g data-approach="" pointer-events="none" stroke-linecap="round"></g>
     <g data-routes="" fill="none" stroke-linecap="round">${lanes(level, map, frame.tick, fleet, legs, problem)}</g>
     ${ports}
     <g data-fleet="" pointer-events="none">${boats(level, frame, fleet, map, active, problem)}</g>
+    <g data-time="" pointer-events="none"></g>
   </svg>`;
 }
 
@@ -139,6 +147,16 @@ interface Scene {
   routes: Element;
   vessels: Element;
   ports: NodeListOf<Element>;
+  active?: string;
+  flag?: ReturnType<typeof pennant>;
+  caption: string;
+  animateGuide: boolean;
+  pointing?: {
+    port: Element;
+    hidden?: Element | null;
+    layers: Element[];
+    animations: Animation[];
+  };
   routeInk?: string;
   vesselInk?: string;
   breeze?: ReturnType<typeof shoreEffects>;
@@ -147,6 +165,73 @@ interface Scene {
 }
 
 const scenes = new WeakMap<HTMLElement, Scene>();
+
+function clearPoint(scene: Scene) {
+  const pointing = scene.pointing;
+  if (!pointing) return;
+  for (const animation of pointing.animations) animation.cancel();
+  for (const layer of pointing.layers) layer.replaceChildren();
+  pointing.hidden?.removeAttribute("visibility");
+  pointing.port.removeAttribute("data-pointed");
+  scene.svg.setAttribute("aria-label", scene.caption);
+  scene.pointing = undefined;
+}
+
+/** Preview just the proposed leg. No plan writes, simulation or delivery events. */
+export function pointCourse(container: HTMLElement, destination?: string): void {
+  const scene = scenes.get(container);
+  if (!scene) return;
+  if (destination && scene.pointing?.port.getAttribute("data-port") === destination) return;
+  clearPoint(scene);
+  const { level, map, fleet, tick, svg, active } = scene;
+  if (!destination || !active || svg.parentElement !== container || container.closest("[inert]")) return;
+  const port = Array.from(scene.ports).find(p => p.getAttribute("data-port") === destination);
+  if (!port?.hasAttribute("data-open")) return;
+  const preview = coursePreview(level, map, fleet, tick, active, destination, scene.flag);
+  if (!preview) return;
+  const { channel, arrow, label } = previewInk(preview);
+  const sleeve = svg.querySelector("[data-approach]")!;
+  const guide = scene.routes.querySelector("[data-guide]")!;
+  const clock = svg.querySelector("[data-time]")!;
+  sleeve.innerHTML = channel;
+  guide.innerHTML = arrow;
+  clock.innerHTML = label;
+  const hidden = arrow ? scene.routes.querySelector(`[data-course="${preview.lane}"]`) : null;
+  hidden?.setAttribute("visibility", "hidden");
+  port.setAttribute("data-pointed", "");
+  svg.setAttribute("aria-label", scene.caption +
+    ". Если выйти сейчас, лодка " + active + " прибудет в порт «" + preview.name + "» на такте " + preview.eta);
+  const animations: Animation[] = [];
+  scene.pointing = { port, hidden, layers: [sleeve, guide, clock], animations };
+  if (!scene.animateGuide || document.hidden || !container.animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const runner = guide.firstElementChild;
+  if (runner) animations.push(runner.animate(preview.path.map(({ x, y, angle }) => ({
+    transform: `translate(${x}px,${y}px) rotate(${angle}deg)`,
+  })), { duration: 360, easing: "ease-out" }));
+  if (!runner && sleeve.lastElementChild)
+    animations.push(sleeve.lastElementChild.animate([
+      { strokeDashoffset: preview.reversed ? -1 : 1 }, { strokeDashoffset: 0 },
+    ], { duration: 300, easing: "ease-out" }));
+  animations.push(
+    clock.animate([{ opacity: .4 }, { opacity: 1 }], 160),
+    sleeve.animate([{ opacity: .35 }, { opacity: 1 }], 125),
+  );
+}
+
+function chartEvents(svg: SVGSVGElement, container: HTMLElement) {
+  const port = (el: EventTarget | null) => el instanceof Element && svg.contains(el)
+    ? el.closest("[data-port][data-open]")?.getAttribute("data-port") ?? undefined : undefined;
+  svg.addEventListener("pointerover", e => {
+    if (e.pointerType !== "touch" && port(e.target)) pointCourse(container, port(e.target));
+  });
+  svg.addEventListener("pointerout", e => {
+    if (e.pointerType !== "touch" && port(e.target)) pointCourse(container, port(e.relatedTarget));
+  });
+  svg.addEventListener("pointercancel", () => pointCourse(container));
+  svg.addEventListener("focusin", e => pointCourse(container, port(e.target)));
+  svg.addEventListener("focusout", e => pointCourse(container, port(e.relatedTarget)));
+}
 
 // A brief gust on entry or a new tick. Finite compositor animations only,
 // with identical resting poses and no timers, loops or animation callbacks.
@@ -241,6 +326,7 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
 export function settleChart(container: HTMLElement) {
   const scene = scenes.get(container);
   if (!scene) return;
+  clearPoint(scene);
   // Keep only one tick of handles. Querying getAnimations on the whole SVG
   // after changing a control can force synchronous style and layout work.
   for (const animation of scene.animations) animation.cancel();
@@ -253,6 +339,7 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
   active?: string, duration = 320, destinations: readonly string[] = [], draft?: Plan, full?: Run) {
   const legs = itinerary(level, draft, active, full);
   let scene = scenes.get(container);
+  if (scene?.pointing) clearPoint(scene);
   const motion = duration > 0 && !document.hidden && !container.closest("[inert]") && !!container.animate &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!scene || scene.level !== level || scene.svg.parentElement !== container) {
@@ -264,9 +351,10 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     scene = {
       level, map, fleet, tick: frame.tick, svg, animations: [], motion: new Map(),
       routes: svg.querySelector("[data-routes]")!, vessels: svg.querySelector("[data-fleet]")!,
-      ports: svg.querySelectorAll("[data-port]"),
+      ports: svg.querySelectorAll("[data-port]"), caption: "", animateGuide: false,
     };
     scenes.set(container, scene);
+    chartEvents(svg, container);
     if (motion) {
       animate(scene, svg, [{ opacity: 0.65 }, { opacity: 1 }], { duration: 125 });
       breeze(scene, 1250);
@@ -297,7 +385,6 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
         }
       }
     }
-    svg.setAttribute("aria-label", chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame));
     const routeInk = lanes(level, map, frame.tick, scene.fleet, legs, problem);
     const vesselInk = boats(level, frame, scene.fleet, map, active, problem);
     if (routeInk !== scene.routeInk) scene.routes.innerHTML = routeInk;
@@ -311,6 +398,23 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
       breeze(scene, Math.round(duration * 1.25));
     }
   }
-  for (const port of scene.ports)
-    port.toggleAttribute("data-open", destinations.includes(port.getAttribute("data-port")!));
+  const goal = level.boats.find(b => b.id === active)?.goal;
+  scene.active = active;
+  scene.animateGuide = duration > 0;
+  const flag = goal ? pennant(level, scene.map, scene.fleet, goal) : undefined;
+  const moved = flag?.x !== scene.flag?.x || flag?.y !== scene.flag?.y;
+  scene.flag = flag;
+  scene.caption = chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) +
+    (goal ? ". Цель лодки " + active + " — «" + level.ports.find(p => p.id === goal)!.name + "»" : "");
+  scene.svg.setAttribute("aria-label", scene.caption);
+  for (const port of scene.ports) {
+    const id = port.getAttribute("data-port")!;
+    if (moved && (id === goal || port.hasAttribute("data-goal"))) {
+      const [x, y] = scene.map.point(id);
+      port.querySelector("[data-pennant]")!.innerHTML = id === goal && flag
+        ? flagInk({ ...flag, x: flag.x - x, y: flag.y - y }) : "";
+    }
+    port.toggleAttribute("data-goal", id === goal);
+    port.toggleAttribute("data-open", destinations.includes(id));
+  }
 }

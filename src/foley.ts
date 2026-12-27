@@ -6,6 +6,7 @@ const durationMs = {
   collision: 312, tide: 400, chapter: 988,
   expedition: 469, seal: 856, radio: 620, rescue: 940, erase: 157,
   album: 527, leaf: 213, souvenir: 1038,
+  navigator: 427, window: 278, unison: 876, wake: 207, hold: 127,
   swell: 11300, bay: 11900, fjord: 8300, rain: 7900, moon: 9100,
   lagoon: 8700, aurora: 10700, basalt: 8900, reef: 9700,
 };
@@ -120,6 +121,22 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       wash(0, 111, 0.42, 0.92, 0.115, [0, 1, .47, .83, .62, .75, 0]);
       ring(96, 66, 610, .119, 487);
       break;
+    case "navigator":
+      // Slide open a chart drawer and release a spring-loaded compass.
+      wash(0, 297, .11, .45, .128, [0, .73, .42, 1, .67, .28, 0]);
+      ring(9, 123, 221, .106, 159);
+      ring(156, 104, 413, .078, 552);
+      ring(214, 103, 265, .104, 158);
+      ring(242, 183, 1207, .066, 1181);
+      ring(242, 98, 2588, .028);
+      break;
+    case "window":
+      // Index the tide dial, then let a small wash through the gate.
+      ring(0, 73, 495, .115, 306);
+      ring(44, 88, 706, .076, 461);
+      wash(40, 235, .075, .41, .115, [0, .47, 1, .53, .34, 0]);
+      ring(99, 166, 448, .067, 1020);
+      break;
     case "hint":
       wash(0, 205, .34, .89, .12, [0, .6, .47, 1, .22, 0]);
       bell(92, 200, 935);
@@ -220,20 +237,34 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       wash(40, 338, .043, .35, .13, [0, 1, .54, .69, .36, .41, 0]);
       ring(156, 136, 220, .082, 134);
       break;
+    case "hold":
+      // With every hull moored, only the clock escapement moves.
+      ring(0, 83, 312, .056, 221);
+      wash(4, 62, .14, .54, .058, [0, 1, .22, 0]);
+      ring(66, 58, 521, .035, 422);
+      break;
+    case "wake":
+      // A moving hull without a fresh oar stroke. Both ends fade to
+      // silence so long crossings can span several ticks.
+      wash(0, 206, .037, .26, .094, [0, .38, .91, .72, 1, .65, .27, 0]);
+      wash(21, 159, .21, .63, .041, [0, .47, .66, 1, .44, 0]);
+      ring(105, 92, 392, .023, 908);
+      break;
     case "step":
       // Oar bite, wash off the blade, then two droplets.
-      ring(0, 126, 229, .101, 125);
-      wash(0, 231, .047, .32, .146, [0, 1, .49, .66, .3, .52, 0]);
-      wash(55, 141, .24, .72, .056, [0, .4, 1, .18, .38, 0]);
-      ring(51, 112, 348, .059, 750);
-      ring(133, 92, 499, .046, 1131);
+      ring(0, 126, 229, .086, 125);
+      wash(0, 231, .047, .32, .109, [0, 1, .49, .66, .3, .52, 0]);
+      wash(55, 141, .24, .72, .044, [0, .4, 1, .18, .38, 0]);
+      ring(51, 112, 348, .048, 750);
+      ring(133, 92, 499, .036, 1131);
       break;
     case "exchange":
-      ring(0, 90, 375, .096, 251);
-      wash(0, 142, .31, .76, .15, [0, .65, 1, .27, .75, 0]);
-      wash(93, 201, .18, .64, .124, [0, .79, .45, 1, .27, 0]);
-      bell(104, 252, 663);
-      ring(171, 143, 279, .081, 176);
+      // The clasp bites 42 ms after the paper leaves the sender.
+      wash(0, 119, .31, .76, .144, [0, 1, .53, .39, .75, 0]);
+      ring(42, 114, 375, .093, 251);
+      bell(42, 315, 663);
+      wash(113, 187, .18, .64, .111, [0, .79, .45, 1, .27, 0]);
+      ring(127, 136, 279, .069, 176);
       break;
     case "delivery":
       ring(0, 122, 300, .138, 186);
@@ -249,6 +280,16 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       ring(128, 110, 377, .13, 236);
       bell(205, 780, 619);
       ring(205, 698, 626, .033);
+      break;
+    case "unison":
+      // Two hulls berth together and excite one broad, beating brass shell.
+      ring(0, 197, 168, .151, 95);
+      ring(27, 183, 276, .091, 119);
+      wash(7, 295, .095, .52, .104, [0, 1, .28, .81, .47, .17, 0]);
+      bell(164, 710, 785);
+      ring(167, 627, 793, .047);
+      ring(165, 348, 1857, .027);
+      wash(231, 543, .12, .44, .061, [0, .47, 1, .37, .56, 0]);
       break;
     case "win":
       // The thud of the postmark, paper and a brass counter bell.

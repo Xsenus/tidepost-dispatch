@@ -21,28 +21,35 @@ export const stampPrefix = "tidepost.stamp.v1.";
 export const stampKey = (l: Level) => stampPrefix + l.id + "." + l.version;
 type StorageSlot = Pick<Storage, "getItem" | "setItem">;
 
-function qualifies(l: Level, c: Commission, data: unknown) {
-  const p = normalize(l, data);
-  if (!p) return false;
-  const run = simulate(l, p);
-  return run.status === "won" && called(run, c);
+export function collection(store?: StorageSlot) {
+  return proofs(store, stampKey, called);
 }
 
-// Keep the proof of a detour even if a faster or shorter passage replaces
-// both performance records. Never overwrite incompatible stamp records.
-export function collection(store?: StorageSlot) {
-  const temporary = new Set<Commission>();
-  function state(l: Level, c: Commission) {
+// Each optional task keeps its own proof of delivery. Re-simulate the
+// saved plan before showing a reward, never trust a completion bit.
+export function proofs<T>(store: StorageSlot | undefined, keyFor: (level: Level) => string,
+  eligible: (run: Run, task: T) => boolean) {
+  function qualifies(l: Level, c: T, data: unknown) {
+    const p = normalize(l, data);
+    if (!p) return false;
+    const run = simulate(l, p);
+    return run.status === "won" && eligible(run, c);
+  }
+
+  // Keep the proof of a detour even if a faster or shorter passage replaces
+  // both performance records. Never overwrite incompatible stamp records.
+  const temporary = new Set<T>();
+  function state(l: Level, c: T) {
     try {
-      const raw = store?.getItem(stampKey(l));
+      const raw = store?.getItem(keyFor(l));
       if (raw && raw.length <= 2048 && qualifies(l, c, JSON.parse(raw))) return "saved";
     } catch { /* Unreadable data stays untouched. */ }
     return temporary.has(c) ? "session" : "missing";
   }
-  function issue(l: Level, c: Commission, plan: Plan, writable: boolean) {
+  function issue(l: Level, c: T, plan: Plan, writable: boolean) {
     if (state(l, c) === "saved" || !qualifies(l, c, plan)) return false;
     const fresh = !temporary.has(c);
-    const key = stampKey(l);
+    const key = keyFor(l);
     try {
       if (store && writable && store.getItem(key) === null) {
         store.setItem(key, JSON.stringify(plan));

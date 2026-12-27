@@ -21,6 +21,7 @@ export function buildIndex() {
     return { id, index, title, tier, chapterName, tags, names };
   });
 }
+type Tab = "school" | "catalog" | "trips" | "unison";
 type Entry = ReturnType<typeof buildIndex>[number];
 export function search(entries: Entry[], query: string, tag: string, pending: boolean,
   done: (id: string) => boolean) {
@@ -33,7 +34,7 @@ export function search(entries: Entry[], query: string, tag: string, pending: bo
 
 export function mountAtlas(active: () => string, done: (id: string) => boolean,
   launch: (index: number, lesson: number) => void, pause: () => void, click: () => void,
-  earned: (level: Level) => Category[], showTrips: () => void, tripSound: () => void) {
+  earned: (level: Level) => Category[], showTrips: () => void, tripSound: () => void, showRaces: () => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const dialog = get<HTMLDialogElement>("logbook");
   const query = get<HTMLInputElement>("lookup");
@@ -107,15 +108,23 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
     }
     showPage(current ? Math.floor(matched.findIndex(e => e.id === active()) / pageSize) : 0);
   }
-  function show(tab: "school" | "catalog" | "trips") {
-    const travel = tab === "trips", training = tab === "school";
+  function show(tab: Tab) {
+    const race = tab === "unison", travel = tab === "trips", training = tab === "school";
+    get("unison").setAttribute("aria-pressed", String(race));
+    get("race-page").hidden = !race;
     trips.setAttribute("aria-pressed", String(travel));
-    list.hidden = travel;
+    list.hidden = travel || race;
     get("voyages").hidden = !travel;
     school.setAttribute("aria-pressed", String(training));
     catalog.setAttribute("aria-pressed", String(tab === "catalog"));
-    get("filters").hidden = get("award-summary").hidden = training || travel;
+    get("filters").hidden = get("award-summary").hidden = training || travel || race;
     get("lesson-note").hidden = !training;
+    if (race) {
+      pages.hidden = get("empty-log").hidden = true;
+      click();
+      showRaces();
+      return;
+    }
     if (travel) {
       pages.hidden = get("empty-log").hidden = true;
       tripSound();
@@ -137,10 +146,10 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
       pages.hidden = get("empty-log").hidden = true;
     } else filter(true);
   }
-  function open(tab: "school" | "catalog" | "trips" = "catalog") {
+  function open(tab: Tab = "catalog") {
     if (dialog.open || document.querySelector("main")?.inert) return;
     pause();
-    if (tab !== "trips") click();
+    if (tab !== "trips" && tab !== "unison") click();
     collection = [];
     query.value = tag.value = "";
     pending.checked = false;
@@ -159,6 +168,8 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
   get("forward-page").onclick = () => showPage(page + 1);
   catalog.onclick = () => show("catalog");
   school.onclick = () => show("school");
+  get("unison").onclick = () => show("unison");
+  get("race-list").onclick = () => open("unison");
   trips.onclick = () => show("trips");
   get("reset-filter").onclick = () => {
     query.value = tag.value = "";

@@ -1,0 +1,44 @@
+#pilot { margin: 0 16px 8px; color: var(--ink) }
+#pilot-toggle {
+  width: 100%; justify-content: start; gap: 9px; border-color: #adc8bd;
+  background: linear-gradient(110deg,#e2f1e9,#f5f5e8); color: #09545b;
+}
+#pilot-toggle .icon { color: #a34123 }
+#pilot-toggle span { font-size: 12px; font-weight: 500 }
+#pilot-toggle::after { content: "+"; font: bold 19px system-ui; margin-left:auto }
+#pilot-toggle[aria-expanded=true]::after { content: "−" }
+#pilot-toggle[aria-expanded=true] { border-radius: 8px 8px 0 0; border-color: #124d52; background: #124d52; color: white }
+#pilot-toggle[aria-expanded=true] .icon { color: #ffd687 }
+#pilot-toggle[aria-expanded=true] span { color: #c0e6d8 }
+#pilot-toggle[aria-expanded=false]:hover { background: #d8eddf }
+.chart:has(#pilot-panel:not([hidden])) { position: static }
+#pilot-panel {
+  padding: 12px; font-size: 13px; border: 1px solid #b4c9bb; border-top: none;
+  border-radius: 0 0 9px 9px; font-variant-numeric: tabular-nums; background: #faf9ee;
+}
+#pilot-title { font-size: 15px }
+#pilot-note { margin-top: 4px; line-height: 1.4 }
+#pilot-routes > button { margin-top: 8px }
+#pilot-routes > div {
+  display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+  border-top: 1px dashed #cfc4ab; margin-top: 9px; padding-top: 9px; line-height: 1.45; color: #3c5356;
+}
+#pilot-routes strong { font-size: 15px; color: var(--ink); margin-right: 10px }
+#pilot-routes .pilot-time { display: inline-block; font-weight: 600; color: #14625c }
+#pilot-routes b { color: #924123; justify-self: center; font-weight: 650 }
+#pilot-routes button { padding: 7px 9px; font-size: 13px; color: #7e341c; background: #ffefce; border-color: #c38856 }
+#pilot-routes button.sail-now { color: #fff; background: #126369; border-color: #115357 }
+#pilot-routes button:hover { box-shadow: inset 0 0 0 2px #edad64 }
+#pilot-routes small { display: block; color:#923716; font-size: 13px; font-weight: 600 }
+@media (max-width: 590px) {
+  #pilot { margin-inline: 10px }
+  #pilot-toggle { padding: 7px 10px }
+  #pilot-panel { padding: 10px }
+  #pilot-routes > div { gap: 6px; font-size: 12px }
+  #pilot-routes button { padding: 5px; max-width: 96px }
+  #pilot-routes .pilot-time { font-size: 12px }
+}
+@media (max-width: 400px) { #pilot-toggle span { display: none } }
+@media (prefers-reduced-motion: no-preference) {
+  #pilot-panel { animation: unfold .16s ease-out }
+}

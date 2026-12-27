@@ -1,0 +1,122 @@
+"""Check voyage timing in Chromium with chart animation enabled after npm run build."""
+import argparse
+import json
+import os
+from functools import partial
+from pathlib import Path
+
+from audio_cues import drafts
+from audio_smoke import PROBE
+from browser_smoke import Handler, ROOT, open_contract
+from yandex_preview_smoke import sandbox_resources
+
+
+# Record the audio clock requested by the game. Measuring elapsed Python
+# wall time would also include browser automation and machine load.
+TIMING = """
+(() => {
+  const events = audioProbe.events = [];
+  const rates = new WeakMap(), clips = new WeakMap();
+  const ramp = AudioParam.prototype.linearRampToValueAtTime;
+  AudioParam.prototype.linearRampToValueAtTime = function(value, end) {
+    rates.set(this, end);
+    return ramp.call(this, value, end);
+  };
+  const proto = AudioBufferSourceNode.prototype;
+  const {start, stop} = proto;
+  proto.start = function(...args) {
+    const clip = {ms: Math.round(this.buffer.duration * 1000),
+      at: args[0], rate: this.playbackRate.value, end: rates.get(this.playbackRate)};
+    clips.set(this, clip);
+    events.push(clip);
+    return start.apply(this, args);
+  };
+  proto.stop = function(...args) {
+    const clip = clips.get(this);
+    if (clip) clip.stopped = this.context.currentTime;
+    return stop.apply(this, args);
+  };
+})();
+"""
+
+
+def check(page, base):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.emulate_media(reduced_motion="no-preference")
+    page.add_init_script(PROBE + TIMING)
+    page.goto(base)
+    entries = drafts()
+    entries["entries"]["TP-0001"]["plan"]["A"] = ["H", "D"]
+    record = json.loads((ROOT / "qa/catalog.json").read_bytes())["levels"][536]
+    entries["entries"][record["id"]] = {
+        "revision": record["version"], "completed": False,
+        "plan": {"A": ["H", "D", "", ""], "B": ["E", "", "", ""]},
+    }
+    page.evaluate("s => localStorage.setItem('tidepost.dispatch.v2', JSON.stringify(s))", entries)
+    page.reload()
+
+    def drain():
+        page.wait_for_function("audioProbe.events.length > 0 && !audioProbe.active", timeout=8000)
+        return page.evaluate("audioProbe.events.splice(0)")
+
+    def click(button):
+        page.locator(button).click()
+        return drain()
+
+    def strike(events, duration, finish):
+        wake, land = events
+        assert wake["ms"] == 207 and land["ms"] == finish, events
+        assert 0 < wake["end"] - wake["at"] <= duration + .001, events
+        # Contact is at 98% of the crossing, the wake ends at 100%.
+        assert abs((wake["end"] - land["at"]) - duration * .02) < .002, events
+
+    click("#sound")
+    for duration in (.32, .16):
+        stroke, = click("#step")
+        assert stroke["ms"] == 235 and 0 < stroke["end"] - stroke["at"] <= duration + .001, stroke
+        strike(click("#step"), duration, 988 if duration == .32 else 735)
+        click("#rewind")
+        click("#speed")
+
+    # Cancel the pending stamp synchronously, before the compositor can
+    # finish the crossing. The rewind feedback must remain audible.
+    click("#step")
+    page.evaluate("""() => {
+        document.querySelector("#step").click();
+        document.querySelector("#rewind").click();
+    }""")
+    wake, stamp, rewind = drain()
+    assert stamp["stopped"] < stamp["at"] and "stopped" in wake, stamp
+    assert rewind["ms"] == 180 and "stopped" not in rewind
+
+    open_contract(page, "TP-0013")
+    drain()
+    click("#step")
+    for _ in range(2):
+        strike(click("#step"), .32, 490)
+    wake, clasp = click("#step")
+    assert wake["ms"] == 207 and clasp["ms"] == 360, (wake, clasp)
+    assert abs(clasp["at"] + .042 / clasp["rate"] - wake["at"]) < .025, (wake, clasp)
+    assert abs(wake["end"] - wake["at"] - .32 * .66) < .025, wake
+
+    open_contract(page, "TP-0537")
+    drain()
+    click("#step")
+    left, right, flag = click("#step")
+    assert left["end"] == right["end"] and left["ms"] == right["ms"] == 207
+    strike([left, flag], .32, 876)
+    assert page.evaluate("audioProbe.devices === 1 && !audioProbe.active")
+    assert not errors, errors
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dist", type=Path, default=ROOT / "dist")
+    parser.add_argument("--channel", default=os.getenv("PLAYWRIGHT_CHANNEL"))
+    args = parser.parse_args()
+    assert (args.dist / "index.html").is_file(), "npm run build first"
+    handler = partial(Handler, directory=args.dist.resolve())
+    with sandbox_resources(handler, args.channel) as (origin, browser, context):
+        check(context.new_page(), origin)
+        print(f"PASS Chromium {browser.version}: 320/160 ms, transfer, unison and canceled stamp")

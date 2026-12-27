@@ -15,6 +15,7 @@ export function solve(
   draft?: Plan,
   minimizeCrossings = false,
   call?: { boat: string; port: string; tick: number },
+  simultaneous = false,
 ): { plan: Plan | null; explored: number } {
   let explored = 0;
   const step = () => {
@@ -113,6 +114,7 @@ export function solve(
     }
     for (const trial of options[n]) {
       step();
+      if (simultaneous && n && trial.arrival !== selected[0].arrival) continue;
       const next = cost + trial.cost;
       // Options are in cost order. Even ideal later boats cannot beat best.
       if (next + floor[n + 1] >= best) break;

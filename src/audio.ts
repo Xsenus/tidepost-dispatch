@@ -1,4 +1,5 @@
 import { scenes, synthesize, type Cue, type Sample } from "./foley.ts";
+import type { Crossing } from "./position.ts";
 export type { Cue } from "./foley.ts";
 
 function stop(sources: Set<AudioBufferSourceNode>) {
@@ -11,7 +12,19 @@ function stop(sources: Set<AudioBufferSourceNode>) {
 }
 
 /** Horizontal coordinates use the same 0–100 scale as the port map. */
-export interface SoundPosition { x: number; fromX?: number; boat?: string }
+export interface SoundPosition { x: number; fromX?: number; boat?: string; motion?: Crossing }
+
+interface Timing { at: number; travel?: number }
+const voyage = new Set<Cue>(["start", "step", "delivery", "exchange", "collision", "tide", "error",
+  "win", "chapter", "seal", "souvenir", "rescue", "unison"]);
+const priority = new Set<Cue>(["win", "chapter", "seal", "souvenir", "radio", "rescue",
+  "unison", "error", "collision", "tide"]);
+// The stamp and the radio answer start with a short lead-in before impact.
+const impact: Partial<Record<Cue, number>> = { exchange: .042, souvenir: .159, rescue: .189 };
+
+function hullRate(id?: string) {
+  return id === "B" ? .885 : id === "C" ? 1.125 : 1;
+}
 
 function pan(x: number) {
   // Keep both ears in the mix even for a port at the edge of the screen.
@@ -37,6 +50,7 @@ export class Signal {
   private samples = new Map<Sample, AudioBuffer>();
   private weatherCache = new Set<Sample>();
   private effects = new Set<AudioBufferSourceNode>();
+  private sailing = new Map<AudioBufferSourceNode, { timing: Timing; release: () => void }>();
   private panners: { node: StereoPannerNode; busy: boolean }[] = [];
   private waves = new Set<AudioBufferSourceNode>();
   private last = new Map<Cue, { at: number; variant: number }>();
@@ -141,7 +155,25 @@ export class Signal {
     this.pending = undefined;
     this.last.clear();
     stop(this.effects);
+    this.sailing.clear();
     for (const slot of this.panners) slot.busy = false;
+  }
+
+  // Cancel future strikes before a second manual step. Let an already
+  // audible bell decay across the next automatic tick.
+  private cancelCrossing(nextTick?: number) {
+    for (const [source, { timing, release }] of this.sailing) {
+      if (nextTick !== undefined && !timing.travel && timing.at <= nextTick) continue;
+      release();
+      source.stop();
+    }
+  }
+
+  /** Pause or rewind the voyage without silencing menu controls or the sea. */
+  stopVoyage() {
+    if (this.pending && voyage.has(this.pending.cue)) this.pending = undefined;
+    this.cancelCrossing();
+    for (const cue of voyage) this.last.delete(cue);
   }
 
   /** Rendering may call this repeatedly. A silent game allocates nothing. */
@@ -227,7 +259,7 @@ export class Signal {
 
   // At most one panner per live voice. Never move a previous sound when
   // scheduling a new one, including a second boat in mid-crossing.
-  private spatial(ctx: AudioContext, point: SoundPosition, duration: number) {
+  private spatial(ctx: AudioContext, point: SoundPosition, duration: number, timing?: Timing) {
     if (!Number.isFinite(point.x) || !ctx.createStereoPanner) return;
     try {
       let slot = this.panners.find(p => !p.busy);
@@ -239,8 +271,17 @@ export class Signal {
       const now = ctx.currentTime, param = slot.node.pan;
       const from = Number.isFinite(point.fromX) ? point.fromX! : point.x;
       param.cancelScheduledValues(now);
-      param.setValueAtTime(pan(from), now);
-      if (from !== point.x) param.linearRampToValueAtTime(pan(point.x), now + Math.min(.24, duration * .68));
+      if (timing?.travel) {
+        const a = pan(from), b = pan(point.x);
+        param.setValueAtTime(a, timing.at);
+        // Approximate the chart's smoothstep with three linear segments.
+        param.linearRampToValueAtTime(a + .15625 * (b - a), timing.at + timing.travel * .25);
+        param.linearRampToValueAtTime(a + .84375 * (b - a), timing.at + timing.travel * .75);
+        param.linearRampToValueAtTime(b, timing.at + timing.travel);
+      } else {
+        param.setValueAtTime(pan(from), now);
+        if (from !== point.x) param.linearRampToValueAtTime(pan(point.x), now + Math.min(.24, duration * .68));
+      }
       slot.busy = true;
       return slot;
     } catch {
@@ -249,7 +290,8 @@ export class Signal {
     }
   }
 
-  private start(ctx: AudioContext, name: Sample, loop: boolean, bus: GainNode, rate = 1, point?: SoundPosition) {
+  private start(ctx: AudioContext, name: Sample, loop: boolean, bus: GainNode, rate = 1,
+                point?: SoundPosition, timing?: Timing) {
     // Retain the last three stereo environments in order of use. The
     // outgoing coast remains cached through the fade, even on a fast skip.
     // Effects and the common swell are small and stay resident.
@@ -271,18 +313,63 @@ export class Signal {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = loop;
-    source.playbackRate.value = rate;
-    const slot = point && this.spatial(ctx, point, buffer.duration / rate);
+    if (timing?.travel) {
+      // Preserve the hull's initial timbre while making the average
+      // playback rate land the end of the wake on the animation boundary.
+      const speed = buffer.duration / timing.travel;
+      source.playbackRate.setValueAtTime(speed * rate, timing.at);
+      source.playbackRate.linearRampToValueAtTime(speed * (2 - rate), timing.at + timing.travel);
+    } else source.playbackRate.value = rate;
+    const slot = point && this.spatial(ctx, point, buffer.duration / rate, timing);
     source.connect(slot?.node ?? bus);
-    source.onended = () => {
+    const release = () => {
+      source.onended = null;
       if (slot) slot.busy = false;
       sources.delete(source);
+      if (timing) this.sailing.delete(source);
       source.disconnect();
     };
+    source.onended = release;
     const position = this.seaTime + (ctx.currentTime - this.seaStart);
-    source.start(0, loop ? position % buffer.duration : 0);
+    source.start(timing?.at ?? 0, loop ? position % buffer.duration : 0);
+    if (timing) this.sailing.set(source, { timing, release });
     sources.add(source);
     return source;
+  }
+
+  private crossing(ctx: AudioContext, cue: Cue, point: SoundPosition, motion: Crossing, rate: number) {
+    const bus = this.buses!.effects, now = ctx.currentTime;
+    if (motion.phase === "hold") {
+      this.start(ctx, cue === "step" ? "hold" : cue, false, bus, rate, undefined, { at: now });
+      return;
+    }
+    const group = cue === "unison" && motion.together ? [point, ...motion.together] : [point];
+    const handoff = cue === "exchange";
+    const x = handoff ? point.fromX ?? point.x : group.reduce((s, p) => s + p.x, 0) / group.length;
+    const instant = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const span = instant ? 0 : Math.max(0, motion.ms / 1000);
+    // Account for UI work (including saving the winning plan) since drawChart.
+    const start = now - Math.max(0, performance.now() - motion.started) / 1000;
+    const end = start + span;
+    const depart = Math.max(now, start + (motion.pickup ? .34 * span : 0));
+    const travel = end - depart;
+    if (cue === "step") {
+      const onWater = motion.phase === "sail" ? "wake" : "step";
+      this.start(ctx, onWater, false, bus, rate, travel > .06 ? point : { x },
+        travel > .06 ? { at: depart, travel } : { at: now });
+      return;
+    }
+
+    // Reserve a voice for the event itself even with three arrivals at once.
+    for (const [i, hull] of group.entries()) {
+      if (this.effects.size >= 3 || travel <= .06) break;
+      const when = i ? now : depart;
+      this.start(ctx, "wake", false, bus, i ? hullRate(hull.boat) : rate, hull,
+        { at: when, travel: end - when });
+    }
+    const contact = start + span * (handoff ? .34 : .98);
+    const at = Math.max(now, contact - (impact[cue] ?? 0) / rate);
+    this.start(ctx, cue, false, bus, rate, { x }, { at });
   }
 
   play(cue: Cue, position?: SoundPosition) {
@@ -295,17 +382,18 @@ export class Signal {
     const at = this.ctx.currentTime;
     const last = this.last.get(cue);
     if (last && at - last.at < .045) return;
+    if (voyage.has(cue)) this.cancelCrossing(at);
     if (this.effects.size >= 4) {
-      if (!["win", "chapter", "seal", "souvenir", "radio", "rescue", "error", "collision", "tide"].includes(cue)) return;
+      if (!priority.has(cue)) return;
       this.stopEffects();
     }
     try {
       const variant = last ? (last.variant + 1) % 4 : 0;
       this.last.set(cue, { at, variant });
       // A lower, heavier hull for B and a lighter one for C. Reuse PCM.
-      const hull = position?.boat === "B" ? .885 : position?.boat === "C" ? 1.125 : 1;
-      const rate = hull * [1, .949, 1.044, .978][variant];
-      this.start(this.ctx, cue, false, this.buses!.effects, rate, position);
+      const rate = hullRate(position?.boat) * [1, .949, 1.044, .978][variant];
+      if (position?.motion) this.crossing(this.ctx, cue, position, position.motion, rate);
+      else this.start(this.ctx, cue, false, this.buses!.effects, rate, position, voyage.has(cue) ? { at } : undefined);
     } catch {
       // A broken audio device must never interrupt stamping or saving.
       this.unavailable();
