@@ -1,0 +1,148 @@
+/* One set of controls moves between the sheet and the bridge. Nothing floats
+   over the map, the focus ring, or the bottom row of the timetable. */
+#edit-tick { display: none }
+@media (max-width: 960px) {
+  :root {
+    --coast-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --coast-y: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+  }
+  .wrap { max-width: calc(100% - 2 * var(--coast-x)) }
+  #storm-room { padding-inline: max(2%, var(--coast-x)) }
+  dialog:is(#logbook,#album,#chartbook,#soundings,#radio-room) {
+    max-width: calc(100% - 2 * var(--coast-x));
+    max-height: min(96dvh, 100dvh - 2 * var(--coast-y));
+  }
+  button, .deck-links a, summary { touch-action: manipulation }
+  .selectbox select, .row select, #storm-command { font-size: 16px }
+  .deck-links {
+    display: grid;
+    grid-template-columns: 1.15fr .9fr 1.27fr;
+    gap: 6px;
+    margin-top: 11px;
+  }
+  .deck-links a, .deck-links button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 46px;
+    padding: 6px 3px;
+    font: 650 14px/1.2 system-ui;
+  }
+  .deck-links a {
+    color: #10565a;
+    text-decoration: none;
+    background: #fffdf6;
+    border: 1px solid #a0b6a8;
+    border-radius: 7px;
+  }
+  .deck-links a:active { background: #cde7dc }
+  .deck-links .primary { gap: 5px }
+  .plan-links { margin: 0 }
+  #plan-bridge { background: var(--teal); color: var(--paper); border-color: #094a51 }
+  #chart-panel #edit-tick { display: inline-flex; font-size: 13px; padding-inline: 9px }
+  #chart-panel #map-run { display: inline-flex }
+  #map, #storm-map {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior-x: contain;
+    touch-action: manipulation;
+  }
+  .departures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(121px,100%),1fr));
+    gap: 6px;
+  }
+  #chart-panel .departures { margin: 0 10px 9px }
+  #bridge-departures .departures { margin-top: 7px }
+  #storm-departures { padding: 0 8px 8px }
+  .departures button {
+    min-height: 48px;
+    padding: 6px;
+    gap: 4px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    color: #114e51;
+    background: linear-gradient(#fff9df, #ffedbd);
+    border-color: #cda054;
+    box-shadow: inset 0 -2px #b8833126;
+  }
+  .departures small {
+    padding: 3px 6px;
+    color: #faffef;
+    background: #16595d;
+    border-radius: 12px;
+    font: 650 12px/1.25 system-ui;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .departures button:active { background: #ffd379 }
+  #sound-seek, #storm-sounding, #bridge-play > button { min-width: 44px }
+  #sound-seek { height: 44px }
+  #storm-lights { display: grid; grid-template-columns: repeat(8,minmax(44px,1fr)); gap: 4px }
+  #storm-lights button { width: auto; min-width: 44px }
+}
+@media (max-width: 720px) {
+  #storm-map.wide > svg { width: clamp(580px,155%,900px) }
+  .chartfoot { gap: 6px 10px; padding-block: 8px }
+  #chart-panel #zoom { margin: 0 }
+}
+@media (max-width: 415px) {
+  #storm-lights { grid-template-columns: repeat(4,minmax(44px,1fr)) }
+}
+@media (max-width: 360px) {
+  .deck-links a, .deck-links button { font-size: 13px }
+  .deck-links .icon { width: 16px; height: 16px }
+  .deck-links { gap: 4px }
+  #chart-panel #edit-tick { padding-inline: 5px }
+}
+
+/* Keep the chart still when the number of available ports changes. */
+@media (max-width: 820px) and (orientation: portrait), (max-width: 559px) {
+  #bridge[open] { align-items: start }
+  #bridge-body { gap: 6px }
+  #bridge-fleet button { overflow-wrap: anywhere }
+  #bridge-plot .course-buttons { gap: 5px }
+  #bridge-play { gap: 5px; flex-wrap: nowrap }
+  #bridge-play #map-run { min-width: 76px }
+  #bridge-chart .charthead { padding-block: 4px }
+  #helm { padding: 8px }
+}
+@media (max-width: 420px) and (max-height: 680px) {
+  #bridge-fleet:has(> :nth-child(2)) button { display: flex; flex-direction: column; gap: 1px }
+  #bridge-fleet:has(> :nth-child(2)) svg { display: none }
+  #bridge-head small { display: none }
+  #bridge-plot #course-note { font-size: 12px; margin-bottom: 4px }
+  #bridge-plot .course { padding-block: 4px }
+}
+
+/* A short screen has space next to the chart for the helm. Leave the
+   timeline and playback controls reachable while the orders scroll. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  #bridge[open] { align-items: start }
+  #helm { max-height: calc(100dvh - 67px - env(safe-area-inset-bottom, 0px)) }
+  #bridge-body { grid-template-columns: minmax(0,1fr) clamp(232px,35vw,324px) }
+  #bridge-play { gap: 4px; flex-wrap: nowrap }
+  #bridge-play #map-run { min-width: 66px }
+  #bridge-plot .course-buttons { gap: 4px }
+  #bridge-chart #map svg { max-height: calc(100dvh - 175px - env(safe-area-inset-bottom, 0px)) }
+  #bridge-chart #map.large svg { min-width: 0; width: 100% }
+  #bridge-chart .charthead { padding: 2px 6px }
+  #bridge-chart #clock { font-size: 12px }
+  #bridge-seek .timeline { margin: 0 8px; gap: 5px }
+  #bridge-seek .timeline > span:first-child, #bridge-seek #seek-time { display: none }
+  #bridge-fleet:has(> :nth-child(2)) button { gap: 1px; overflow-wrap: anywhere }
+  #bridge-fleet button { min-height: 44px }
+  #bridge-plot #undo span { display: none }
+  #bridge-plot #undo .icon { display: block }
+  #bridge-plot #course-note { min-height: 0 }
+  #bridge-title { overflow-wrap: anywhere }
+  #bridge-head { min-width: 0 }
+  #bridge-zoom { display: none }
+  #chart-panel #map:not(.large) > svg { max-height: 67dvh }
+  #storm-map:not(.wide) > svg { max-height: 54dvh }
+  .storm-controls { padding-block: 5px }
+  #mixer { max-height: calc(100dvh - 90px - var(--coast-y, 0px)) }
+}

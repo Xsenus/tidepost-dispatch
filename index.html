@@ -121,6 +121,10 @@
           <h1 id="title" tabindex="-1"></h1>
           <p id="brief"></p>
           <nav class="deck-links" aria-label="Перейти на рабочее место">
+            <button id="phone-play" class="primary" aria-haspopup="dialog" aria-controls="bridge" aria-label="Играть на мостике">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17h15l-3 4H7zM11 14H3l8-12zM14 14V5l6 9z"/></svg>
+              Играть
+            </button>
             <a href="#chart-panel">К карте</a><a href="#planner">К расписанию</a>
           </nav>
         </div>
@@ -211,6 +215,7 @@
             <span><i class="busy-key"></i>Занято</span>
             <span id="course-key" hidden>➤ Курс</span>
             <span id="tide-period"></span>
+            <button id="edit-tick" aria-controls="rows">К приказу</button>
             <button id="zoom" aria-pressed="false" aria-label="Увеличить карту" aria-controls="map">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg>
             </button>
@@ -232,6 +237,7 @@
               </button>
             </div>
           </div>
+          <div class="departures" id="departures" role="group" aria-label="Куда отправить лодку · такт прибытия" hidden></div>
           <div id="pilot">
             <button id="pilot-toggle" aria-expanded="false" aria-controls="pilot-panel">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M6 18l4-8 8-4-4 8zM10 10l4 4"/></svg>
@@ -342,6 +348,10 @@
             <button type="button" id="review-error" aria-describedby="result" hidden>К такту ошибки</button>
           </div>
         </section>
+          <nav class="deck-links plan-links" aria-label="Из расписания">
+            <a href="#title">Задание</a><a href="#chart-panel">К карте</a>
+            <button id="plan-bridge" aria-haspopup="dialog" aria-controls="bridge">На мостик</button>
+          </nav>
           <button id="beacon-open" aria-haspopup="dialog" aria-controls="storm-room">
             <svg viewBox="0 0 246 126" aria-hidden="true">
               <defs>
@@ -521,6 +531,7 @@
               <button id="storm-sounding" aria-controls="soundings" aria-haspopup="dialog" aria-label="Лоцман" title="Сравнить ходы с Лоцманом"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v8m0 6v8M1 12h8m6 0h8M4 4l6 6m4 4 6 6M4 20l6-6m4-4 6-6" stroke-linecap="round"/></svg><span>Лоцман</span></button>
               <button id="storm-speed" aria-label="Скорость рейса">1×</button>
             </div>
+            <div class="departures" id="storm-departures" role="group" aria-label="Куда отправить лодку · такт прибытия" hidden></div>
             <div class="storm-report">
               <div id="storm-result" role="status" tabindex="-1"></div>
               <button id="storm-next" hidden>Следующий рейс</button>
@@ -619,6 +630,7 @@
                 <button id="bridge-continue" class="primary"></button>
                 <button id="bridge-restart">В начало</button>
               </div>
+              <div id="bridge-departures"></div>
               <div id="bridge-pilot"></div>
               <div id="bridge-passages"></div>
               <button id="bridge-plan">К расписанию</button>

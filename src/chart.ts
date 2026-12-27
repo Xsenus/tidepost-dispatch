@@ -120,6 +120,14 @@ interface Scene {
 
 const scenes = new WeakMap<HTMLElement, Scene>();
 
+// Once on zoom-in only. Leave subsequent panning entirely to the player.
+export function centerBoat(map: HTMLElement) {
+  const scene = scenes.get(map);
+  if (!scene || scene.svg.parentElement !== map) return;
+  const boat = scene.fleet.find(p => p.hull.id === scene.active);
+  if (boat) map.scrollLeft = scene.svg.getBoundingClientRect().width * boat.x / 500 - map.clientWidth / 2;
+}
+
 function clearPoint(scene: Scene) {
   const pointing = scene.pointing;
   if (!pointing) return;
@@ -181,6 +189,15 @@ function chartEvents(svg: SVGSVGElement, container: HTMLElement) {
   });
   svg.addEventListener("pointerout", e => {
     if (e.pointerType !== "touch" && port(e.target)) pointCourse(container, port(e.relatedTarget));
+  });
+  // Touch has no hover. Flash the route while the finger is down. Native
+  // scrolling cancels the preview, and only the normal click commits a move.
+  svg.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch" && container.hasAttribute("data-inspectable"))
+      pointCourse(container, e.isPrimary ? port(e.target) : undefined);
+  });
+  svg.addEventListener("pointerup", e => {
+    if (e.pointerType === "touch" && container.hasAttribute("data-inspectable")) pointCourse(container);
   });
   svg.addEventListener("pointercancel", () => pointCourse(container));
   svg.addEventListener("focusin", e => pointCourse(container, port(e.target)));

@@ -32,7 +32,9 @@ import { guide, challenge } from "./guide.ts";
 import { simulate, type Problem, type Run } from "./core.ts";
 import { levels, boatName, chapter, study } from "./levels.ts";
 import { loadSave, fresh, createWriter, type SaveChange } from "./save.ts";
-import { drawChart, settleChart } from "./chart.ts";
+import { centerBoat, drawChart, settleChart } from "./chart.ts";
+import { mountDepartures } from "./departures.ts";
+import "./phone.css";
 import { mountCampaignNavigation } from "./campaign-nav.ts";
 import { reviewTarget } from "./result-actions.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -306,6 +308,9 @@ const bridge = mountBridge(sound,
     sound.play("select");
     render();
   }, winTarget);
+const showDepartures = mountDepartures($("departures"), $("map-run"), port, id => {
+  if (!started && options.has(id)) edit(cursor, id, true);
+});
 const navigatorPanel = mountPilot(sound, at => {
   resetPreview();
   cursor = at;
@@ -413,6 +418,7 @@ function draw(focusTerminal = false, advanced = false) {
   const projection = !started ? forecast(level, plan(), cursor, active, full) : undefined;
   const f = projection?.frame ?? r.frames.at(-1)!;
   options = projection?.options ?? new Map();
+  showDepartures(options, boatName(active));
   preview = r.status;
   // Text counterpart to the chart; not live, so auto-play does not read every hull aloud.
   const positions = $("positions").children;
@@ -426,6 +432,8 @@ function draw(focusTerminal = false, advanced = false) {
   drawChart($("map"), level, f, problem ?? projection?.problem, active,
     advanced ? Math.round(320 / speed) : 200, [...options.keys()], started ? undefined : plan(), full);
   const position = advanced ? passageSound(level, r.frames, tick, Math.round(320 / speed)) : undefined;
+  $("edit-tick").hidden = started;
+  if (!started) $("edit-tick").textContent = "К такту " + Math.min(cursor, level.horizon - 1);
   $("course-key").hidden = started || !$("map").querySelector("[data-course]");
   updateFleet(full);
   showRelays(level, plan(), full, f, !started);
@@ -477,7 +485,7 @@ function draw(focusTerminal = false, advanced = false) {
     : nextPort ? "Такт " + f.tick + " · " + boatName(active) + " → " + port(nextPort) + ". Выберите такт для правки."
     : source && source.arrived === null ? "Сначала доставьте письмо лодкой «" + boatName(source.id) + "»."
     : source && source.arrived === f.tick ? "Письмо в порту. Забрать его можно с такта " + (f.tick + 1) + "."
-    : options.size ? "Такт " + f.tick + " · Укажите на карте, куда пойдёт «" + boatName(active) + "»."
+    : options.size ? "Такт " + f.tick + " · Выберите порт для лодки «" + boatName(active) + "»."
     : "Такт " + f.tick + " · Нет доступного выхода. Проверьте прилив, срок и другие лодки.";
   for (const [i, dot] of Array.from($("tides").children).entries())
     dot.classList.toggle("high", i === f.tick % level.period);
@@ -649,8 +657,9 @@ $("map").onclick = event => {
   if (started || !(event.target instanceof Element)) return;
   const id = event.target.closest("[data-port][data-open]")?.getAttribute("data-port");
   if (id && options.has(id)) edit(cursor, id, true);
-  else tideTable.inspect(event.target);
+  else tideTable.inspect(event.target, event);
 };
+$("edit-tick").onclick = () => focusResultTarget($("move-" + Math.min(cursor, level.horizon - 1)));
 $("wait").onclick = () => edit(cursor, "", true);
 function replayEdit(action: "undo" | "redo") {
   if (running) return;
@@ -678,9 +687,11 @@ function zoom(enlarge: boolean) {
   const map = $("map");
   map.classList.toggle("large", enlarge);
   if (enlarge) {
+    centerBoat(map);
     map.tabIndex = 0;
     map.setAttribute("aria-describedby", "pan");
   } else {
+    if (map.hasAttribute("tabindex")) map.scrollLeft = 0;
     map.removeAttribute("tabindex");
     map.removeAttribute("aria-describedby");
   }
@@ -772,6 +783,10 @@ function buildBoard() {
       cursor = t;
       sound.play("select");
       draw();
+      if (window.matchMedia("(max-width: 960px)").matches) {
+        $("chart-panel").focus({ preventScroll: true });
+        $("chart-panel").scrollIntoView({ block: "start", behavior: "instant" });
+      }
     };
     cap.textContent = "Такт " + t;
     const phase = document.createElement("small");

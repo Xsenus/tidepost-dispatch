@@ -158,9 +158,24 @@ export function mountTides(panel: HTMLDetailsElement, map: HTMLElement, sound: S
     active = boat;
     refresh();
   }
-  function inspect(target: Element) {
-    const gate = target.closest("[data-gate]");
-    if (!gate || !map.hasAttribute("data-inspectable")) return;
+  function inspect(target: Element, click: MouseEvent) {
+    if (!map.hasAttribute("data-inspectable")) return;
+    let gate = target.closest("[data-gate]");
+    // The SVG buoy may be only 14 CSS pixels wide. Pick the closest centre
+    // on a touch miss, never a port. No layout reads during playback or pan.
+    if (!gate && !target.closest("[data-port]") && click instanceof PointerEvent && click.pointerType === "touch") {
+      let distance = 22;
+      for (const buoy of map.querySelectorAll<SVGGElement>("[data-gate]")) {
+        const m = buoy.getScreenCTM();
+        if (!m) continue;
+        const d = Math.hypot(m.e - click.clientX, m.f - click.clientY);
+        if (d < distance) {
+          gate = buoy;
+          distance = d;
+        }
+      }
+    }
+    if (!gate) return;
     pick.selectedIndex = Number(gate.getAttribute("data-gate"));
     panel.open = true;
     refresh();

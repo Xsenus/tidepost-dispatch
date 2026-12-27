@@ -2,7 +2,8 @@ import "./storm.css";
 import type { mountSounding } from "./sounding-view.ts";
 import { beacons } from "./beacons.ts";
 import { chapter, levels, boatName } from "./levels.ts";
-import { drawChart, settleChart } from "./chart.ts";
+import { centerBoat, drawChart, settleChart } from "./chart.ts";
+import { mountDepartures } from "./departures.ts";
 import { boatMiniature } from "./chart-boats.ts";
 import { simulate, type Plan, type Run } from "./core.ts";
 import { commands, mountOrders, type Cell } from "./orders.ts";
@@ -68,6 +69,10 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
   let calls: ReturnType<typeof fleetForecast>;
   let flags: boolean[], options = new Map<string, number>();
   const port = (id: string) => level.ports.find(p => p.id === id)!.name;
+
+  const showDepartures = mountDepartures($("storm-departures"), $("storm-run"), port, id => {
+    if (phase === "plan" && options.has(id)) order(id, true);
+  });
 
   function progress() {
     flags = collection.tasks.map(book.saved);
@@ -151,6 +156,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     const f = preview?.frame ?? full.frames[tick];
     const task = collection.tasks[current];
     options = preview?.options ?? new Map();
+    showDepartures(options, boatName(cell.boat));
     const blocked = phase === "result" ? full.problem : preview?.problem;
     drawChart(map, level, f, blocked, cell.boat, advance ? 320 / speed : heldDraft ? 0 : 160,
       [...options.keys()], edit ? draft : undefined, full,
@@ -181,7 +187,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
         blocked ? "Проверьте приказы с такта " + f.tick + ". Можно запустить рейс для разбора." :
         hull.arrived !== null ? "Письмо у цели. Выберите следующую лодку." :
         !hull.port ? "В пути до порта «" + port(hull.dest) + "» · такт " + hull.eta + "." :
-        options.size ? boatName(cell.boat) + " в порту «" + port(hull.port) + "». Выберите светлую табличку на карте." :
+        options.size ? boatName(cell.boat) + " в порту «" + port(hull.port) + "». Выберите порт назначения." :
         ship.from && !hull.eta && f.hulls.find(h => h.id === ship.from)!.arrived === null
           ? "Дождитесь письма от лодки «" + boatName(ship.from) + "»." :
         ship.from && !hull.eta && f.hulls.find(h => h.id === ship.from)!.arrived === f.tick
@@ -249,8 +255,13 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
   function zoom(on: boolean) {
     $("storm-zoom").setAttribute("aria-pressed", String(on));
     map.classList.toggle("wide", on);
-    if (on) map.tabIndex = 0;
-    else map.removeAttribute("tabindex");
+    if (on) {
+      centerBoat(map);
+      map.tabIndex = 0;
+    } else {
+      if (map.hasAttribute("tabindex")) map.scrollLeft = 0;
+      map.removeAttribute("tabindex");
+    }
   }
   const panel = $<HTMLDetailsElement>("storm-tides");
   const tides = mountTides(panel, map, sound, at => {
@@ -486,7 +497,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
   map.onclick = e => {
     const id = e.target instanceof Element && e.target.closest("[data-open][data-port]")?.getAttribute("data-port");
     if (id && options.has(id)) order(id, true);
-    else if (phase === "plan" && e.target instanceof Element) tides.inspect(e.target);
+    else if (phase === "plan" && e.target instanceof Element) tides.inspect(e.target, e);
   };
   $("storm-wait").onclick = () => order("", true);
   $("storm-undo").onclick = () => undo(false);

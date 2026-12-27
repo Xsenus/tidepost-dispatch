@@ -28,6 +28,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
   const seek = get("review-seek") as HTMLInputElement;
   let report: Debrief | undefined;
   let fromPlanner = false;
+  let opener = get("bridge-toggle");
   let current: Level | undefined;
 
   // Only one chart, mixer and pilot can be active. Keep their nodes, handlers,
@@ -50,7 +51,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
       get("bridge-number").textContent = "Мостик  /  " + level.id.slice(3);
       get("bridge-title").textContent = level.title;
       get("bridge-brief").textContent = level.brief;
-      get("helm").scrollTop = 0;
+      room.scrollTop = get("helm").scrollTop = 0;
       fleet.replaceChildren(...level.boats.map(b => {
         const btn = document.createElement("button");
         btn.innerHTML = boatMiniature(b.id);
@@ -90,10 +91,11 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
     }
   }
 
-  function open(planner: boolean) {
+  function open(planner: boolean, source = planner ? "review" : "bridge-toggle") {
     if (room.open) return;
     pause();
     fromPlanner = planner;
+    opener = get(source);
     move(select(".mix"), "bridge-mix");
     for (const selector of [".charthead", "#map", ".chartfoot"]) move(select(selector), "bridge-water");
     move(get("zoom"), "bridge-zoom");
@@ -101,6 +103,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
     move(get("relays"), "bridge-relays");
     move(select(".course"), "bridge-plot");
     move(get("map-run"), "bridge-play");
+    move(get("departures"), "bridge-departures");
     move(get("pilot"), "bridge-pilot");
     move(get("passages"), "bridge-passages");
     room.showModal();
@@ -118,7 +121,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
     for (const [node, marker] of markers) marker.replaceWith(node);
     markers.clear();
     current = undefined;
-    if (restore) get(fromPlanner ? "review" : "bridge-toggle").focus();
+    if (restore) (opener.getClientRects().length ? opener : get("bridge-toggle")).focus();
   }
 
   function show(at: number, silent = false) {
@@ -191,7 +194,8 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
       get("bridge-review").focus();
     }
   }
-  get("bridge-toggle").onclick = () => open(false);
+  for (const id of ["bridge-toggle", "phone-play", "plan-bridge"])
+    get(id).onclick = () => open(false, id);
   get("bridge-close").onclick = () => close();
   get("bridge-restart").onclick = () => { get("rewind").click(); get("map-run").focus(); };
   get("bridge-plan").onclick = () => {
