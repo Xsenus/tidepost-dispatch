@@ -97,4 +97,19 @@ function playableRecipes() {
   };
 }
 
-export default { base: './', plugins: [playableRecipes()] };
+// Discard indentation between complete SVG elements before template
+// literals become JS strings. Preserve labels, path data and CSS spacing.
+function compactCharts() {
+  return {
+    name: "tidepost-chart-whitespace",
+    apply: "build",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/\/src\/chart(?:-[a-z-]+)?\.ts$/.test(id)) return;
+      const compact = code.replace(/>\r?\n[ \t]+(?=<[a-zA-Z/])/g, ">");
+      if (compact !== code) return { code: compact, map: null };
+    },
+  };
+}
+
+export default { base: './', plugins: [compactCharts(), playableRecipes()] };

@@ -19,10 +19,10 @@ function batch(node) {
     const number = Number(id.value.slice(3));
     const tide = period?.value ?? 4;
     if (number !== Number(node.elements[0].elements[0].value.slice(3)) + rows.length ||
-        version.value < 0 || version.value > 9 || tide < 3 || tide > 6 || tier.value < 1 || tier.value > 5) return;
-    // Version digit + 20 difficulty/tide combinations. The first contract
-    // number and array order identify all of the rows in a contiguous batch.
-    const header = version.value + String.fromCharCode(65 + (tier.value - 1) * 4 + tide - 3);
+        version.value < 1 || version.value > 3 || tide < 3 || tide > 6 || tier.value < 1 || tier.value > 5) return;
+    // Three revisions × five tiers × four periods fit in one ASCII byte.
+    // Unrecognised revisions keep the original array rather than truncating.
+    const header = String.fromCharCode(48 + (version.value - 1) * 20 + (tier.value - 1) * 4 + tide - 3);
     rows.push({ header, prose, map: [places.value, lanes.value, boats.value] });
   }
   return { start: node.start, end: node.end, names, rows, first: Number(node.elements[0].elements[0].value.slice(3)) };
@@ -108,11 +108,12 @@ export function packProse(code, tree) {
     const __postalNotes = __expand(${JSON.stringify(extras)});
     function __postal(names, first, data) {
       return data.split("\\n").map((row, offset) => {
-        const [ports, lanes, boats, text] = row.slice(2).split("|");
-        const flags = row.charCodeAt(1) - 65;
+        const [ports, lanes, boats, text] = row.slice(1).split("|");
+        const header = row.charCodeAt(0) - 48;
+        const flags = header % 20;
         const id = "TP-" + String(first + offset).padStart(4,"0");
         const [title, brief, hint] = __expand(text);
-        return [id, +row[0], title, brief, hint, "", 1 + (flags >> 2), "", [names, ports], lanes, boats, 3 + (flags & 3)];
+        return [id, 1 + Math.floor(header / 20), title, brief, hint, "", 1 + (flags >> 2), "", [names, ports], lanes, boats, 3 + (flags & 3)];
       });
     }
   `;

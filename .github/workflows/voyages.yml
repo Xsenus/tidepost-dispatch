@@ -46,9 +46,10 @@ jobs:
           echo "$RUNNER_TEMP/browser/bin" >> "$GITHUB_PATH"
       - name: Play all 16 captain's logs and verify saved progress
         run: python -u qa/shift_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
-      - name: Check wildlife, signals and offline music
+      - name: Check animations, wildlife, signals and offline music
         run: |
           python -u qa/chart_fauna.py --dist "$SITE"
+          python -u qa/motion_smoke.py --dist "$SITE"
           python -u qa/audio_soundings.py --dist "$SITE"
           python -u qa/music_smoke.py --dist "$SITE" --html "$RUNNER_TEMP/tidepost.html"
       - name: Repair orders, replay storm detours and return voyages

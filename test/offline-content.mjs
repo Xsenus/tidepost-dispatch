@@ -5,6 +5,7 @@ export { bearings, watches } from "../src/unison.ts";
 export { lessons } from "../src/training.ts";
 export { commissions } from "../src/commissions.ts";
 export { rescues } from "../src/rescues.ts";
+export { shifts } from "../src/shift.ts";
 export { expeditions } from "../src/expeditions.ts";
 export { storms } from "../src/storm.ts";
 export { returns } from "../src/return-trip.ts";

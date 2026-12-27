@@ -103,9 +103,11 @@ test("slips exchange times on one boat only and cannot erase the printed log", (
 test("invalid and unavailable saves preserve prior data and session wins", () => {
   const task = shifts[0], l = levels[task.index];
   for (const raw of ["null", "{}", "{", "[2,4]", "[4,-1]", "[4,2,2]", "0".repeat(600)]) {
-    const log = shiftLog({ getItem: () => raw, setItem: () => assert.fail() });
+    let writes = 0;
+    const log = shiftLog({ getItem: () => raw, setItem: () => writes++ });
     assert.equal(log.solved(l, task), false);
     assert.equal(log.record(l, task, [4, 2]), false);
+    assert.equal(writes, 0);
     assert.equal(log.solved(l, task), true);
   }
   const limited = shiftLog({ getItem: () => null, setItem: () => { throw Error("storage full"); } });
