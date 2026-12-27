@@ -12,6 +12,7 @@ const durationMs = {
   watch: 647, patrol: 291, beacon: 809, allClear: 1234,
   doorstep: 582, postbag: 272, welcome: 823, homecoming: 1263, chartbook: 302,
   sounding: 347, bearing: 141, shoal: 173, passage: 288,
+  fairway: 201, mooring: 179,
   swell: 11300, bay: 11900, fjord: 8300, rain: 7900, moon: 9100,
   lagoon: 8700, aurora: 10700, basalt: 8900, reef: 9700, storm: 15700, harbour: 13700,
 };
@@ -37,8 +38,11 @@ const bright = new Set<Sample>(["paper", "plot", "erase", "rewind", "leaf", "con
 
 export function synthesize(ctx: AudioContext, name: Sample) {
   const stereo = scenes.some(s => s.sample === name);
-  // The two longer loops have their detail in the lower frequency bands.
-  const rate = name === "storm" || name === "harbour" ? 8000 : name === "swell" || stereo ? 12000
+  // The three dry taps have no noise layer and no resonance above
+  // 865 Hz. Store them at the lower rate used by the two long loops.
+  const rate = name === "storm" || name === "harbour" ||
+    name === "select" || name === "wait" || name === "error" ? 8000
+    : name === "swell" || stereo || name === "fairway" || name === "mooring" ? 12000
     : bright.has(name) ? 24000 : 18000;
   const ms = rate / 1000;
   const buffer = ctx.createBuffer(stereo ? 2 : 1, durationMs[name] * ms, rate);
@@ -357,6 +361,25 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       ring(214, 103, 265, .104, 158);
       ring(242, 183, 1207, .066, 1181);
       ring(242, 98, 2588, .028);
+      break;
+    case "fairway":
+      // One small buoy bell, two contacts of the same clapper.
+      // Its return stroke is softer, over water passing the hull.
+      for (const at of [0, 78]) {
+        const gain = at ? .058 : .068;
+        ring(at, at ? 120 : 111, 794, gain);
+        ring(at + 2, 86, 2079, gain * .23);
+        ring(at + 4, 74, 801, gain * .31);
+      }
+      wash(15, 181, .072, .4, .049, [0, .64, .27, .84, .39, 0]);
+      break;
+    case "mooring":
+      // The line drags taut. A single hollow float nudges the boom
+      // in the quiet gap between the two taps of an open window.
+      wash(0, 166, .113, .47, .082, [0, .27, .53, 1, .47, .23, .28, .09, 0]);
+      ring(0, 69, 389, .033, 667);
+      ring(47, 130, 244, .087, 144);
+      ring(53, 79, 475, .038, 271);
       break;
     case "window":
       // Index the tide dial, then let a small wash through the gate.

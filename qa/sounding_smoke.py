@@ -28,7 +28,7 @@ PLAN = """({start, end, mode}) => {
     const original=host.querySelector("svg");
     const counter=el(mode?"storm-score":"progress");
     const key=(mode||"campaign")+" "+(i+1);
-    const value=n=>n+" / "+(mode==="beacon"?24:mode?32:1000);
+    const value=n=>n+" / "+(mode?32:1000);
     if (counter.textContent!==value(i)) throw Error(key+" pre-existing score");
     tap(mode?"storm-sounding":"sounding-open");
     const map=el("sound-map").querySelector("svg");
@@ -63,7 +63,7 @@ def check(dist, channel):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url, timeout=90000)
-        for mode, entry, length in [("beacon", "beacon-open", 24), ("storm", "storm-open", 32),
+        for mode, entry, length in [("beacon", "beacon-open", 32), ("storm", "storm-open", 32),
                                     ("home", "return-open", 32), ("", "", 1000)]:
             if entry:
                 page.locator("#" + entry).click()
@@ -79,10 +79,10 @@ def check(dist, channel):
             if entry:
                 page.locator("#storm-close").click()
         page.reload()
-        for key, total in [("progress", 1000), ("watch-total", 32), ("return-total", 32), ("beacon-total", 24)]:
+        for key, total in [("progress", 1000), ("watch-total", 32), ("return-total", 32), ("beacon-total", 32)]:
             assert page.locator("#" + key).inner_text() == f"{total} / {total}"
         assert not errors, errors
-        print("PASS 1088 independently planned and played voyages, stamps intact after reload")
+        print("PASS 1096 independently planned and played voyages, stamps intact after reload")
 
 
 if __name__ == "__main__":

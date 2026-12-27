@@ -1,4 +1,8 @@
-import type { Lane, Level } from "./core.ts";
+import type { Lane, Level, Plan, Run } from "./core.ts";
+import type { Signal } from "./audio.ts";
+import { traffic } from "./traffic.ts";
+import { boatMiniature } from "./chart-boats.ts";
+import { boatName } from "./levels.ts";
 
 export type Window = { tick: number; eta: number; closed?: number; beyond: boolean };
 
@@ -23,58 +27,145 @@ export function describe(row: Window[], tick: number, period: number) {
     (next ? "Ближайший выход на такте " + next.tick + "." : "Других окон в расписании нет.");
 }
 
-// Sync the channel picker on contract changes. A native details toggle is
-// queued, so it can run after the user selects a channel on reopening.
-// Only build the larger table of departure times while the panel is open.
-export function mountTides(jump: (tick: number) => void) {
-  const panel = document.querySelector<HTMLDetailsElement>("#passages")!;
-  const pick = document.querySelector<HTMLSelectElement>("#channel")!;
-  const grid = document.getElementById("windows")!;
-  const note = document.getElementById("window-note")!;
-  let level: Level, displayed: Level | undefined, shown: Lane | undefined;
+// Both charts use the same inspection panel. Keep the buttons mounted
+// while seeking and don't simulate alternative departures when collapsed.
+export function mountTides(panel: HTMLDetailsElement, map: HTMLElement, sound: Signal,
+  jump: (tick: number) => void) {
+  const pick = panel.querySelector("select")!;
+  const grid = panel.querySelector<HTMLElement>(".sailing-times")!;
+  const note = panel.querySelector<HTMLElement>(".window-note")!;
+  const view = panel.querySelector<HTMLElement>(".lane-view")!;
+  const template = document.querySelector<HTMLTemplateElement>("#fairway-view")!;
+  view.append(template.content.cloneNode(true));
+  const coast = view.querySelector<HTMLElement>(".lookout")!;
+  const ship = view.querySelector<HTMLElement>(".crossing-boat")!;
+  const bulletin = view.querySelector(".lane-bulletin span")!;
+  const next = view.querySelector("button")!;
+  let level: Level, plan: Plan, full: Run, active: string, at: number;
+  let shown: Run | undefined, selection = "", watched: Element | null = null;
   let times: Window[] = [];
-  let at = 0;
-  function refresh() {
-    if (!level) return;
-    if (displayed !== level) {
-      displayed = level;
-      shown = undefined;
-      grid.replaceChildren();
-      note.textContent = "";
-      const port = (id: string) => level.ports.find(p => p.id === id)!.name;
-      pick.replaceChildren(...level.lanes.map((e,i) =>
-        new Option(port(e.a) + " ↔ " + port(e.b) + " · " + e.length + (e.length === 1 ? " такт" : " такта"), String(i))));
-      const start = level.boats[0].start;
-      pick.selectedIndex = Math.max(0, level.lanes.findIndex(e =>
-        e.phases.length < level.period && (e.a === start || e.b === start)));
-    }
-    if (!panel.open) return;
+  let row: ReturnType<typeof traffic> = [];
+  const port = (id: string) => level.ports.find(p => p.id === id)!;
+  const usable = (state: string) => state === "free" || state === "planned";
+
+  function preview(tick: number) {
+    const { state, to, trip } = row[tick];
     const lane = level.lanes[pick.selectedIndex];
-    if (shown !== lane) {
-      shown = lane;
+    const destination = trip?.to ?? to;
+    const x = destination ? port(destination).xy[0] : (port(lane.a).xy[0] + port(lane.b).xy[0]) / 2;
+    jump(tick);
+    sound.play(usable(state) ? "fairway" : "mooring", { x, boat: active });
+  }
+
+  function message(tick: number) {
+    const slot = row[tick];
+    if (!slot) return describe(times, tick, level.period);
+    const { trip, state, later, to } = slot;
+    const tide = "Прилив. " + describe(times, tick, level.period);
+    if (state === "conflict")
+      return "Встреча в проливе на такте " + tick + ". Проверьте приказы лодок " +
+        full.problem!.boats.join(", ") + ". " + tide;
+    if (trip) return boatName(trip.boat) + " · " + port(trip.from).name + " → " +
+      port(trip.to).name + ". Освободит пролив на такте " + trip.end + ". " + tide;
+    if (state === "unknown") return "Нет прогноза движения после остановки рейса. " + tide;
+    if (later) return boatName(later.boat) + " займёт пролив на такте " + later.start + ". " + tide;
+    if (state === "free") return boatName(active) + " может выйти в порт «" + port(to).name + "». " + tide;
+    return tide;
+  }
+
+  function refresh() {
+    watched?.removeAttribute("data-inspect");
+    watched = null;
+    if (!panel.open || !level) return;
+    const index = pick.selectedIndex;
+    const lane = level.lanes[index];
+    watched = map.querySelector('[data-lane="' + index + '"]');
+    watched?.setAttribute("data-inspect", "");
+    const key = index + "/" + active;
+    if (shown !== full || selection !== key) {
+      shown = full;
+      selection = key;
       times = windows(lane, level.period, level.horizon);
+      row = traffic(level, plan, full, index, active);
+      coast.querySelector("b")!.textContent = port(lane.a).name;
+      coast.querySelector("b:last-child")!.textContent = port(lane.b).name;
       grid.replaceChildren(...times.map(({ tick, eta, closed, beyond }) => {
         const button = document.createElement("button"), symbol = document.createElement("small");
+        const flag = document.createElement("b");
+        const { state, trip } = row[tick];
         button.textContent = String(tick);
         symbol.textContent = beyond ? "—" : closed !== undefined ? "×" : "→" + eta;
         button.toggleAttribute("data-outside", beyond);
         button.toggleAttribute("data-closed", closed !== undefined && !beyond);
-        button.append(symbol);
-        button.title = describe(times, tick, level.period);
+        button.dataset.traffic = state;
+        flag.textContent = state === "conflict" ? "!" : trip ? (trip.from === lane.a
+          ? trip.boat + " →" : "← " + trip.boat) : state === "free" ? "✓" : state === "crossing" ? "…" : "";
+        button.append(symbol, flag);
+        button.title = message(tick);
         button.setAttribute("aria-label", button.title + " Показать прогноз.");
-        button.onclick = () => jump(tick);
+        button.onclick = () => preview(tick);
         return button;
       }));
     }
-    for (const [i, child] of Array.from(grid.children).entries())
-      child.setAttribute("aria-pressed", String(i === at));
-    note.textContent = describe(times, at, level.period);
+    for (const [i, child] of Array.from(grid.children).entries()) {
+      const pressed = String(i === at);
+      if (child.getAttribute("aria-pressed") !== pressed) child.setAttribute("aria-pressed", pressed);
+    }
+    note.textContent = row[at] ? (grid.children[at] as HTMLButtonElement).title : message(at);
+    const option = row.find(s => s.tick >= at && usable(s.state));
+    bulletin.textContent = boatName(active) + (option
+      ? option.state === "planned" ? " · по плану" : " · ближайший выход"
+      : " · нет подходящего выхода");
+    next.hidden = !option;
+    if (option) {
+      next.textContent = "К такту " + option.tick;
+      next.onclick = () => {
+        preview(option.tick);
+        if (panel.open) (grid.children[option.tick] as HTMLButtonElement).focus();
+      };
+    }
+    const trip = row[at]?.trip;
+    coast.dataset.water = times[at] && !times[at].beyond && times[at].closed === undefined ? "open" : "closed";
+    ship.hidden = !trip;
+    if (trip) {
+      if (ship.dataset.vessel !== trip.boat) {
+        ship.dataset.vessel = trip.boat;
+        ship.innerHTML = boatMiniature(trip.boat);
+      }
+      const fraction = (at - trip.start + .5) / lane.length;
+      const forward = trip.from === lane.a;
+      ship.style.left = (24 + 52 * (forward ? fraction : 1 - fraction)) + "%";
+      ship.style.transform = "translateX(-50%) scaleX(" + (forward ? 1 : -1) + ")";
+    }
   }
-  panel.ontoggle = refresh;
-  pick.onchange = refresh;
-  return (current: Level, tick: number) => {
-    level = current;
+  panel.ontoggle = pick.onchange = refresh;
+  function paint(current: Level, draft: Plan, run: Run, boat: string, tick: number, editing: boolean) {
+    map.toggleAttribute("data-inspectable", editing);
+    note.setAttribute("aria-live", editing ? "polite" : "off");
+    if (level !== current) {
+      level = current;
+      shown = undefined;
+      pick.replaceChildren(...level.lanes.map((e,i) =>
+        new Option(port(e.a).name + " ↔ " + port(e.b).name + " · " + e.length +
+          (e.length === 1 ? " такт" : " такта"), String(i))));
+      const start = level.boats.find(b => b.id === boat)!.start;
+      pick.selectedIndex = Math.max(0, level.lanes.findIndex(e =>
+        e.phases.length < level.period && (e.a === start || e.b === start)));
+    }
+    plan = draft;
+    full = run;
     at = tick;
+    active = boat;
     refresh();
-  };
+  }
+  function inspect(target: Element) {
+    const gate = target.closest("[data-gate]");
+    if (!gate || !map.hasAttribute("data-inspectable")) return;
+    pick.selectedIndex = Number(gate.getAttribute("data-gate"));
+    panel.open = true;
+    refresh();
+    pick.focus({preventScroll: true});
+    view.scrollIntoView({block: "center", behavior: "instant"});
+  }
+  return { paint, inspect };
 }

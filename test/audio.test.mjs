@@ -5,6 +5,8 @@ import { scenes } from "../src/foley.ts";
 import { levels } from "../src/levels.ts";
 import { simulate } from "../src/core.ts";
 import { passageSound } from "../src/position.ts";
+import { beacons } from "../src/beacons.ts";
+import { plays as beaconPlays } from "../qa/beacons.mjs";
 import { storms, stormLevel } from "../src/storm.ts";
 import { returns, returnLevel } from "../src/return-trip.ts";
 import { replay as stormReplay } from "../qa/storms.mjs";
@@ -200,7 +202,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
                      "redo", "strokeB", "wakeB", "strokeC", "wakeC",
                      "watch", "patrol", "beacon", "allClear",
                      "doorstep", "postbag", "welcome", "homecoming", "chartbook",
-                     "sounding", "bearing", "shoal", "passage"]) {
+                     "fairway", "sounding", "bearing", "shoal", "passage", "mooring"]) {
     advance(.2);
     sound.play(cue);
     const effect = [...live].find(s => !s.loop);
@@ -212,8 +214,8 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     assert.ok(detail ? rmsDb >= -40 && rmsDb < -35 : rmsDb >= -35 && rmsDb <= -28, cue + " " + rmsDb + " dBFS");
     effect.end();
   }
-  assert.equal(effects.size, 52);
-  assert.equal(buffers.length, 55);
+  assert.equal(effects.size, 54);
+  assert.equal(buffers.length, 57);
   const bytes = channels => channels.reduce((n, pcm) => n + pcm.byteLength, 0);
   const longest = (set, count) => [...set].sort((a, b) => b.length - a.length).slice(0, count);
   const resident = [...regular, ...longest(long, 4), ...buffers.slice(0, 3)];
@@ -223,7 +225,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     sound.scene(chapter);
     advance(.7);
   }
-  assert.equal(buffers.length, 73);
+  assert.equal(buffers.length, 75);
   const swell = buffers[0];
   // The fake retains every generated channel for analysis. The real
   // cache keeps three stereo pairs. Bound it using the three longest.
@@ -254,7 +256,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   assert.equal(loops().length, 2);
   sound.play("win");
   assert.equal(live.size, 3);
-  assert.equal(buffers.length, 73);
+  assert.equal(buffers.length, 75);
 });
 
 test("failure to resume leaves the board usable and silent", async t => {
@@ -750,7 +752,7 @@ test("the bridge and review stay opt-in and a scrub never replays a passage", as
   assert.equal(live.size, 0);
 });
 
-test("all campaign, storm and return hulls stay audible at both speeds under the four-voice limit", async t => {
+test("all campaign, storm, return and beacon hulls stay audible at both speeds under the four-voice limit", async t => {
   const { live, advance, stats, panners, gains } = device(t);
   const sound = new Signal(true);
   await sound.unlock();
@@ -764,10 +766,14 @@ test("all campaign, storm and return hulls stay audible at both speeds under the
     level: returnLevel(task), plan: returnReplay(task).plan,
     reward: i === returns.length - 1 ? "homecoming" : "welcome",
   }));
+  beacons.forEach((level, i) => routes.push({
+    level, plan: beaconPlays[i], reward: i === beacons.length - 1 ? "allClear" : "beacon",
+  }));
   let now = 0;
   for (const speed of [1, 2]) {
     for (const { level, plan, reward } of routes) {
-      const { frames } = simulate(level, plan);
+      const { frames, status } = simulate(level, plan);
+      assert.equal(status, "won", level.id);
       sound.stopVoyage();
       sound.play("start");
       for (const { tick, hulls } of frames.slice(1)) {
@@ -781,8 +787,9 @@ test("all campaign, storm and return hulls stay audible at both speeds under the
         }
         const point = passageSound(level, frames, tick, 320 / speed);
         point.motion.started = performance.now() + 1000;
+        const arrival = level.exact ? "beacon" : "delivery";
         const cue = tick === frames.length - 1 ? reward : point.motion.pickup ? "exchange"
-          : hulls.some(h => h.arrived === tick) ? "delivery" : "step";
+          : hulls.some(h => h.arrived === tick) ? arrival : "step";
         sound.play(cue, point);
         const movers = hulls.filter((h, i) => !h.port || h.port !== frames[tick - 1].hulls[i].port);
         const name = level.id + "/" + tick + " at " + speed + "x (" + reward + ")";
@@ -1075,6 +1082,77 @@ test("alternating pilot previews share a repeat limit, application never queues 
   assert.equal(stats.contexts, 1);
   assert.equal(panners.length, 2);
   assert.equal(buffers.length, 8);
+});
+
+test("departure slots give two quiet taps or one low impact even on mono speakers", async t => {
+  const { live, advance, buffers } = device(t);
+  delete AudioContext.prototype.createStereoPanner;
+  const sound = new Signal(true);
+  await sound.unlock();
+  const play = (cue, ms) => {
+    advance(.25);
+    sound.play(cue, { x: 10 });
+    const [source] = live;
+    assert.equal(live.size, 1);
+    const { pcm, duration, sampleRate } = source.buffer;
+    assert.equal(duration, ms / 1000);
+    const energy = (a, b) => pcm.subarray(a * sampleRate / 1000, b * sampleRate / 1000)
+      .reduce((sum, v) => sum + v * v, 0);
+    const db = 10 * Math.log10(energy(0, ms) / pcm.length);
+    assert.ok(db >= -35 && db <= -32, cue);
+    assert.ok(pcm.every(x => Math.abs(x) < .12));
+    source.end();
+    return { db, first: energy(0, 30), middle: energy(44, 74), last: energy(83, 113) };
+  };
+  const open = play("fairway", 201), closed = play("mooring", 179);
+  assert.ok(Math.min(open.first, open.last) > open.middle * 8);
+  assert.ok(closed.middle > Math.max(closed.first, closed.last) * 5);
+  assert.ok(Math.abs(open.db - closed.db) < .75);
+  assert.equal(buffers.length, 2);
+});
+
+test("rapid changes of departure slot share a limit and respect position, mute and sleep", async t => {
+  const { live, advance, buffers, gains, stats, panners } = device(t);
+  const sound = new Signal(true);
+  sound.play("fairway", { x: 12 });
+  assert.equal(stats.contexts, 0);
+  await sound.unlock();
+  await sound.setVolume("effects", 40);
+  for (const boat of ["A", "B", "C"]) {
+    for (let i = 0; i < 8; i++) {
+      const x = i % 2 ? 95 : 5;
+      sound.play(i % 2 ? "mooring" : "fairway", { x, fromX: 50, boat });
+      const [voice] = live;
+      assert.equal(voice.route.bus.gain, gains[0]);
+      assert.equal(gains[0].value, .4 ** 1.5);
+      assert.ok(Math.abs(voice.route.pan.value - .68 * (x - 50) / 50) < 1e-6);
+      assert.equal(voice.route.pan.ramp, undefined);
+      assert.ok(voice.buffer.duration / voice.playbackRate.value < .25);
+      voice.end();
+      for (let j = 0; j < 249; j++) {
+        advance(.001);
+        sound.play(j % 2 ? "fairway" : "mooring", { x });
+      }
+      assert.equal(live.size, 0);
+      advance(.002);
+    }
+  }
+  assert.equal(buffers.length, 2);
+  assert.equal(panners.length, 1);
+  sound.play("mooring", { x: 6 });
+  sound.play("bearing", { x: 94 });
+  assert.equal(live.size, 2);
+  await sound.setVolume("effects", 0);
+  sound.play("fairway");
+  assert.equal(live.size, 0);
+  await sound.toggle();
+  sound.play("fairway");
+  assert.equal(live.size, 2);
+  sound.silence();
+  sound.play("mooring");
+  await sound.resume();
+  assert.equal(live.size, 0);
+  assert.equal(stats.contexts, 1);
 });
 
 test("distant details across all ten shores need no extra sources or gain stages over time", async t => {

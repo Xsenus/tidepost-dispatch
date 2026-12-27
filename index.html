@@ -207,6 +207,8 @@
             <span><i></i>Постоянный проход</span>
             <span><i class="dash"></i>Окно прилива</span>
             <span><b aria-hidden="true">×</b>Закрыто</span>
+            <span class="gate-key"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#975018"/><path d="M4 3h8l-3 5 3 5H4l3-5Z" fill="#fff2ae"/></svg>Последний такт</span>
+            <span><i class="busy-key"></i>Занято</span>
             <span id="course-key" hidden>➤ Курс</span>
             <span id="tide-period"></span>
             <button id="zoom" aria-pressed="false" aria-label="Увеличить карту" aria-controls="map">
@@ -259,12 +261,13 @@
             <p class="order-key">— постой · ⋯ в пути · ✓ доставлено · ! сбой</p>
           </div>
           <details id="passages">
-            <summary>Окна прилива и маршруты</summary>
-            <label for="channel">Когда можно выйти в пролив</label>
+            <summary>Окна прилива и движение лодок</summary>
+            <label for="channel">Пролив</label>
             <select id="channel"></select>
-            <p class="window-explain">Выберите такт для прогноза. Стрелка показывает такт прибытия, × означает закрытый пролив. Здесь учтён только прилив.</p>
-            <div id="windows" role="group" aria-label="Такты отправления"></div>
-            <p id="window-note" role="status"></p>
+            <div class="lane-view"></div>
+            <div id="windows" class="sailing-times" role="group" aria-label="Такты отправления"></div>
+            <p class="window-note" id="window-note" role="status"></p>
+            <p class="window-explain">Стрелка с числом показывает прибытие по приливу. Буква указывает лодку в проливе. Галочка отмечает доступный выход. Выбор такта не меняет приказы.</p>
             <h3>Лодки на текущем такте</h3>
             <ul id="positions"></ul>
             <h3>Проходы между портами</h3>
@@ -516,9 +519,13 @@
               <button id="storm-fix" hidden>К приказу</button>
             </div>
             <details id="storm-tides">
-              <summary>Окна прилива</summary>
-              <p id="storm-window-note">Выберите такт выхода. Время справа — прибытие. Таблица учитывает только прилив, перекрытый пролив закрыт на весь рейс.</p>
-              <div id="storm-windows"></div>
+              <summary>Окна прилива и движение лодок</summary>
+              <label for="storm-channel">Пролив</label>
+              <select id="storm-channel"></select>
+              <div class="lane-view"></div>
+              <div id="storm-windows" class="sailing-times" role="group" aria-label="Такты отправления"></div>
+              <p class="window-note" id="storm-window-note" role="status"></p>
+              <p class="window-explain">Стрелка с числом показывает прибытие по приливу. Буква указывает лодку в проливе. Галочка отмечает доступный выход. Выбор такта не меняет приказы.</p>
             </details>
           </section>
           <section class="storm-plan" aria-label="Маршрут">
@@ -597,6 +604,7 @@
                 <button id="bridge-restart">В начало</button>
               </div>
               <div id="bridge-pilot"></div>
+              <div id="bridge-passages"></div>
               <button id="bridge-plan">К расписанию</button>
               <p id="bridge-alert" role="status"></p>
             </div>
@@ -834,6 +842,42 @@
         </div>
       </dialog>
     </main>
+    <template id="fairway-view">
+      <div class="lookout" aria-hidden="true">
+        <svg class="west" viewBox="0 0 120 78">
+          <path fill="#fff3d1" d="M2 21h12q2-7 11-5 7-12 19-1 10-1 12 5h12v2H2Z"/>
+          <path fill="#579294" d="M0 47V22l31 9 5-3 11 7 13-5 23 10 6-2 28 9Z"/>
+          <path fill="#33717b" d="M0 46V31l17 3 23-1 30 8 8-1 16 6Z"/>
+          <path fill="#133f50" d="M0 40l14-6 9 3 13-1 9 6-9 7-10 3-4 7H0Z"/>
+          <path fill="#bddab6" d="M0 41l14-7 8 3 12-1 10 5-15-2-10 2-7-2Z"/>
+          <path d="M3 37V26h12v11m2 0V24h10v13" fill="#fff3bc"/>
+          <path d="M0 27l7-7h5l6 7m-4-3 8-7 8 7" fill="#ba5232"/>
+          <path d="M5 30h3v4H5zm5 0h3v4h-3zm10-3h4v9h-4z" fill="#20515b"/>
+          <path d="M35 38V7m-6 11h13M5 53h43m-15 0v10m12-10v10" stroke="#63342e" stroke-width="2.5"/>
+          <path d="M35 7l16 4-16 4Z" fill="#cf462d"/>
+          <path d="M3 65h25m7 0h3m5 1h9m16-13h17m5 0h7m-21 7h30" stroke="#bef4d7" stroke-linecap="round" stroke-width="1.6"/>
+        </svg>
+        <svg class="east" viewBox="0 0 120 78">
+          <circle r="12" cx="54" cy="25" fill="#fffbce"/>
+          <path fill="#fff1c4" d="M4 27h14q4-6 11-3 7-10 18-1 8-1 12 5H4Zm71-12h21q7-6 10-3l5-4h9v8H75Z"/>
+          <path fill="#5b9096" d="M0 47l16-4 13 1 11-5 14 2 28-11 11 2 27-10v25Z"/>
+          <path d="M52 47h7m-17 3h24m-19 3h13m-18 4h23m-20 5h8m4 0h5m-11 5h5" stroke="#ffc978" stroke-width="2" stroke-linecap="round"/>
+          <path fill="#174552" d="M66 55l9-10 9-1 7-9 16 2 13-8v35l-14-3-9-6-10 3Z"/>
+          <path fill="#629378" d="M71 50l4-5 9-1 7-9 16 2 13-8v8l-7 4-15-3-10 10-9-1Z"/>
+          <path fill="#f9efc7" d="M90 38l3-21h8l3 21Z"/>
+          <path fill="#c24330" d="M92 23h10l1 6H91Zm-3-10 8-7 8 7Z"/>
+          <path d="M92 13h10v6H92Zm-2 6h14" stroke="#183744" stroke-width="1.8" fill="#ffdf7d"/>
+          <circle cx="97" cy="16" r="4" class="lamp"/>
+          <path d="M83 59h12m9 5h14M9 55h12m5 0h6m35 11h13" stroke="#b0e3d4" stroke-linecap="round" stroke-width="1.6"/>
+          <path d="M9 13q4-2 6 1 2-5 6-5M25 18q3-2 5 1 1-4 4-4" fill="none" stroke="#2e5e69" stroke-width="1.5"/>
+        </svg>
+        <span class="crossing-boat"></span>
+        <b></b><b></b>
+      </div>
+      <div class="lane-bulletin">
+        <span></span><button type="button" hidden></button>
+      </div>
+    </template>
     <script type="module" src="/src/ui.ts"></script>
   </body>
 </html>

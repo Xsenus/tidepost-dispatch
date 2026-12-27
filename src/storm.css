@@ -187,10 +187,6 @@ html:has(#storm-room[open]) { overflow: hidden }
 #storm-tides { border-top: 1px solid var(--line); padding-inline: 16px }
 #storm-tides summary { padding-block: 12px; font-size: 14px; font-weight: 700; color: var(--teal); min-height: 44px }
 #storm-tides p { font-size: 13px; line-height: 1.45 }
-#storm-windows { padding: 6px 0 }
-#storm-windows div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-block: 5px; font-size: 14px }
-#storm-windows strong { width: 100% }
-#storm-windows button { padding-inline: 8px; font-variant-numeric: tabular-nums }
 @media (min-width: 841px) and (max-height: 790px) {
   #storm-room { padding-block: 8px }
   #storm-body { gap: 9px 14px; max-width: 1160px }

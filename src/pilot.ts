@@ -1,6 +1,6 @@
-import { simulate, type Boat, type Level, type Plan, type Run } from "./core.ts";
+import { simulate, type Level, type Plan, type Run } from "./core.ts";
 import { boatName } from "./levels.ts";
-import { canSail } from "./planning.ts";
+import { latestArrival } from "./planning.ts";
 
 export interface Passage {
   destination: string;
@@ -48,21 +48,6 @@ function fault(level: Level, run: Run, selected: string) {
     case "finished": return name + " · приказ после доставки на такте " + at + ".";
     case "format": return "Проверьте расписание на такте " + at + ".";
   }
-}
-
-// Optimistic bound for warnings only. Working backwards allows arbitrary
-// waits at a port. Even with no other traffic the tides still apply.
-function latestArrival(level: Level, boat: Boat, tick: number) {
-  const latest = new Map([[boat.goal, boat.due]]);
-  for (let t = boat.due - 1; t > tick; t--) {
-    for (const lane of level.lanes) {
-      const { a, b, length } = lane;
-      if (!canSail(lane, level.period, t)) continue;
-      if (!latest.has(a) && (latest.get(b) ?? -1) >= t + length) latest.set(a, t);
-      if (!latest.has(b) && (latest.get(a) ?? -1) >= t + length) latest.set(b, t);
-    }
-  }
-  return latest;
 }
 
 /** One-cell edits only. full must be the untruncated simulation of this plan. */
@@ -121,7 +106,7 @@ export function pilot(level: Level, plan: Plan, full: Run, tick: number, boat: s
       route.arrive = arrive;
       if (run.problem && run.problem.code !== "late") route.warning = fault(level, run, boat);
       else if (run.problem && destination !== spec.goal) {
-        latest ??= latestArrival(level, spec, tick);
+        latest ??= latestArrival(level, level.boats.indexOf(spec));
         if ((latest.get(destination) ?? -1) < arrive)
           route.warning = "До цели не успеть. Срок — такт " + spec.due + ".";
       }

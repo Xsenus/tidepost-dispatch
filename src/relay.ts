@@ -1,31 +1,7 @@
 import type { Frame, Level, Plan, Run } from "./core.ts";
-import { canSail, departures } from "./planning.ts";
+import { latestArrival, departures } from "./planning.ts";
 import { boatName } from "./levels.ts";
 import type { Cell } from "./orders.ts";
-
-// Work backwards once per destination. At intermediate ports an earlier
-// arrival can always wait. At an exact goal only the signal itself counts.
-const cutoffs = new WeakMap<Level, Map<string, number>[]>();
-function latest(level: Level, index: number) {
-  const cache = cutoffs.get(level) ?? [];
-  if (cache[index]) return cache[index];
-  const { goal, due } = level.boats[index];
-  const times = new Map([[goal, due]]);
-  for (let tick = due - 1; tick >= 0; tick--) {
-    for (const lane of level.lanes) {
-      const { a, b, length } = lane;
-      const next = times.has(a) ? a : b;
-      const origin = next === a ? b : a;
-      const limit = times.get(next);
-      if (limit === undefined || times.has(origin) || tick + length > limit ||
-          (level.exact && next === goal && tick + length !== due)) continue;
-      if (canSail(lane, level.period, tick)) times.set(origin, tick);
-    }
-  }
-  cache[index] = times;
-  cutoffs.set(level, cache);
-  return times;
-}
 
 // Arrival, the earliest plausible departure, and the actual pickup order are
 // distinct. Inspect only accepted frames, never a command beyond a block.
@@ -42,7 +18,7 @@ export function relays(level: Level, plan: Plan, run: Run) {
       problem.boats.includes(id) && problem.boats.includes(from);
     let window: number | undefined;
     if (ready !== null && pickup === null && !rejected) {
-      const limits = latest(level, i);
+      const limits = latestArrival(level, i);
       window = frames.find(f => f.tick >= ready &&
         [...departures(level, plan, f, id)].some(([port, eta]) => eta <= (limits.get(port) ?? -1)))?.tick;
     }

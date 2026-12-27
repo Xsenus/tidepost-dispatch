@@ -449,26 +449,74 @@ footer { flex-wrap: wrap; border-top: 1px solid var(--line); gap: 8px 16px; marg
   #pan { width: 100%; font-size: 12px; font-weight: 600; text-align: center }
   .chartfoot { justify-content: flex-start; gap: 10px }
 }
-#passages label { font-weight: 650 }
-#channel { margin-block: 6px; font-size: 16px }
-.window-explain, #window-note { font-size: 13px; line-height: 1.4; color: var(--muted) }
-#windows {
+.chartfoot .gate-key svg { width: 16px; height: 16px; vertical-align: middle; margin-right: 4px }
+.chartfoot .busy-key { border-bottom: 5px double #167597; background: transparent }
+[data-inspectable] [data-gate] { cursor: pointer }
+[data-lane][data-inspect] { filter: drop-shadow(0 0 2px #ffcb4d) }
+#bridge-passages { min-width: 0; border-top: 1px dashed var(--line); font-size: 14px }
+#bridge-passages h3 { font: bold 14px/1.4 var(--serif); margin-block: 8px }
+#bridge-passages ul { margin: 0; padding-left: 18px }
+#passages label, #storm-tides label { font-weight: 650 }
+#channel, #storm-channel { display: block; width: 100%; min-width: 0; margin-block: 6px; font-size: 16px }
+.window-explain, .window-note { font-size: 13px; line-height: 1.4; color: var(--muted); padding-bottom: 8px }
+.window-note { color: var(--ink); font-weight: 650 }
+.sailing-times {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(45px,1fr));
   gap: 5px;
-  margin-block: 8px;
+  margin-bottom: 8px;
 }
-#windows button {
+.sailing-times button {
   display: grid;
+  justify-items: center;
   gap: 0;
-  padding: 5px 2px;
+  padding: 4px 2px;
   color: #105450;
   background: #dbeddf;
   border-color: #9bbfae;
+  font-variant-numeric: tabular-nums;
 }
-#windows button[data-closed] { color: #8d331b; background: #ffead6; border-color: #e0b793 }
-#windows button[data-outside] { color: #526466; background: #f1eee5; border-color: #b9b49f }
-#windows button[aria-pressed=true] { box-shadow: inset 0 0 0 2px currentColor }
-#windows button:hover { border-color: currentColor }
-#windows small { font-size: 13px }
-#window-note { color: var(--ink); padding-bottom: 8px; font-weight: 650 }
+.sailing-times button[data-closed] { color: #8d331b; background: #ffead6; border-color: #e0b793 }
+.sailing-times button[data-outside] { color: #526466; background: #f1eee5; border-color: #b9b49f }
+.sailing-times button[aria-pressed=true] { box-shadow: inset 0 0 0 2px currentColor }
+.sailing-times button:hover { border-color: currentColor }
+.sailing-times small { font-size: 13px }
+.sailing-times b { font: bold 12px/17px system-ui; width: 90%; min-height: 17px; border-radius: 4px; margin-top: 2px }
+.sailing-times b:not(:empty) { background: #155a75; color: white }
+.sailing-times [data-traffic=free] b { background: #14664d }
+.sailing-times [data-traffic=conflict] b { background: #ae3920 }
+.lane-bulletin { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: 650 }
+.lane-bulletin button { flex-shrink: 0; padding-inline: 9px; font-size: 14px }
+.lookout {
+  height: 78px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(#62b3c6, #ffe2a1 46px, #70c9c3 47px, #18566a);
+}
+#helm .lookout svg:not(.icon) { padding: 0; border-radius: 0; background: none }
+.lookout > svg { position: absolute; width: 120px; height: 78px; top: 0 }
+.lookout .west { left: 0 }
+.lookout .east { right: 0 }
+.lookout .lamp { fill: #fff3a4; stroke: #ffcc5a; stroke-width: 1.5 }
+.lookout[data-water=closed] .lamp { fill: #ed492c; stroke: #742122 }
+.crossing-boat { position: absolute; top: 18px; width: 44px }
+.lookout b {
+  position: absolute;
+  bottom: 3px;
+  left: 4px;
+  color: #fff8df;
+  font-size: 12px;
+  background: #103a48eb;
+  max-width: 46%;
+  padding: 1px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.lookout b:last-child { left: auto; right: 4px }
+@media (prefers-reduced-motion: no-preference) {
+  .crossing-boat { transition: left 155ms ease-in-out }
+  .lookout .lamp { transition: fill 160ms }
+}

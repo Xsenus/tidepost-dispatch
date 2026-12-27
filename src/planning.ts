@@ -6,6 +6,30 @@ export function canSail(lane: Lane, period: number, tick: number) {
   return true;
 }
 
+// Work backwards once per destination. At intermediate ports an earlier
+// arrival can always wait. At an exact goal only the signal itself counts.
+const cutoffs = new WeakMap<Level, Map<string, number>[]>();
+export function latestArrival(level: Level, index: number) {
+  const cache = cutoffs.get(level) ?? [];
+  if (cache[index]) return cache[index];
+  const { goal, due } = level.boats[index];
+  const times = new Map([[goal, due]]);
+  for (let tick = due - 1; tick >= 0; tick--) {
+    for (const lane of level.lanes) {
+      const { a, b, length } = lane;
+      const next = times.has(a) ? a : b;
+      const origin = next === a ? b : a;
+      const limit = times.get(next);
+      if (limit === undefined || times.has(origin) || tick + length > limit ||
+          (level.exact && next === goal && tick + length !== due)) continue;
+      if (canSail(lane, level.period, tick)) times.set(origin, tick);
+    }
+  }
+  cache[index] = times;
+  cutoffs.set(level, cache);
+  return times;
+}
+
 /** Immediate legal departures, without looking ahead to solve the puzzle.
  * Use the same frame as the chart, including simultaneous arrivals and commands. */
 export function departures(level: Level, plan: Plan, frame: Frame, boat: string) {

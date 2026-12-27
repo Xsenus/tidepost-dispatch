@@ -102,6 +102,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
     move(select(".course"), "bridge-plot");
     move(get("map-run"), "bridge-play");
     move(get("pilot"), "bridge-pilot");
+    move(get("passages"), "bridge-passages");
     room.showModal();
     room.scrollTop = 0;
     refresh();
@@ -157,6 +158,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
     const { level, plan, full, status } = view();
     if (status === "planned" || report) return;
     if (!room.open) open(true);
+    (get("passages") as HTMLDetailsElement).open = false;
     pause();
     // Stay outside the game loop. Inspection must never write scores or
     // award a second collectible, even when seeking straight to the finish.

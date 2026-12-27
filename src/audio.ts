@@ -28,7 +28,7 @@ const impact: Partial<Record<Sample, number>> = {
 // the next departure. Allow at most two overlapping turns of the same page.
 const repeatDelay: Partial<Record<Cue, number>> = {
   scrub: .075, contract: .17, patrol: .16, postbag: .15, leaf: .12,
-  sounding: .3, bearing: .19, passage: .16,
+  sounding: .3, bearing: .19, passage: .16, fairway: .25,
 };
 
 function hullRate(id?: string) {
@@ -483,10 +483,11 @@ export class Signal {
       return;
     }
     const at = this.ctx.currentTime;
-    // A single throttle covers both kinds of preview, even when keyboard
-    // focus alternates between safe and risky ports. Applying is separate.
+    // Each tool limits both outcomes together, even when the user
+    // alternates between open and closed slots. Applying is separate.
     const preview = cue === "bearing" || cue === "shoal";
-    const key = preview ? "bearing" : cue;
+    const slot = cue === "fairway" || cue === "mooring";
+    const key = preview ? "bearing" : slot ? "fairway" : cue;
     const last = this.last.get(key);
     if (last && at - last.at < (repeatDelay[key] ?? .045)) return;
     if (voyage.has(cue)) this.cancelCrossing(at);
@@ -505,7 +506,7 @@ export class Signal {
       } else {
         // Scrubbing a record locates the selected event, without replaying
         // movement, arrivals or rewards from the live voyage.
-        const point = (cue === "scrub" || preview) && position ? { x: position.x } : position;
+        const point = (cue === "scrub" || preview || slot) && position ? { x: position.x } : position;
         const sample = cue === "step" || cue === "wake" ? waterSound(point?.boat, cue === "step") : cue;
         this.start(this.ctx, sample, false, this.buses!.effects, rate, point, voyage.has(cue) ? { at } : undefined);
       }

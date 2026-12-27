@@ -52,38 +52,44 @@ function playableRecipes() {
       if (code.includes("TP-")) return packProse(code, this.parse(code));
     },
     transform(code, id) {
-      if (!/\/src\/campaign(?:-[a-z-]+)?\.ts$/.test(id) || !code.includes("TP-")) return;
+      const beacon = id.endsWith("/src/beacons.ts");
+      if (!beacon && (!/\/src\/campaign(?:-[a-z-]+)?\.ts$/.test(id) || !code.includes("TP-"))) return;
       const edits = [];
-      const names = [];
+      const tables = [[]];
+      const offset = beacon ? 3 : 8;
       for (const node of this.parse(code).body) {
         if (node.type !== "VariableDeclaration") continue;
         for (const { id, init } of node.declarations) {
-          if (!["recipes", "batch"].includes(id.name) || init?.type !== "ArrayExpression") continue;
+          if (!(beacon ? ["signals"] : ["recipes", "batch"]).includes(id.name) ||
+              init?.type !== "ArrayExpression") continue;
           for (const row of init.elements) {
             const fields = row?.elements;
-            if (!fields || !/^TP-\d{4}$/.test(fields[0]?.value) || ![11, 12].includes(fields.length))
+            if (!fields || (beacon ? fields.length !== 7 :
+              !/^TP-\d{4}$/.test(fields[0]?.value) || ![11, 12].includes(fields.length)))
               this.error("Unknown Tidepost recipe layout");
-            // Only family and QA objective. The player sees the difficulty,
-            // brief and original hint, and all rules are kept byte for byte.
-            for (const column of [5, 7]) {
+            // Only the campaign carries solver objectives and family names.
+            if (!beacon) for (const column of [5, 7]) {
               const field = fields[column];
               if (typeof field?.value !== "string") this.error("Expected study text");
               edits.push(field);
             }
-            const ports = packPorts(fields[8].value, names);
-            // Fall back to the original recipe if a future batch outgrows
-            // the one-character dictionary index.
-            if (names.length > 36 || ports.length > 8 * 4) continue;
-            const ids = fields[8].value.split(" ").map(spec => spec[0]);
+            const [ports, lanes, boats, period] = fields.slice(offset);
+            const ids = ports.value.split(" ").map(spec => spec[0]);
+            if (ids.length > 8) continue;
+            // Start the next dictionary before a name could overflow the
+            // format's 36 slots. Never encode a wrapped index.
+            const names = ports.value.split(" ").map(spec => spec.split(":")[2]);
+            if (new Set([...tables.at(-1), ...names]).size > 36) tables.push([]);
+            const packed = packPorts(ports.value, tables.at(-1));
             const ref = id => {
               if (!ids.includes(id)) throw Error("Unknown port " + id);
               return ids.indexOf(id);
             };
-            const lanes = packLanes(fields[9].value, ref, fields[11]?.value);
+            const channels = packLanes(lanes.value, ref, period?.value);
             edits.push({
-              start: fields[8].start,
-              end: fields[10].end,
-              text: `[portNames,"${ports}"],"${lanes}","${packBoats(fields[10].value, ref)}"`,
+              start: ports.start,
+              end: boats.end,
+              text: `[portNames${tables.length - 1},"${packed}"],"${channels}","${packBoats(boats.value, ref)}"`,
             });
           }
         }
@@ -91,7 +97,7 @@ function playableRecipes() {
       if (!edits.length) return;
       for (const { start, end, text = '""' } of edits.reverse())
         code = code.slice(0, start) + text + code.slice(end);
-      code = `const portNames = ${JSON.stringify(names)};\n` + code;
+      code = tables.map((names, i) => `const portNames${i} = ${JSON.stringify(names)};\n`).join("") + code;
       return { code, map: null };
     },
   };

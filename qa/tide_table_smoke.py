@@ -6,6 +6,8 @@ from functools import partial
 from pathlib import Path
 
 from playwright.sync_api import expect
+from audio_smoke import PROBE
+from audio_cues import CLIPS
 from browser_smoke import ROOT, Handler, open_contract
 from yandex_preview_smoke import sandbox_resources
 
@@ -62,6 +64,76 @@ def run(page, base, width):
     expect(get('#channel option:checked')).to_contain_text('Шлюз ↔ Рейд')
     assert not errors, errors
     print(f'PASS {width} tide closure, next window, keyboard, preview only, channel switch')
+
+
+def traffic(page, base, width, captures):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script(PROBE + CLIPS)
+    page.goto(base)
+    get = page.locator
+    page.set_default_timeout(8000)
+    open_contract(page, "TP-0002")
+    page.select_option("#move-0", "H")
+    get('#map [data-gate="1"]').tap()
+    expect(get("#channel")).to_be_focused()
+    expect(get("#channel")).to_have_value("1")
+    expect(get("#windows [data-traffic=free]")).to_have_count(1)
+    expect(get("#map [data-inspect]")).to_have_attribute("data-lane", "1")
+    go = get("#passages .lane-bulletin button")
+    expect(go).to_have_text("К такту 2")
+    assert page.evaluate("audioProbe.devices === 0")
+    get("#sound").click()
+    page.wait_for_function("audioProbe.clips.length && audioProbe.active === 0")
+    page.evaluate("audioProbe.clips.length = 0")
+    before = page.evaluate("JSON.stringify(localStorage)")
+    go.tap()
+    expect(get("#seek")).to_have_value("2")
+    expect(get('#map [data-gate="1"]')).to_have_attribute("data-state", "last")
+    expect(get("#windows [data-traffic=free]")).to_be_focused()
+    page.wait_for_function("audioProbe.clips.length && audioProbe.active === 0")
+    assert page.evaluate("audioProbe.clips.splice(0)") == [201]
+    page.wait_for_timeout(300)
+    get("#windows button").nth(1).press("Enter")
+    page.wait_for_function("audioProbe.clips.length && audioProbe.active === 0")
+    assert page.evaluate("audioProbe.clips.splice(0)") == [179]
+    assert page.evaluate("JSON.stringify(localStorage)") == before
+    get("#sound").click()
+    page.wait_for_timeout(300)
+    go.press("Enter")
+    assert page.evaluate("audioProbe.clips.length === 0")
+    get("#bridge-toggle").click()
+    expect(get("#bridge-passages #windows")).to_be_visible()
+    page.select_option("#channel", "0")
+    get("#windows button").first.tap()
+    expect(get("#bridge .crossing-boat")).to_have_attribute("data-vessel", "A")
+    expect(get("#window-note")).to_contain_text("Освободит пролив на такте 1")
+    get("#bridge-close").click()
+    expect(get("#move-0")).to_have_value("H")
+    expect(get("#move-2")).to_have_value("")
+    get("#beacon-open").click()
+    page.select_option("#storm-picker", "24")
+    get('#storm-map [data-port="H"] text').tap()
+    get('#storm-map [data-port="K"] text').tap()
+    get('#storm-map [data-gate="1"]').tap()
+    expect(get("#storm-channel")).to_have_value("1")
+    cells = get("#storm-windows button")
+    expect(cells.nth(1)).to_have_attribute("data-traffic", "planned")
+    expect(cells.nth(2)).to_have_attribute("data-traffic", "busy")
+    cells.nth(2).tap()
+    expect(get("#storm-command")).to_be_focused()
+    get("#storm-tides summary").click()
+    expect(get("#storm-window-note")).to_contain_text("Освободит пролив на такте 3")
+    expect(get("#storm-tides .crossing-boat")).to_be_visible()
+    expect(get("#storm-map [data-occupied]")).to_have_attribute("data-occupied", "A")
+    assert get("#storm-tides").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    if captures:
+        get("#storm-tides .lane-view").evaluate('el => el.scrollIntoView({block:"center"})')
+        page.wait_for_timeout(450)
+        page.screenshot(path=captures / f"traffic-{width}.png")
+    expect(get("#storm-score")).to_have_text("0 / 32")
+    assert not errors, errors
+    print("PASS", width, "buoy tap, keyboard, both sounds, mute, bridge and occupied beacon lane")
 
 
 def sweep(page, base):
@@ -124,12 +196,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--dist', type=Path, default=ROOT / 'dist')
     parser.add_argument('--all', action='store_true')
+    parser.add_argument('--captures', type=Path)
     args = parser.parse_args()
+    if args.captures:
+        args.captures.mkdir(parents=True, exist_ok=True)
     with sandbox_resources(partial(Handler, directory=args.dist.resolve()), None) as (base, browser, _):
         for width in (320, 390, 1440):
             page = browser.new_page(viewport={'width': width, 'height': 740})
             run(page, base, width)
             page.close()
+            with browser.new_page(viewport={'width': width, 'height': 740}, has_touch=True,
+                                  reduced_motion='reduce' if width == 320 else 'no-preference') as page:
+                traffic(page, base, width, args.captures)
         if args.all:
             with browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion="reduce") as page:
                 sweep(page, base)

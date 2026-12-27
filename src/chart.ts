@@ -6,49 +6,14 @@ import { coursePreview, flagInk, pennant, previewInk } from "./chart-preview.ts"
 import { shoreEffects } from "./chart-weather.ts";
 import { crossing, underway, type Sample } from "./chart-motion.ts";
 import { cargo, sender, marker, mailOffset, placeMail, mailDescription, mailSymbols, letterFlight, stamping } from "./chart-mail.ts";
-import { canSail } from "./planning.ts";
+import { lanes, traffic } from "./chart-gates.ts";
 import { chapter } from "./levels.ts";
 import { ocean, scenery } from "./chart-art.ts";
 import { poses, type BoatPose, type Layout } from "./chart-layout.ts";
-import { arrows, chartLabel, itinerary, type Leg } from "./chart-route.ts";
+import { chartLabel, itinerary, type Leg } from "./chart-route.ts";
 import type { Level, Frame, Plan, Problem, Run } from "./core.ts";
 
 export type { StormChart } from "./chart-storm.ts";
-
-function lanes(level: Level, map: Layout, tick: number, fleet: BoatPose[], legs: Leg[], problem?: Problem) {
-  const gates: string[] = [];
-  const highlighted: string[] = [];
-  const paths = level.lanes.map((lane, i) => {
-    const { path, buoy } = map.tracks[i];
-    const gated = lane.phases.length !== level.period;
-    const open = canSail(lane, level.period, tick);
-    const error = problem?.lane === i;
-    if (gated || error) {
-      const mark = error
-        ? '<path d="M0-4V1M0 4v.1" stroke="#fff8da" stroke-width="2.6"/>'
-        : open
-          ? '<circle r="3.4" fill="#ffcf63"/>'
-          : '<path d="M-3-3L3 3M-3 3L3-3" stroke="#fff0cc" stroke-width="2.2"/>';
-      const turning = !error && tick > 0 && open !== canSail(lane, level.period, tick - 1);
-      gates.push(`<g transform="translate(${buoy})" stroke-linecap="round">
-        ${turning ? `<circle data-tide-turn="${open ? "open" : "closed"}" r="11" stroke="${open ? "#ffdf76" : "#defcf3"}" stroke-width="1.3" opacity="0"/>` : ""}
-        <circle r="${open && !error ? 6 : 8}" fill="${error ? "#b13419" : "#0b4254"}" stroke="${open && !error ? "#ffcf63" : "#fff0cc"}" stroke-width="1.5"/>${mark}
-      </g>`);
-    }
-    const color = error ? "#ff8954" : !gated ? "#fff9df" : open ? "#ffda75" : "#efd4a1";
-    const dash = !gated ? "" : open ? 'stroke-dasharray="6 6"' : 'stroke-dasharray="1 6"';
-    const selected = !error && legs.some(leg => leg.lane === i);
-    const ink = `<path data-lane="${i}" data-tide="${!gated ? "always" : open ? "open" : "closed"}" d="${path}" stroke="${color}" stroke-width="3" ${dash}/>`;
-    if (selected) {
-      highlighted.push(`<path d="${path}" stroke="#502f32" stroke-width="10"/>
-        <path d="${path}" stroke="#e05634" stroke-width="8"/>${ink}`);
-      return "";
-    }
-    return `<path d="${path}" stroke="${error ? "#9a351f" : "#07394c"}" stroke-width="${error ? 8 : 6}" opacity=".62"/>${ink}`;
-  });
-  return paths.join("") + highlighted.join("") + '<g data-guide="" pointer-events="none"></g>' +
-    arrows(level, map, fleet, legs) + gates.join("");
-}
 
 function boats(level: Level, frame: Frame, fleet: BoatPose[], map: Layout, active?: string, problem?: Problem) {
   placeMail(level, frame, fleet, map);
@@ -77,9 +42,9 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
   const { shoals, ports } = scenery(level, map, Number(series), day);
   const closed = map.barrier ? ". " + map.barrier.label : "";
   // Seed the first redraw with the exact strings used for the initial SVG.
-  const routeInk = lanes(level, map, frame.tick, fleet, legs, problem);
   const vesselInk = boats(level, frame, fleet, map, active, problem);
-  const markup = `<svg${map.barrier ? ` data-storm="${map.barrier.lane}"` : homeward ? ' data-homeward=""' : ""} viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) + closed}" font-family="system-ui,sans-serif">
+  const { routeInk, signs } = lanes(level, map, frame.tick, fleet, legs, problem);
+  const markup = `<svg${map.barrier ? ` data-storm="${map.barrier.lane}"` : homeward ? ' data-homeward=""' : ""} viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) + traffic(level, frame) + closed}" font-family="system-ui,sans-serif">
     <style>
       [data-port]:not([data-open]) [data-tip] { display: none }
       [data-port][data-goal] rect { fill: #852f29; stroke: #ffde95; stroke-width: 1.4 }
@@ -108,7 +73,7 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
     <g data-fleet="" pointer-events="none">${vesselInk}</g>
     <g data-time="" pointer-events="none"></g>
   </svg>`;
-  return { markup, routeInk, vesselInk };
+  return { markup, routeInk, vesselInk, signs };
 }
 
 export function chart(level: Level, frame: Frame, problem?: Problem, active?: string, draft?: Plan,
@@ -124,6 +89,7 @@ interface Scene {
   homeward: boolean;
   light?: ReturnType<typeof lightCycle>;
   map: Layout;
+  signs: Layout;
   tick: number;
   fleet: BoatPose[];
   svg: SVGSVGElement;
@@ -167,11 +133,11 @@ export function pointCourse(container: HTMLElement, destination?: string): void 
   if (!scene) return;
   if (destination && scene.pointing?.port.getAttribute("data-port") === destination) return;
   clearPoint(scene);
-  const { level, map, fleet, tick, svg, active } = scene;
+  const { level, signs, fleet, tick, svg, active } = scene;
   if (!destination || !active || svg.parentElement !== container || container.closest("[inert]")) return;
   const port = Array.from(scene.ports).find(p => p.getAttribute("data-port") === destination);
   if (!port?.hasAttribute("data-open")) return;
-  const preview = coursePreview(level, map, fleet, tick, active, destination, scene.flag);
+  const preview = coursePreview(level, signs, fleet, tick, active, destination, scene.flag);
   if (!preview) return;
   const { channel, arrow, label } = previewInk(preview);
   const sleeve = svg.querySelector("[data-approach]")!;
@@ -238,11 +204,13 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
     before.some(old => old.hull.id === p.hull.id && old.hull.port === p.hull.port));
   // Rings follow actual changes to navigability, including long crossings.
   // Keep the final tide symbol legible throughout.
-  if (duration >= 300) for (const ring of svg.querySelectorAll("[data-tide-turn]")) {
+  const fast = duration < 300;
+  for (const ring of svg.querySelectorAll("[data-tide-turn]")) {
     const opening = ring.getAttribute("data-tide-turn") === "open";
     animate(scene, ring, [
-      { transform: "scale(.82)", opacity: 0 }, { transform: "scale(1)", opacity: .8 },
-      { transform: "scale(1.36)", opacity: 0 },
+      { transform: "scale(.78)", opacity: 0 },
+      { transform: "scale(.98)", opacity: fast ? .62 : .86, offset: .38 },
+      { transform: fast ? "scale(1.16)" : "scale(1.5)", opacity: 0 },
     ], { duration, direction: opening ? "normal" : "reverse" });
   }
   const docking = new Set<string>();
@@ -331,11 +299,11 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     const map = chartLayout(level, storm);
     const fleet = poses(level, map, frame);
     const day = storm ? undefined : lighting(map, Number(chapter(level.id).number), level.horizon, frame.tick, homeward);
-    const { markup, routeInk, vesselInk } = sheet(level, map, frame, fleet, legs, problem, active, day);
+    const { markup, routeInk, vesselInk, signs } = sheet(level, map, frame, fleet, legs, problem, active, day);
     container.innerHTML = markup;
     const svg = container.querySelector("svg")!;
     scene = {
-      level, storm, homeward, map, fleet, tick: frame.tick, svg, routeInk, vesselInk, animations: [], motion: new Map(),
+      level, storm, homeward, map, signs, fleet, tick: frame.tick, svg, routeInk, vesselInk, animations: [], motion: new Map(),
       light: day && lightCycle(svg, day),
       fauna: svg.querySelector("[data-fauna]"),
       routes: svg.querySelector("[data-routes]")!, vessels: svg.querySelector("[data-fleet]")!,
@@ -377,8 +345,9 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
         }
       }
     }
-    const routeInk = lanes(level, map, frame.tick, scene.fleet, legs, problem);
     const vesselInk = boats(level, frame, scene.fleet, map, active, problem);
+    const { routeInk, signs } = lanes(level, map, frame.tick, scene.fleet, legs, problem);
+    scene.signs = signs;
     if (routeInk !== scene.routeInk) scene.routes.innerHTML = routeInk;
     if (vesselInk !== scene.vesselInk) scene.vessels.innerHTML = vesselInk;
     scene.routeInk = routeInk;
@@ -400,10 +369,10 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
   const goal = level.boats.find(b => b.id === active)?.goal;
   scene.active = active;
   scene.animateGuide = duration > 0;
-  const flag = goal ? pennant(level, scene.map, scene.fleet, goal) : undefined;
+  const flag = goal ? pennant(level, scene.signs, scene.fleet, goal) : undefined;
   const moved = flag?.x !== scene.flag?.x || flag?.y !== scene.flag?.y;
   scene.flag = flag;
-  scene.caption = chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) +
+  scene.caption = chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) + traffic(level, frame) +
     (scene.map.barrier ? ". " + scene.map.barrier.label : "") +
     (goal ? ". Цель лодки " + active + " — «" + level.ports.find(p => p.id === goal)!.name + "»" : "");
   scene.svg.setAttribute("aria-label", scene.caption);

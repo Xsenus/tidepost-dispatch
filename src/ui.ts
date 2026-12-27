@@ -276,8 +276,7 @@ const trips = mountTrips({
   sound: () => sound.play("paper"),
 });
 trips.restore(level.id);
-const tideTable = mountTides(at => {
-  sound.play("select");
+const tideTable = mountTides($<HTMLDetailsElement>("passages"), $("map"), sound, at => {
   resetPreview();
   cursor = at;
   draw();
@@ -430,7 +429,7 @@ function draw(focusTerminal = false, advanced = false) {
   showRelays(level, plan(), full, f, !started);
   showGrid(full, f.tick);
   awards.update();
-  tideTable(level, f.tick);
+  tideTable.paint(level, plan(), full, active, started ? f.tick : cursor, !started);
   const seek = $<HTMLInputElement>("seek");
   seek.max = String(level.horizon);
   seek.value = String(f.tick);
@@ -651,6 +650,7 @@ $("map").onclick = event => {
   if (started || !(event.target instanceof Element)) return;
   const id = event.target.closest("[data-port][data-open]")?.getAttribute("data-port");
   if (id && options.has(id)) edit(cursor, id, true);
+  else tideTable.inspect(event.target);
 };
 $("wait").onclick = () => edit(cursor, "", true);
 function replayEdit(action: "undo" | "redo") {
