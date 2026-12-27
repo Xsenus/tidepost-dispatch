@@ -1,0 +1,181 @@
+#open-log {
+  background: #fdf8e9;
+  color: var(--teal);
+  border-color: #99ada0;
+  font-size: 14px;
+}
+#open-log:hover { background: #e5efe2 }
+#lesson {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  border-left: 4px solid #b24e29;
+  padding: 12px 16px;
+  background: #ffefc8;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#lesson div { margin-right: auto }
+#lesson strong { color: var(--rust) }
+#lesson p { margin-top: 3px }
+#lesson button { flex-shrink: 0 }
+html:has(#logbook[open]) { overflow: hidden }
+#logbook {
+  padding: 0;
+  color: var(--ink);
+  background: #fbf6e8;
+  width: min(820px, 96vw);
+  max-width: 100%;
+  max-height: 94vh;
+  max-height: 94dvh;
+  border-radius: 15px;
+  border: 1px solid #627c72;
+  box-shadow: 0 24px 72px #001e258a;
+  overscroll-behavior: contain;
+  --inset: 22px;
+}
+#logbook[open] { display: flex; flex-direction: column }
+#logbook::backdrop { background: #062d36ad }
+.log-head, .log-tabs, #filters, #lesson-note, #log-pages {
+  display: flex;
+  padding: 10px var(--inset);
+  align-items: center;
+  gap: 12px;
+}
+.log-head {
+  color: #fff3d2;
+  background: var(--ink);
+  position: relative;
+  padding-bottom: 14px;
+}
+.log-head::after {
+  position: absolute;
+  content: "";
+  inset: auto 0 0;
+  height: 4px;
+  background: repeating-linear-gradient(-55deg,#b84b2b 0 12px,#f8dfaf 12px 20px,#267174 20px 32px,#f8dfaf 32px 40px);
+}
+#stamp-count {
+  margin-left: auto;
+  font: 650 14px system-ui;
+  color: #f4cf84;
+  white-space: nowrap;
+}
+#close-log {
+  width: 44px;
+  font-size: 26px;
+  line-height: 1;
+  color: inherit;
+  background: transparent;
+  border-color: #759998;
+  flex: none;
+}
+#close-log:hover { background: #22636b }
+#close-log:focus-visible { outline-color: #ffdd94 }
+.log-tabs { gap: 6px; padding-block: 16px 4px }
+.log-tabs button { flex: 1; font-size: 15px }
+.log-tabs [aria-pressed=true] { background: var(--teal); color: white; border-color: var(--teal) }
+#filters { padding-block: 10px 16px }
+#lookup {
+  background-color: var(--paper);
+  font: 16px system-ui;
+  border: 1px solid #b9b49f;
+  border-radius: 7px;
+  min-width: 0;
+  flex: 1;
+  padding: 9px;
+  min-height: 44px;
+  color: inherit;
+}
+#filter { width: 165px }
+#filters label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  min-height: 44px;
+}
+#pending { width: 19px; height: 19px; accent-color: var(--teal); margin: 0 }
+#matches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 10px;
+  padding: 5px var(--inset) 12px;
+  overflow: auto;
+  min-height: 104px;
+  overscroll-behavior: contain;
+  scroll-padding: 8px;
+}
+#matches:empty { display: none }
+#matches button {
+  justify-content: start;
+  text-align: left;
+  min-height: 82px;
+  padding: 10px;
+  gap: 10px;
+  font-weight: 700;
+  border-color: #d6ccb6;
+}
+#matches button:hover { border-color: var(--teal) }
+#matches button[aria-current=true] { border: 2px solid var(--rust); padding: 9px }
+#matches button span:first-child {
+  color: var(--rust);
+  font: bold 16px var(--serif);
+  letter-spacing: .02em;
+  padding-right: 9px;
+  border-right: 1px dashed #beba9d;
+}
+#matches small { display: block; color: #536665; font: 12px/1.32 system-ui; margin-top: 4px }
+#matches button span:last-child {
+  margin-left: auto;
+  color: var(--teal);
+  font: bold 24px/1.2 system-ui;
+}
+#matches button .ink-stamp:last-child {
+  font-size: 16px;
+  border: 3px double;
+  border-radius: 50%;
+  min-width: 26px;
+  text-align: center;
+  transform: rotate(-12deg);
+}
+#log-pages { justify-content: center; font-size: 14px; font-variant-numeric: tabular-nums; gap: 18px }
+#log-pages button { width: 54px; font-size: 18px }
+#lesson-note { font-size: 14px; line-height: 1.42; padding-block: 12px 16px }
+#lesson-count { flex: none; color: var(--teal) }
+#empty-log { padding: 25px; text-align: center }
+#empty-log p { margin-bottom: 16px }
+@media (max-width: 720px) {
+  #logbook { --inset: 12px }
+  #matches { grid-template-columns: 1fr; gap: 7px }
+  #matches button { min-height: 64px; font-size: 14px }
+  #log-title { font-size: 21px }
+  #stamp-count { font-size: 12px }
+  .log-head { gap: 6px; padding-block: 6px 10px }
+  .log-tabs { padding-block: 8px 0 }
+  .log-tabs button { font-size: 13px; padding-inline: 4px }
+  #lesson { flex-wrap: wrap; gap: 6px; padding: 10px }
+  #lesson div { width: 100% }
+  #lesson button { font-size: 13px }
+  #filters { flex-wrap: wrap; gap: 6px 12px; padding-block: 8px 5px }
+  #filter { width: auto; flex: 1; padding-inline: 4px }
+  #lookup { flex: 1 0 100% }
+  #log-pages { padding-block: 6px }
+  #lesson-note, #filters label, #filter { font-size: 13px }
+  .chapter-progress { gap: 8px }
+  #stamps { gap: 3px }
+}
+@media (max-height: 450px) {
+  #logbook[open] { display: block }
+  #matches { overflow: visible }
+  .log-head { position: sticky; top: 0; z-index: 1 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #logbook[open] { animation: unfold .15s ease-out }
+}
+@media (forced-colors: active) {
+  #logbook [aria-pressed=true], #matches button[aria-current=true] { outline: 2px dashed Highlight; outline-offset: -5px }
+}

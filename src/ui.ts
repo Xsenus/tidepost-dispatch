@@ -1,11 +1,15 @@
 import "./style.css";
+import "./atlas.css";
+import { mountAtlas } from "./atlas.ts";
+import { fleetForecast } from "./fleet.ts";
+import { lessons } from "./training.ts";
 import { mountSound } from "./sound-controls.ts";
 import { canSail, forecast } from "./planning.ts";
 import { guide, challenge } from "./guide.ts";
 import { simulate, type Problem, type Run } from "./core.ts";
 import { levels, boatName, chapter, study } from "./levels.ts";
 import { loadSave, fresh, createWriter, type SaveChange } from "./save.ts";
-import { drawChart } from "./chart.ts";
+import { drawChart, settleChart } from "./chart.ts";
 import { mountCampaignNavigation } from "./campaign-nav.ts";
 import { reviewTarget } from "./result-actions.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -22,6 +26,7 @@ const load = store
 const state = load.value;
 const write = store && createWriter(levels, store);
 const sound = mountSound($("sound"), $("ambient"), store);
+let lesson = -1;
 let speed = 1;
 let cursor = 0;
 let options = new Map<string, number>();
@@ -62,9 +67,14 @@ function persist(change: SaveChange) {
       // Keep the just-played board on screen. The newer draft stays in storage.
       state.entries[change.id] = { ...state.entries[change.id], plan: played };
     }
-    for (const l of levels)
-      if (before[l.id].completed !== state.entries[l.id].completed)
+    let changed = false;
+    for (const l of levels) {
+      if (before[l.id].completed !== state.entries[l.id].completed) {
         navigation.refreshCompletion(l.id);
+        changed = true;
+      }
+    }
+    if (changed && change.kind === "cell") updateProgress();
     if (change.kind === "cell") {
       // Update values, not elements, so keyboard focus stays on the same cell.
       for (let t = 0; t < level.horizon; t++)
@@ -109,6 +119,10 @@ function status(msg: string, kind = "") {
 const plan = () => state.entries[level.id].plan;
 function nextContract() {
   if (preview !== "won") return undefined;
+  if (lesson >= 0) {
+    const next = lessons[lesson + 1];
+    return next ? levels[next.index] : undefined;
+  }
   const current = levels.indexOf(level);
   return current < 0 ? undefined : levels[current + 1];
 }
@@ -146,6 +160,7 @@ function focusResultTarget(target: HTMLElement) {
 }
 function updateResultActions() {
   const hasNext = !!nextContract();
+  $("next-contract").textContent = lesson < 0 ? "Следующий контракт" : "Следующий урок";
   $("next-contract").hidden = !hasNext;
   $("review-error").hidden = !problem;
   $("result-actions").hidden = !hasNext && !problem;
@@ -175,6 +190,10 @@ function stop() {
   running = false;
   refreshControls();
 }
+function pause() {
+  stop();
+  settleChart($("map"));
+}
 function resetPreview() {
   stop();
   tick = 0;
@@ -193,6 +212,51 @@ const reason: Record<Problem["code"], string> = {
   finished: "Эта лодка уже выполнила свой контракт.",
   format: "Не удалось прочитать эту команду.",
 };
+function complete(id: string) {
+  return state.entries[id].completed && !historicDrafts.has(id);
+}
+function finishesChapter() {
+  if (complete(level.id)) return false;
+  const start = Math.floor(levels.indexOf(level) / 8) * 8;
+  return levels.slice(start, start + 8).every(l => l === level || complete(l.id));
+}
+
+let lastDraft: ReturnType<typeof plan> | undefined;
+let fleet: ReturnType<typeof fleetForecast> = [];
+function updateFleet() {
+  const strip = $("fleet");
+  strip.hidden = level.boats.length === 1;
+  if (strip.hidden) return;
+  if (lastDraft !== plan()) {
+    lastDraft = plan();
+    fleet = fleetForecast(level, lastDraft);
+    strip.replaceChildren(...fleet.map(({ id, tick: at, arrival }, i) => {
+      const b = level.boats[i];
+      const button = document.createElement("button");
+      const title = document.createElement("b");
+      const eta = document.createElement("small");
+      title.textContent = id + " → " + port(b.goal);
+      eta.textContent = arrival === null ? "До такта " + b.due : "План · " + arrival + " из " + b.due;
+      button.toggleAttribute("data-ready", arrival !== null);
+      button.title = boatName(id) + " · " + port(b.goal) + ". " + (arrival === null
+        ? "Срок — " + b.due : "Прибытие по плану — " + arrival) + ". Выбрать такт " + at;
+      button.setAttribute("aria-label", button.title);
+      button.append(title, eta);
+      button.onclick = () => {
+        resetPreview();
+        cursor = at;
+        sound.play("select");
+        if (active !== id) {
+          active = id;
+          render();
+        } else draw();
+      };
+      return button;
+    }));
+  }
+  for (const [i, control] of Array.from(strip.children).entries())
+    control.setAttribute("aria-pressed", String(fleet[i].id === active));
+}
 function draw(focusTerminal = false, advanced = false) {
   const r = simulate(level, plan(), tick);
   // Browsing a plan is a projection. Only playback can earn a stamp.
@@ -210,22 +274,34 @@ function draw(focusTerminal = false, advanced = false) {
   }));
   problem = r.problem;
   drawChart($("map"), level, f, problem ?? projection?.problem, active,
-    advanced ? Math.round(320 / speed) : 200, [...options.keys()]);
+    advanced ? Math.round(320 / speed) : 200, [...options.keys()], started ? undefined : plan());
+  $("course-key").hidden = started || !$("map").querySelector("[data-course]");
+  updateFleet();
+  const seek = $<HTMLInputElement>("seek");
+  seek.max = String(level.horizon);
+  seek.value = String(f.tick);
+  seek.setAttribute("aria-valuetext", "Такт " + f.tick + " из " + level.horizon + ", фаза " + f.tick % level.period);
+  $("seek-time").textContent = f.tick + " из " + level.horizon;
   if (advanced) {
     const handedOff = f.tick > 0 && level.boats.some(
       b => b.from && plan()[b.id].findIndex(Boolean) === f.tick - 1,
     );
-    sound.play(problem ? "error" : r.status === "won" ? "win" : handedOff ? "exchange"
+    sound.play(problem?.code === "collision" ? "collision" : problem?.code === "phase" ? "tide"
+      : problem ? "error" : r.status === "won" ? (finishesChapter() ? "chapter" : "win") : handedOff ? "exchange"
       : f.hulls.some(h => h.arrived === f.tick) ? "delivery" : "step");
   }
   for (let t = 0; t < level.horizon; t++) {
     const row = $("row-" + t);
     row.classList.toggle("current", t === f.tick);
     row.classList.toggle("filled", !!plan()[active][t]);
-    row.querySelector("button")!.setAttribute("aria-pressed", String(t === f.tick));
+    const button = row.querySelector("button")!;
+    if (button.getAttribute("aria-pressed") !== String(t === f.tick))
+      button.setAttribute("aria-pressed", String(t === f.tick));
   }
   const hull = f.hulls.find(h => h.id === active)!;
   const nextPort = plan()[active][f.tick];
+  const from = level.boats.find(b => b.id === active)!.from;
+  const source = from && f.hulls.find(h => h.id === from);
   $("wait").toggleAttribute("disabled", !projection || !!projection.problem || hull.arrived !== null ||
     f.tick >= level.horizon || !hull.port);
   $("course-note").textContent = problem ? reason[problem.code]
@@ -236,6 +312,8 @@ function draw(focusTerminal = false, advanced = false) {
     : !hull.port ? boatName(active) + " в пути. Прибытие в порт «" + port(hull.dest) + "» на такте " + hull.eta + "."
     : started ? boatName(active) + " в порту «" + port(hull.port) + "»."
     : nextPort ? "Такт " + f.tick + " · " + boatName(active) + " → " + port(nextPort) + ". Выберите такт для правки."
+    : source && source.arrived === null ? "Сначала доставьте письмо лодкой «" + boatName(source.id) + "»."
+    : source && source.arrived === f.tick ? "Письмо в порту. Забрать его можно с такта " + (f.tick + 1) + "."
     : options.size ? "Такт " + f.tick + " · Укажите на карте, куда пойдёт «" + boatName(active) + "»."
     : "Такт " + f.tick + " · Нет доступного выхода. Проверьте прилив, срок и другие лодки.";
   for (const [i, dot] of Array.from($("tides").children).entries())
@@ -295,6 +373,7 @@ function draw(focusTerminal = false, advanced = false) {
     score.className = "challenge";
     score.textContent = challenge(level, plan(), f.tick);
     $("result").append(score);
+    renderGraduation();
   } else
     status(
       projection?.ready ? "План готов. Нажмите «Пуск» для проверки."
@@ -304,7 +383,7 @@ function draw(focusTerminal = false, advanced = false) {
     );
   refreshControls();
   updateResultActions();
-  if (!started || r.status === "won") updateProgress();
+  if (r.status === "won") updateProgress();
   if (focusTerminal && r.status !== "planned") {
     focusResultTarget(
       $(problem ? "review-error" : nextContract() ? "next-contract" : "result"),
@@ -313,7 +392,6 @@ function draw(focusTerminal = false, advanced = false) {
   return r.status;
 }
 function updateProgress() {
-  const complete = (id: string) => state.entries[id].completed && !historicDrafts.has(id);
   $("progress").textContent = levels.filter(l => complete(l.id)).length + " / " + levels.length;
   const shown = Array.from($<HTMLSelectElement>("levels").options).filter(o => o.value);
   $("chapter-score").textContent = "В главе " + shown.filter(o => complete(o.value)).length + " из " + shown.length;
@@ -349,7 +427,7 @@ function edit(t: number, after: string, fromChart = false, undo = false) {
       if (history.length > 64) history.shift();
     }
   }
-  sound.play(undo ? "rewind" : "paper");
+  sound.play(undo ? "rewind" : fromChart ? (after ? "plot" : "wait") : "paper");
   if (!$("hints").hidden) setHint(true);
   draw();
 }
@@ -375,7 +453,47 @@ $("undo").onclick = () => {
   }
   edit(last.tick, last.before, false, true);
 };
-function render() {
+function zoom(enlarge: boolean) {
+  $("zoom").setAttribute("aria-pressed", String(enlarge));
+  $("pan").hidden = !enlarge;
+  const map = $("map");
+  map.classList.toggle("large", enlarge);
+  if (enlarge) {
+    map.tabIndex = 0;
+    map.setAttribute("aria-describedby", "pan");
+  } else {
+    map.removeAttribute("tabindex");
+    map.removeAttribute("aria-describedby");
+  }
+}
+$("zoom").onclick = () => {
+  zoom(!$("map").classList.contains("large"));
+  sound.play("select");
+};
+window.matchMedia("(max-width: 650px)").addEventListener("change", () => zoom(false));
+
+function renderGraduation() {
+  document.getElementById("school-score")?.remove();
+  if (lesson !== lessons.length - 1 || preview !== "won") return;
+  const total = lessons.filter(item => complete(levels[item.index].id)).length;
+  const summary = document.createElement("strong");
+  summary.id = "school-score";
+  summary.className = "challenge";
+  summary.textContent = total === lessons.length ? "Школа штурмана пройдена!"
+    : "Уроки со штампом — " + total + " из " + lessons.length + ".";
+  $("result").append(summary);
+}
+function renderLesson() {
+  const item = lessons[lesson];
+  $("lesson").hidden = !item;
+  if (item) {
+    $("lesson-title").textContent = "Урок " + (lesson + 1) + " из " + lessons.length + " · " + item.title;
+    $("lesson-advice").textContent = item.advice;
+  }
+}
+function buildBoard() {
+  zoom(false);
+  renderLesson();
   const series = chapter(level.id);
   $("atlas").textContent = "ПОЛЕВОЙ АТЛАС · " + series.number;
   $("tier").textContent = (study.get(level.id)?.tier ?? 1) + " из 5";
@@ -390,7 +508,6 @@ function render() {
     "Архипелаг № " + series.number + " · " + series.name;
   $("title").textContent = level.title;
   $("brief").textContent = level.brief;
-  if (!$("hints").hidden) setHint(true);
   const boats = $("boats");
   boats.replaceChildren();
   for (const b of level.boats) {
@@ -400,18 +517,82 @@ function render() {
     due.className = "boat-due";
     due.textContent = "До такта " + b.due;
     btn.append(document.createTextNode(" "), due);
-    btn.setAttribute("aria-pressed", String(b.id === active));
     btn.onclick = () => {
+      if (active === b.id) {
+        if (cursor && !started) {
+          cursor = 0;
+          draw();
+        }
+        return;
+      }
       active = b.id;
       cursor = 0;
       sound.play("select");
       render();
-      (
-        $("boats").querySelector("[aria-pressed=true]") as HTMLButtonElement
-      )?.focus();
+      btn.focus({ preventScroll: true });
     };
     boats.append(btn);
   }
+  const rows = $("rows");
+  rows.replaceChildren();
+  for (let t = 0; t < level.horizon; t++) {
+    const label = document.createElement("div");
+    label.className = "row";
+    label.id = "row-" + t;
+    const cap = document.createElement("button");
+    cap.title = "Посмотреть такт " + t + " на карте";
+    cap.setAttribute("aria-label", cap.title);
+    cap.onclick = () => {
+      resetPreview();
+      cursor = t;
+      sound.play("select");
+      draw();
+    };
+    cap.textContent = "Такт " + t;
+    const phase = document.createElement("small");
+    phase.className = "tick-phase";
+    phase.textContent = "Фаза " + (t % level.period);
+    cap.append(phase);
+    const sel = document.createElement("select");
+    sel.id = "move-" + t;
+
+    sel.add(new Option("Постой / в пути", ""));
+    for (const p of level.ports) sel.add(new Option("→ " + p.name, p.id));
+    sel.onchange = () => edit(t, sel.value);
+    label.append(cap, sel);
+    rows.append(label);
+  }
+  const ul = $("routes");
+  ul.replaceChildren(
+    ...level.lanes.map((e) => {
+      const li = document.createElement("li");
+      li.textContent =
+        port(e.a) +
+        " ↔ " +
+        port(e.b) +
+        " · длительность " +
+        e.length +
+        " · " +
+        (e.phases.length === level.period
+          ? "все фазы"
+          : "фазы " + e.phases.join(", "));
+      return li;
+    }),
+  );
+  updateProgress();
+}
+
+// The table, route descriptions and controls belong to the contract.
+// Keep their DOM identity (and keyboard focus) when changing boats.
+let mounted: typeof level | undefined;
+function render() {
+  if (mounted !== level) {
+    mounted = level;
+    buildBoard();
+  }
+  for (const [i, button] of Array.from($("boats").children).entries())
+    button.setAttribute("aria-pressed", String(level.boats[i].id === active));
+  if (!$("hints").hidden) setHint(true);
   const b = level.boats.find((b) => b.id === active)!;
   $("mission").textContent =
     port(b.start) +
@@ -444,56 +625,11 @@ function render() {
     "Выход из порта «" + port(b.start) + "» · " +
     (opening.join("; ") || "нет прямых проходов") +
     ".";
-  const rows = $("rows");
-  rows.replaceChildren();
   for (let t = 0; t < level.horizon; t++) {
-    const label = document.createElement("div");
-    label.className = "row";
-    label.id = "row-" + t;
-    const cap = document.createElement("button");
-    cap.title = "Посмотреть такт " + t + " на карте";
-    cap.setAttribute("aria-label", cap.title);
-    cap.onclick = () => {
-      resetPreview();
-      cursor = t;
-      sound.play("select");
-      draw();
-    };
-    cap.textContent = "Такт " + t;
-    const phase = document.createElement("small");
-    phase.className = "tick-phase";
-    phase.textContent = "Фаза " + (t % level.period);
-    cap.append(phase);
-    const sel = document.createElement("select");
-    sel.id = "move-" + t;
-    sel.setAttribute(
-      "aria-label",
-      boatName(active) + ", такт " + t + ", фаза " + (t % level.period),
-    );
-    sel.add(new Option("Постой / в пути", ""));
-    for (const p of level.ports) sel.add(new Option("→ " + p.name, p.id));
+    const sel = $<HTMLSelectElement>("move-" + t);
+    sel.setAttribute("aria-label", boatName(active) + ", такт " + t + ", фаза " + (t % level.period));
     sel.value = plan()[active][t];
-    sel.onchange = () => edit(t, sel.value);
-    label.append(cap, sel);
-    rows.append(label);
   }
-  const ul = $("routes");
-  ul.replaceChildren(
-    ...level.lanes.map((e) => {
-      const li = document.createElement("li");
-      li.textContent =
-        port(e.a) +
-        " ↔ " +
-        port(e.b) +
-        " · длительность " +
-        e.length +
-        " · " +
-        (e.phases.length === level.period
-          ? "все фазы"
-          : "фазы " + e.phases.join(", "));
-      return li;
-    }),
-  );
   draw();
 }
 const navigation = mountCampaignNavigation(
@@ -503,12 +639,13 @@ const navigation = mountCampaignNavigation(
   levels,
   chapter,
   level.id,
-  (id) => state.entries[id].completed && !historicDrafts.has(id),
+  complete,
   (id) => {
     resetPreview();
     level = levelById.get(id)!;
     history.length = 0;
-    sound.play("paper");
+    if (levels[lessons[lesson]?.index] !== level) lesson = -1;
+    sound.play("contract");
     active = level.boats[0].id;
     state.selected = id;
     setHint(false);
@@ -516,11 +653,36 @@ const navigation = mountCampaignNavigation(
     render();
   },
 );
+function openAt(index: number, training: number) {
+  lesson = training;
+  if (!navigation.open(levels[index].id)) {
+    const chapters = $<HTMLSelectElement>("chapters");
+    const here = chapter(level.id).number;
+    if (chapters.value !== here) {
+      chapters.value = here;
+      chapters.dispatchEvent(new Event("change"));
+    }
+    // A player may join the school from the very same contract. Don't
+    // re-open or overwrite its draft, result, undo stack or playback position.
+    renderLesson();
+    renderGraduation();
+    updateResultActions();
+  }
+  focusResultTarget($("title"));
+}
+const atlas = mountAtlas(() => level.id, complete, openAt, pause, () => sound.play("paper"));
+$("leave-school").onclick = () => openAt(levels.indexOf(level), -1);
+$("seek").oninput = () => {
+  const target = $<HTMLInputElement>("seek").valueAsNumber;
+  resetPreview();
+  cursor = target;
+  draw();
+};
 $("chapters").addEventListener("change", updateProgress);
 $("speed").onclick = () => {
   speed = speed === 1 ? 2 : 1;
   $("speed").textContent = speed + "×";
-  sound.play("select");
+  sound.play("speed");
 };
 $("rewind").onclick = () => {
   sound.play("rewind");
@@ -539,7 +701,7 @@ $("step").onclick = () => {
 };
 $("next-contract").onclick = () => {
   const next = nextContract();
-  if (next && navigation.open(next.id)) focusResultTarget($("title"));
+  if (next) openAt(levels.indexOf(next), lesson < 0 ? -1 : lesson + 1);
 };
 $("review-error").onclick = () => {
   if (!problem) return;
@@ -558,7 +720,8 @@ $("map-run").onclick = () => {
 };
 $("run").onclick = () => {
   if (running) {
-    stop();
+    pause();
+    sound.play("pause");
     return;
   }
   if (preview !== "planned") resetPreview();
@@ -604,7 +767,7 @@ function setHint(open: boolean) {
   };
 }
 $("hint").onclick = () => {
-  sound.play("paper");
+  sound.play($("hints").hidden ? "hint" : "paper");
   setHint($("hints").hidden);
 };
 function resumeSound() {
@@ -613,12 +776,12 @@ function resumeSound() {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    stop();
+    pause();
     sound.silence();
   } else resumeSound();
 });
 window.addEventListener("pagehide", () => {
-  stop();
+  pause();
   sound.silence();
 });
 window.addEventListener("pageshow", resumeSound);
@@ -630,8 +793,8 @@ render();
 // Imported by the opt-in portal entry only; dropped from the standalone bundle.
 export const portalPreview = {
   running: () => running,
-  stop: () => { stop(); sound.silence(); },
-  silence: () => sound.silence(),
+  stop: () => { pause(); sound.silence(); },
+  silence: () => { atlas.close(); settleChart($("map")); sound.silence(); },
   resumeSound,
   resume: () => { if (!running && preview === "planned") $("run").click(); },
 };

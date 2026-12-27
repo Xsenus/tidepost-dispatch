@@ -362,3 +362,51 @@ footer { flex-wrap: wrap; border-top: 1px solid var(--line); gap: 8px 16px; marg
   .row.error select { border-color: Highlight }
   #map svg { forced-color-adjust: none }
 }
+
+.fleet {
+  display: flex;
+  gap: 6px;
+  padding: 12px 18px 0;
+}
+.fleet button { flex: 1; flex-direction: column; gap: 1px; padding: 5px 2px; font-size: 13px }
+.fleet b { max-width: 100%; overflow-wrap: anywhere }
+.fleet small { font-size: 12px; font-weight: 500 }
+.fleet [aria-pressed=true] { color: #fffef6; background: var(--teal); border-color: var(--teal) }
+.fleet [aria-pressed=true]:hover { color: white; background: #0d4e51 }
+.fleet button[data-ready] small { font-weight: 750 }
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: -6px 18px 5px;
+  font-size: 13px;
+  color: var(--teal);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#seek { min-width: 0; flex: 1; height: 44px; margin: 0; cursor: pointer; accent-color: var(--teal) }
+#seek-time { min-width: 5.5em; text-align: right }
+#course-key { color: #923f1d; font-weight: 650 }
+@media (max-width: 590px) {
+  .fleet { padding: 10px 9px 0; gap: 4px }
+  .fleet button, .fleet small { font-size: 12px }
+  .timeline { margin-inline: 12px }
+  #tide-period { width: auto; margin-left: auto }
+}
+@media (min-width: 961px) and (max-height: 850px) {
+  .chart:has(.fleet:not([hidden])) { position: static }
+}
+@media (forced-colors: active) {
+  .fleet [aria-pressed=true] { outline: 2px dashed Highlight; outline-offset: -4px }
+}
+#zoom { display: none }
+@media (max-width: 650px) {
+  #zoom { display: inline-flex; padding: 4px; width: 44px; min-height: 44px; margin-block: -5px }
+  #zoom[aria-pressed=true] { color: white; background: var(--teal) }
+  #zoom[aria-pressed=true] .plus { display: none }
+  #map.large { overflow-x: auto; overscroll-behavior-x: contain; outline-offset: -4px }
+  #map.large svg { width: clamp(545px, 155%, 780px) }
+  #pan { width: 100%; font-size: 12px; font-weight: 600; text-align: center }
+  .chartfoot { justify-content: flex-start; gap: 10px }
+}
