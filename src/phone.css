@@ -1,6 +1,23 @@
 /* One set of controls moves between the sheet and the bridge. Nothing floats
    over the map, the focus ring, or the bottom row of the timetable. */
 #edit-tick { display: none }
+
+/* WebKit can include the full native option text in a grid item's scroll
+   bounds even when the select itself fits. Keep the focus ring inside. */
+.selectbox { overflow: hidden }
+.selectbox select { max-width: 100%; overflow: hidden; white-space: nowrap }
+.selectbox select:focus-visible { outline-offset: -4px }
+@media (max-width: 570px) {
+  .catalog-navigation { grid-template-columns: minmax(0,1fr) }
+  .selectbox {
+    display: grid;
+    grid-template-columns: 65px minmax(0,1fr);
+    gap: 6px;
+    align-items: center;
+  }
+  .selectbox label { margin: 0 }
+}
+
 @media (max-width: 960px) {
   :root {
     -webkit-text-size-adjust: 100%;
@@ -16,7 +33,7 @@
   .awards button > span, .selectbox select, .row select { min-width: 0; overflow-wrap: anywhere }
   .chapter-progress button { overflow-wrap: anywhere }
   .awards { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .selectbox select, .row select { max-width: 100% }
+  .row select { max-width: 100% }
   #storm-room { padding-inline: max(2%, var(--coast-x)) }
   dialog:is(#logbook,#album,#chartbook,#soundings,#radio-room) {
     max-width: calc(100% - 2 * var(--coast-x));
