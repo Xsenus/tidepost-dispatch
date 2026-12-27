@@ -1,3 +1,31 @@
+// The runtime decoder lives in src/campaign.ts. Build a separate dictionary
+// per file, in declaration order, so parallel module transforms stay deterministic.
+function packPorts(list, names) {
+  return list.split(" ").map(spec => {
+    const match = /^([A-Z]):(\d{1,2}),(\d{1,2}):([^:]+)$/.exec(spec);
+    if (!match) throw Error("Bad campaign port " + spec);
+    const [, id, x, y, name] = match;
+    if (!names.includes(name)) names.push(name);
+    const index = names.indexOf(name);
+    return id + x.padStart(2, "0") + y.padStart(2, "0") + index.toString(36);
+  }).join("");
+}
+
+function packLanes(list, period = 4) {
+  return list.split(" ").map(spec => {
+    const match = /^([A-Z])-([A-Z]):([1-3])(?:@([0-5]+))?$/.exec(spec);
+    if (!match) throw Error("Bad campaign lane " + spec);
+    const [, a, b, length, phases] = match;
+    let mask = 0;
+    for (const phase of phases ?? "012345".slice(0, period)) {
+      const bit = 1 << Number(phase);
+      if (Number(phase) >= period || (mask & bit)) throw Error("Bad campaign phase " + spec);
+      mask |= bit;
+    }
+    return a + b + length + mask.toString(16).padStart(2, "0");
+  }).join("");
+}
+
 // The authored recipes also include prose for the solver audit. Keep those
 // fields in Node and the manifest, but omit them from the offline game.
 function playableRecipes() {
@@ -8,6 +36,7 @@ function playableRecipes() {
     transform(code, id) {
       if (!/\/src\/campaign(?:-[a-z-]+)?\.ts$/.test(id) || !code.includes("TP-")) return;
       const edits = [];
+      const names = [];
       for (const node of this.parse(code).body) {
         if (node.type !== "VariableDeclaration") continue;
         for (const { id, init } of node.declarations) {
@@ -23,11 +52,23 @@ function playableRecipes() {
               if (typeof field?.value !== "string") this.error("Expected study text");
               edits.push(field);
             }
+            const ports = packPorts(fields[8].value, names);
+            // Fall back to the original recipe if a future batch outgrows
+            // the one-character dictionary index.
+            if (names.length > 36) continue;
+            const lanes = packLanes(fields[9].value, fields[11]?.value);
+            edits.push({
+              start: fields[8].start,
+              end: fields[9].end,
+              text: `[portNames,"${ports}"],"${lanes}"`,
+            });
           }
         }
       }
       if (!edits.length) return;
-      for (const { start, end } of edits.reverse()) code = code.slice(0, start) + '""' + code.slice(end);
+      for (const { start, end, text = '""' } of edits.reverse())
+        code = code.slice(0, start) + text + code.slice(end);
+      code = `const portNames = ${JSON.stringify(names)};\n` + code;
       return { code, map: null };
     },
   };

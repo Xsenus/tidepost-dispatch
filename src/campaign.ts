@@ -16,7 +16,7 @@ export type Recipe = readonly [
   family: string,
   tier: Study["tier"],
   objective: string,
-  ports: string,
+  ports: string | PackedPorts,
   lanes: string,
   boats: string,
   period?: 3 | 4 | 5 | 6,
@@ -274,6 +274,33 @@ const recipes: Recipe[] = [
   ],
 ];
 
+// Only the offline build receives packed geography from playableRecipes.
+// Keep the readable source format and the independent catalog audit intact.
+type PackedPorts = [names: string[], data: string];
+
+function unpackPorts([names, data]: PackedPorts): Port[] {
+  const ports: Port[] = [];
+  // Six characters per port: ID, two-digit X and Y, base-36 name index.
+  for (let i = 0; i < data.length; i += 6) {
+    const x = Number(data.slice(i + 1, i + 3));
+    const y = Number(data.slice(i + 3, i + 5));
+    ports.push({ id: data[i], name: names[parseInt(data[i + 5], 36)], xy: [x, y] });
+  }
+  return ports;
+}
+
+function unpackLanes(data: string, period: number): Lane[] {
+  const lanes: Lane[] = [];
+  // Five characters per lane: two port IDs, duration, two hex digits for phases.
+  for (let i = 0; i < data.length; i += 5) {
+    const mask = parseInt(data.slice(i + 3, i + 5), 16);
+    const phases: number[] = [];
+    for (let t = 0; t < period; t++) if (mask & (1 << t)) phases.push(t);
+    lanes.push({ a: data[i], b: data[i + 1], length: Number(data[i + 2]), phases });
+  }
+  return lanes;
+}
+
 export function recipe([
   id,
   version,
@@ -288,12 +315,12 @@ export function recipe([
   boatList,
   period = 4,
 ]: Recipe): [Level, Study] {
-  const ports = portList.split(" ").map((spec): Port => {
+  const ports = typeof portList !== "string" ? unpackPorts(portList) : portList.split(" ").map((spec): Port => {
     const m = /^([A-Z]):(\d{1,2}),(\d{1,2}):([^:]+)$/.exec(spec);
     if (!m) throw Error("bad campaign port " + spec);
     return { id: m[1], name: m[4], xy: [Number(m[2]), Number(m[3])] };
   });
-  const lanes = laneList.split(" ").map((spec): Lane => {
+  const lanes = typeof portList !== "string" ? unpackLanes(laneList, period) : laneList.split(" ").map((spec): Lane => {
     const m = /^([A-Z])-([A-Z]):([1-3])(?:@([0-5]+))?$/.exec(spec);
     if (!m) throw Error("bad campaign lane " + spec);
     return {
