@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pack_web import ROOT, output_name, pack, write_new
 
-ASSET=re.compile(r'^assets/[A-Za-z0-9_-]+\.(?:js|css)$')
+ASSET=re.compile(r'^assets/[A-Za-z0-9_-]+\.(?:js|css|mp3)$')
 EXCLUDE=(b'tidepostPortalFixture',b'__YA_MOCK',b'sdk.games.s3.yandex.net')
 MAX_BYTES=8_000_000  # deliberately conservative *project* budget, not a portal limit
 

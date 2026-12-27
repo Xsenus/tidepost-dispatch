@@ -1,3 +1,4 @@
+import { cargo, sender, marker, mailDescription, mailSymbols, letterFlight, stamping } from "./chart-mail.ts";
 import { canSail } from "./planning.ts";
 import { chapter } from "./levels.ts";
 import { ocean, scenery } from "./chart-art.ts";
@@ -41,10 +42,11 @@ const paint: Record<string, [string, string]> = {
   A: ["#e04a2e", "#962d21"], B: ["#ec9b28", "#914720"], C: ["#5588cc", "#254b86"],
 };
 
-function boats(fleet: BoatPose[], size: number, active?: string, problem?: Problem) {
-  return fleet.map(({ hull, x, y, reverse }) => {
+function boats(level: Level, frame: Frame, fleet: BoatPose[], map: Layout, active?: string, problem?: Problem) {
+  return fleet.map(pose => {
+    const { hull, x, y, reverse } = pose;
     const [color, shadow] = paint[hull.id] ?? paint.A;
-    const scale = Math.max(1, size);
+    const scale = Math.max(1, map.size);
     const selected = hull.id === active;
     const highlight = problem?.boats.includes(hull.id) ? "#ff774d" : "#ffdc74";
     const flag = hull.id === "A" ? "M-1-31h-11l3 3-3 3h11" :
@@ -55,7 +57,7 @@ function boats(fleet: BoatPose[], size: number, active?: string, problem?: Probl
         ${selected || problem?.boats.includes(hull.id) ? `<ellipse cy="5" rx="17" ry="5.4" fill="none" stroke="${highlight}" stroke-width="1.7"/>` : ""}
         <g transform="scale(${reverse ? -1 : 1} 1)" stroke-linejoin="round">
           <path data-wake="" opacity="0" fill="none" stroke="#d6ffef" stroke-width="1.5" stroke-linecap="round"
-            d="M-31 3q8 4 18 1m-13 5q9 2 15-2m-12 5h4"/>
+            d="M-34 2q9 5 21 2m-18 6q12 2 20-4m-14 7h4m-16-4h1m3-3h2"/>
           <path d="M-1 0v-32" stroke="#482c2c" stroke-width="1.7"/>
           <path d="${flag}" fill="${color}" stroke="#fff0c4" stroke-width=".8"/>
           <path d="M-3-24Q-14-15-14-3L-3-5Z" fill="#ffe9b6" stroke="#654637" stroke-width=".7"/>
@@ -68,10 +70,7 @@ function boats(fleet: BoatPose[], size: number, active?: string, problem?: Probl
         </g>
         <circle cy="-11" r="8.3" fill="#123442" stroke="${selected ? highlight : "#fff4cd"}" stroke-width="1.3"/>
         <text y="-6.8" text-anchor="middle" font-size="12" font-weight="800" fill="white">${hull.id}</text>
-        ${hull.arrived === null ? "" : `<g data-delivered="" transform="translate(10,-24)">
-          <circle r="7" fill="#116d54" stroke="#fff4ce" stroke-width="1.4"/>
-          <path d="M-3 0l2 2 4-5" fill="none" stroke="white" stroke-width="2"/>
-        </g>`}
+        ${marker(pose, cargo(level, frame, hull), map)}
       </g>
     </g></g>`;
   }).join("");
@@ -82,7 +81,7 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
   const series = chapter(level.id).number;
   const sparse = level.ports.length <= 3 && level.ports.every(p => map.point(p.id)[1] < 137);
   const { shoals, ports } = scenery(level, map, Number(series));
-  return `<svg viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active)}" font-family="system-ui,sans-serif">
+  return `<svg viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame)}" font-family="system-ui,sans-serif">
     <style>
       [data-port]:not([data-open]) [data-tip] { display: none }
       [data-port][data-open] { cursor: pointer }
@@ -90,13 +89,14 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
       [data-port][data-open] text { fill: #123442 }
       [data-port][data-open]:hover rect { fill: #ffc863; stroke: #fff4cd; stroke-width: 2 }
     </style>
+    ${mailSymbols}
     ${ocean(Number(series), sparse)}
     ${shoals}
     ${map.title === undefined ? "" : `<text x="${map.title}" y="29" fill="#dbf4e7" font-size="10" letter-spacing="2">ПОРТОВАЯ СЛУЖБА</text>`}
     ${map.stamp === undefined || sparse ? "" : `<text x="${map.stamp}" y="242" text-anchor="end" fill="#dbf4e7" font-size="10">АРХ. ${series}</text>`}
     <g data-routes="" fill="none" stroke-linecap="round">${lanes(level, map, frame.tick, fleet, legs, problem)}</g>
     ${ports}
-    <g data-fleet="" pointer-events="none">${boats(fleet, map.size, active, problem)}</g>
+    <g data-fleet="" pointer-events="none">${boats(level, frame, fleet, map, active, problem)}</g>
   </svg>`;
 }
 
@@ -149,9 +149,14 @@ function breeze(scene: Scene, duration: number) {
 // displacement relative to that position, with no timers or state callbacks.
 function sail(scene: Scene, before: BoatPose[], duration: number) {
   const { map, level, fleet, svg } = scene;
-  for (const { hull, x, y } of fleet) {
+  const previous = before.map(pose => pose.hull);
+  for (const pose of fleet) {
+    const { hull, x, y } = pose;
     const start = before.find(b => b.hull.id === hull.id)!;
-    if (start.x === x && start.y === y) continue;
+    const transfer = sender(level, previous, hull, scene.tick);
+    const source = transfer ? before.find(p => p.hull.id === transfer) : undefined;
+    const delivery = hull.arrived === scene.tick;
+    if (!delivery && !source && start.x === x && start.y === y) continue;
     const from = start.hull;
     const lane = from.lane >= 0 ? from.lane : hull.lane >= 0 ? hull.lane :
       level.lanes.findIndex(({ a, b }) =>
@@ -161,7 +166,8 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
       transform: `translate(${u - x}px, ${v - y}px) rotate(${roll}deg)`,
       transformOrigin: `${x}px ${y}px`,
     });
-    const frames = [key([start.x, start.y])];
+    const frames: Keyframe[] = [key([start.x, start.y])];
+    if (source) frames.push({ ...frames[0], offset: .34 });
     if (lane !== -1) {
       const { a, length } = level.lanes[lane];
       const end = hull.port || hull.dest;
@@ -183,16 +189,18 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
     }
     frames.push(key([x, y]));
     const boat = svg.querySelector(`[data-boat="${hull.id}"]`)!;
-    animate(scene, boat, frames, { duration, easing: "cubic-bezier(.37,0,.26,1)" });
+    animate(scene, boat, frames, { duration, easing: source ? "linear" : "cubic-bezier(.37,0,.26,1)" });
     if (lane !== -1)
       animate(scene, boat.querySelector("[data-wake]"),
-        [{ opacity: 0 }, { opacity: .9 }, { opacity: 0 }], duration,
+        [{ opacity: 0 }, { opacity: 0, offset: source ? .34 : .05 }, { opacity: .9 }, { opacity: 0 }], duration,
       );
-    if (hull.arrived === scene.tick) {
-      animate(scene, boat.querySelector("[data-delivered]"),
-        [{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], duration,
-      );
+    if (source || delivery) {
+      const letter = boat.querySelector("[data-letter]")!;
+      if (transfer) letter.setAttribute("data-transfer", transfer);
+      animate(scene, letter, letterFlight(source, start, pose, map), duration);
     }
+    if (delivery)
+      animate(scene, boat.querySelector("[data-delivered]"), stamping, duration * 1.2);
   }
 }
 
@@ -230,17 +238,22 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     if (!motion || frame.tick !== tick) settleChart(container);
     scene.tick = frame.tick;
     scene.fleet = poses(level, map, frame);
-    if (frame.tick === tick + 1) {
+    // Scrubbing a draft, even by one tick, never acts out a handoff.
+    const advancing = !draft && frame.tick === tick + 1;
+    if (advancing || frame.tick === tick) {
       for (const pose of scene.fleet) {
         const start = fleet.find(b => b.hull.id === pose.hull.id)!;
-        if (start.hull.port !== pose.hull.port || !pose.hull.port)
-          pose.reverse = start.x > pose.x;
+        if (advancing && (start.hull.port !== pose.hull.port || !pose.hull.port)) {
+          if (start.x !== pose.x) pose.reverse = start.x > pose.x;
+        } else if (start.x === pose.x && start.y === pose.y) {
+          pose.reverse = start.reverse;
+        }
       }
     }
-    svg.setAttribute("aria-label", chartLabel(level, frame.tick, legs, active));
+    svg.setAttribute("aria-label", chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame));
     svg.querySelector("[data-routes]")!.innerHTML = lanes(level, map, frame.tick, scene.fleet, legs, problem);
-    svg.querySelector("[data-fleet]")!.innerHTML = boats(scene.fleet, map.size, active, problem);
-    if (motion && frame.tick === tick + 1) {
+    svg.querySelector("[data-fleet]")!.innerHTML = boats(level, frame, scene.fleet, map, active, problem);
+    if (motion && advancing) {
       sail(scene, fleet, duration);
       breeze(scene, Math.round(duration * 1.25));
     }

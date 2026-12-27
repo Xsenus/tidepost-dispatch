@@ -76,6 +76,64 @@ def check_motion(page):
     print("PASS TP-0001: course, wake, badge, reduced motion, 1×, 2× and inactive map on pause/hide")
 
 
+def check_mail(page):
+    open_contract(page, "TP-0005")
+    page.select_option("#move-0", "H")
+    page.locator("#boats button").nth(1).click()
+    page.select_option("#move-2", "D")
+    for motion, speed in [("reduce", 1), ("no-preference", 1), ("no-preference", 2)]:
+        page.emulate_media(reduced_motion=motion)
+        page.click("#rewind")
+        if not page.locator("#speed").text_content().startswith(str(speed)):
+            page.click("#speed")
+        info = page.evaluate("""() => {
+            const map = document.querySelector('#map');
+            const step = () => document.querySelector('#step').click();
+            const b = () => map.querySelector('[data-boat="B"]');
+            const cargo = () => b().querySelector('[data-cargo]').dataset.cargo;
+            const states = [cargo()];
+            step(); states.push(cargo());
+            step(); states.push(cargo());
+            const berth = b().getBoundingClientRect().x;
+            const origin = map.querySelector('[data-boat="A"] [data-delivered]').getBoundingClientRect().x;
+            step(); states.push(cargo());
+            const letter = b().querySelector('[data-letter]');
+            const badge = b().querySelector('[data-delivered]');
+            const boatAnimations = b().getAnimations();
+            const flight = letter.getAnimations()[0];
+            const stamp = badge.getAnimations()[0];
+            const duration = flight?.effect.getTiming().duration ?? 0;
+            let moving = false;
+            if (flight && stamp) {
+                for (const a of [...boatAnimations, flight, stamp]) {
+                    a.pause();
+                    a.currentTime = duration * .18;
+                }
+                const middle = letter.getBoundingClientRect().x;
+                moving = origin < middle && middle < berth + b().getBoundingClientRect().width &&
+                    getComputedStyle(letter).opacity === '1' && getComputedStyle(badge).opacity === '0';
+            }
+            const from = letter.getAttribute('data-transfer');
+            const marking = badge.getAnimations().length;
+            document.querySelector('#rewind').click();
+            const cancelled = map.getAnimations({subtree: true}).length === 0;
+            const seek = document.querySelector('#seek');
+            for (const tick of [2, 3]) {
+                seek.value = tick;
+                seek.dispatchEvent(new Event('input'));
+            }
+            return {states, from, marking, duration, moving, boats: boatAnimations.length,
+                    cancelled, projection: cargo(), fake: !!map.querySelector('[data-transfer]')};
+        }""")
+        animated = motion != "reduce"
+        assert info["states"] == ["waiting", "waiting", "ready", "delivered"], info
+        assert info["from"] == ("A" if animated else None), info
+        assert info["boats"] == info["marking"] == int(animated), info
+        assert info["moving"] == animated and info["duration"] == (320 / speed if animated else 0), info
+        assert info["cancelled"] and info["projection"] == "delivered" and not info["fake"], info
+    print("PASS TP-0005: letter, transfer, postmark, reduced motion, 1×, 2×, rewind and preview")
+
+
 def check():
     assert (ROOT/"dist"/"index.html").is_file()
     results=ROOT/"qa"/"output"
@@ -140,6 +198,7 @@ def check():
                 page.locator("#map svg").screenshot(path=results/f"tp0217-map-{width}.png")
                 print(f"PASS {width}x{height}: visible X; branches and labels separate {info}")
                 check_motion(page)
+                check_mail(page)
                 page.close()
             browser.close()
         server.shutdown()

@@ -15,11 +15,19 @@ class ArchivePreflight(unittest.TestCase):
             (site/'assets').mkdir()
             (site/'assets/game.js').write_text('export{}',encoding='utf8')
             (site/'index.html').write_text(html,encoding='utf8')
-            for name,raw in (add or {}).items():(site/name).write_bytes(raw)
+            for name,raw in (add or {}).items():
+                (site/name).parent.mkdir(parents=True,exist_ok=True)
+                (site/name).write_bytes(raw)
             return inventory(site)
     def test_verified_hashed_root_and_module(self):
         rows=self.verify();self.assertEqual([r['path'] for r in rows],['assets/game.js','index.html'])
         self.assertTrue(all(r['bytes'] and len(r['sha256'])==64 for r in rows))
+    def test_local_music_in_the_archive(self):
+        name='assets/harbor-test.mp3'
+        rows=self.verify(add={name:b'ID3'})
+        self.assertIn(name,[r['path'] for r in rows])
+        for bad in ('harbor.mp3','assets/nested/harbor.mp3','assets/harbor.mp3.map'):
+            with self.subTest(name=bad),self.assertRaises(ValueError):self.verify(add={bad:b'ID3'})
     def test_cdn_path_is_not_the_archive_loader(self):
         with self.assertRaises(ValueError): self.verify(GOOD.replace('/sdk.js','https://sdk.games.s3.yandex.net/sdk.js'))
     def test_game_mount_must_be_relative(self):

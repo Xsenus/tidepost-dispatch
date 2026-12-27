@@ -1,6 +1,8 @@
-import { empty, simulate, type Frame, type Level, type Plan, type Problem } from "./core.ts";
+import { simulate, type Frame, type Level, type Plan, type Problem } from "./core.ts";
 import { boatName } from "./levels.ts";
 import { solve } from "./solver.ts";
+import { goals } from "./goals.ts";
+import { crossings, type Category } from "./records.ts";
 
 type Change = { boat: string; tick: number; destination: string };
 export interface Advice {
@@ -128,9 +130,9 @@ function explain(level: Level, draft: Plan, q: Problem, frames: Frame[], change:
   }
 }
 
-function closest(level: Level, draft: Plan) {
+function closest(level: Level, draft: Plan, minimize = false) {
   try {
-    return solve(level, undefined, draft).plan;
+    return solve(level, undefined, draft, minimize).plan;
   } catch (error) {
     // A future campaign might exceed the interactive budget. Do not block
     // planning or awarding the stamp if that happens.
@@ -165,24 +167,41 @@ export function guide(level: Level, draft: Plan, active: string): Advice {
   return { focus, reason, action: `${boat} · ${boatName(boat)}, такт ${tick} — выберите «${command}».`, target };
 }
 
-function departures(plan: Plan, finishTick: number) {
-  return Object.values(plan).reduce(
-    (sum, row) => sum + row.slice(0, finishTick).filter(Boolean).length,
-    0,
-  );
+/** Suggest one change towards a medal, keeping as much of the draft as
+ * possible. Speed caps each deadline, then uses distance to break ties. */
+export function coach(level: Level, draft: Plan, active: string, key: Category) {
+  const target = goals(level);
+  const current = simulate(level, draft);
+  const finish = current.frames.at(-1)!.tick;
+  const value = key === "fastest" ? finish : crossings(draft, finish);
+  if (current.status === "won" && value === target[key])
+    return { message: "Цель достигнута в плане. Запустите рейс для проверки." };
+  const spec = key === "fastest" ? {
+    ...level,
+    boats: level.boats.map(b => ({ ...b, due: Math.min(target.fastest, b.due) })),
+  } : level;
+  const answer = closest(spec, draft, true);
+  const edit = answer && firstChange(level, draft, answer, active);
+  if (!edit) return { message: "Проверьте сроки и окна прилива." };
+  const { boat, tick, destination } = edit;
+  const action = destination
+    ? "→ " + level.ports.find(p => p.id === destination)!.name
+    : "оставьте такт пустым";
+  return { message: boatName(boat) + ", такт " + tick + " · " + action + ".", edit };
 }
 
-/** A replay goal, independent of stamps. Starting from blank minimizes
- * departures. A long crossing costs one, commands at or after victory zero. */
-export function challenge(level: Level, plan: Plan, finishTick: number): string {
-  const shortest = closest(level, empty(level));
-  if (!shortest) return "";
-  const minimum = departures(shortest, level.horizon);
-  const used = departures(plan, finishTick);
+export function crossingLabel(used: number) {
   const last = used % 10;
   const noun = used >= 11 && used <= 14 ? "переходов" :
     last === 1 ? "переход" : last >= 2 && last <= 4 ? "перехода" : "переходов";
-  return used === minimum
-    ? `Точный курс! Минимум — ${used} ${noun}.`
-    : `${used} ${noun}. Попробуйте за ${minimum}!`;
+  return used + " " + noun;
+}
+
+/** Only accepted departures before victory count, regardless of duration. */
+export function challenge(level: Level, plan: Plan, finishTick: number): string {
+  const { fewest } = goals(level);
+  const used = crossings(plan, finishTick);
+  return used === fewest
+    ? "Точный курс! Минимум — " + crossingLabel(used) + "."
+    : crossingLabel(used) + ". Попробуйте за " + fewest + "!";
 }

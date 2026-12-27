@@ -1,5 +1,8 @@
 import { levels, study, chapter } from "./levels.ts";
 import { lessons } from "./training.ts";
+import type { Level } from "./core.ts";
+import type { Category } from "./records.ts";
+import { goals } from "./goals.ts";
 
 const clean = (s: string) => s.toLowerCase().replaceAll("ё", "е").replace(/[^а-яa-z0-9]+/g, " ").trim();
 const pageSize = 8;
@@ -11,7 +14,9 @@ export function buildIndex() {
     const tier = study.get(id)!.tier;
     const handoff = boats.some(b => b.from);
     const chapterName = chapter(id).name;
-    const tags = [String(boats.length), handoff ? "relay" : "", "tier" + tier];
+    const tags = [String(boats.length), "tier" + tier];
+    if (handoff) tags.push("relay");
+    if (!goals(level).together) tags.push("split");
     const names = clean([title, chapterName, ...ports.map(p => p.name)].join(" "));
     return { id, index, title, tier, chapterName, tags, names };
   });
@@ -27,7 +32,8 @@ export function search(entries: Entry[], query: string, tag: string, pending: bo
 }
 
 export function mountAtlas(active: () => string, done: (id: string) => boolean,
-  launch: (index: number, lesson: number) => void, pause: () => void, click: () => void) {
+  launch: (index: number, lesson: number) => void, pause: () => void, click: () => void,
+  earned: (level: Level) => Category[]) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const dialog = get<HTMLDialogElement>("logbook");
   const query = get<HTMLInputElement>("lookup");
@@ -40,6 +46,7 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
   let entries: Entry[] | undefined;
   let matched: Entry[] = [];
   let page = 0;
+  let collection: Category[][] = [];
 
   function row(entry: Entry, lesson = -1) {
     const { id, index, title, tier, chapterName, tags } = entry;
@@ -57,6 +64,13 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
       ? [chapterName, boatCount, tags.includes("relay") ? "пересадка" : "", "сложность " + tier].filter(Boolean).join(" · ")
       : "№ " + Number(id.slice(3)) + " · " + title;
     info.append(detail);
+    const medals = collection[index];
+    if (medals.length) {
+      const badges = document.createElement("b");
+      badges.className = "collect";
+      badges.textContent = medals.map(m => m === "fastest" ? "✦ Экспресс" : "✥ Точный курс").join(" · ");
+      info.append(badges);
+    }
     stamp.className = finished ? "ink-stamp" : "";
     stamp.textContent = finished ? "✓" : "›";
     stamp.setAttribute("aria-label", finished ? "Доставлено" : "Открыть");
@@ -83,13 +97,19 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
     get<HTMLButtonElement>("forward-page").disabled = first + rows.length >= count;
   }
   function filter(current = false) {
-    matched = search(entries!, query.value, tag.value, pending.checked, done);
+    const filter = tag.value;
+    const byAward = filter === "both" || filter.startsWith("need-");
+    matched = search(entries!, query.value, byAward ? "" : filter, pending.checked, done);
+    if (byAward) {
+      matched = matched.filter(e => filter === "both" ? collection[e.index].length === 2 :
+        !collection[e.index].includes(filter === "need-fastest" ? "fastest" : "fewest"));
+    }
     showPage(current ? Math.floor(matched.findIndex(e => e.id === active()) / pageSize) : 0);
   }
   function show(training: boolean) {
     school.setAttribute("aria-pressed", String(training));
     catalog.setAttribute("aria-pressed", String(!training));
-    get("filters").hidden = training;
+    get("filters").hidden = get("award-summary").hidden = training;
     get("lesson-note").hidden = !training;
     if (training) {
       const chosen = lessons.map(l => entries![l.index]);
@@ -104,6 +124,10 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
     pause();
     click();
     entries ??= buildIndex();
+    collection = levels.map(l => done(l.id) ? earned(l) : []);
+    const total = (key: Category) => collection.filter(row => row.includes(key)).length + " / " + levels.length;
+    get("fast-count").textContent = "Экспресс " + total("fastest");
+    get("short-count").textContent = "Точный курс " + total("fewest");
     query.value = tag.value = "";
     pending.checked = false;
     get("stamp-count").textContent = entries.filter(e => done(e.id)).length + " / " + entries.length;

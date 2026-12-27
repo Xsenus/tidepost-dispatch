@@ -1,4 +1,6 @@
 import "./mix.css";
+import trackUrl from "./music/harbor.mp3?url";
+import { Music } from "./music.ts";
 import { defaults, Signal, type Channel } from "./audio.ts";
 
 const key = "tidepost.mix.v1", volumeKey = "tidepost.volume.v1";
@@ -16,11 +18,31 @@ function loadLevels(storage?: Storage) {
   return defaults;
 }
 
+// Keep the same lifecycle for visibility, bfcache and host portal pauses.
+class Mixer extends Signal {
+  readonly music: Music;
+
+  constructor(prefs: string, storage?: Storage) {
+    super(prefs === "10" || prefs === "11", prefs === "01" || prefs === "11", loadLevels(storage));
+    this.music = new Music(trackUrl, storage);
+  }
+
+  override silence() {
+    this.music.silence();
+    super.silence();
+  }
+
+  override resume() {
+    this.music.resume();
+    return super.resume();
+  }
+}
+
 export function mountSound(effects: HTMLElement, ambient: HTMLElement, storage?: Storage) {
   let prefs = "";
   try { prefs = storage?.getItem(key) ?? ""; } catch { /* Session only. */ }
-  const sound = new Signal(prefs === "10" || prefs === "11", prefs === "01" || prefs === "11",
-    loadLevels(storage));
+  const sound = new Mixer(prefs, storage);
+  const { music } = sound;
   const group = ambient.parentElement!;
   const button = document.createElement("button");
   button.id = "mix-toggle";
@@ -39,7 +61,14 @@ export function mountSound(effects: HTMLElement, ambient: HTMLElement, storage?:
     <label for="effects-level">Звуки действий</label><output for="effects-level"></output>
     <input type="range" id="effects-level" min="0" max="100"/>
     <label for="sea-level">Шум моря</label><output for="sea-level"></output>
-    <input type="range" id="sea-level" min="0" max="100"/>`;
+    <input type="range" id="sea-level" min="0" max="100"/>
+    <button id="music" type="button" aria-label="Музыка" aria-pressed="false">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
+      Музыка <small aria-hidden="true"></small>
+    </button>
+    <output for="music-level"></output>
+    <input type="range" aria-label="Громкость музыки" id="music-level" min="0" max="100"/>
+    <p id="music-message" role="status" hidden></p>`;
   group.append(button, mixer);
   const sliders = {
     effects: mixer.querySelector<HTMLInputElement>("#effects-level")!,
@@ -64,6 +93,36 @@ export function mountSound(effects: HTMLElement, ambient: HTMLElement, storage?:
   document.addEventListener("pointerdown", dismiss, true);
   document.addEventListener("focusin", dismiss, true);
   const blocked = () => document.hidden || document.body.inert || document.querySelector("main")?.inert;
+
+  const musicButton = mixer.querySelector<HTMLButtonElement>("#music")!;
+  const musicLevel = mixer.querySelector<HTMLInputElement>("#music-level")!;
+  const message = mixer.querySelector<HTMLElement>("#music-message")!;
+  function displayMusic() {
+    musicButton.setAttribute("aria-pressed", String(music.enabled));
+    musicButton.querySelector("small")!.textContent = music.enabled ? "вкл." : "выкл.";
+    const value = String(music.enabled ? music.level : 0);
+    musicLevel.value = value;
+    musicLevel.setAttribute("aria-valuetext", value + "%");
+    musicLevel.previousElementSibling!.textContent = value + "%";
+    message.hidden = !music.message;
+    message.textContent = music.message;
+  }
+  music.onError = displayMusic;
+  musicButton.onclick = event => {
+    if (!event.isTrusted || blocked()) return;
+    music.setVolume(music.enabled ? 0 : music.level);
+    music.save();
+    displayMusic();
+  };
+  musicLevel.oninput = event => {
+    if (!event.isTrusted || blocked()) return;
+    music.setVolume(musicLevel.valueAsNumber);
+    displayMusic();
+  };
+  musicLevel.onchange = event => {
+    if (event.isTrusted && !blocked()) music.save();
+  };
+  displayMusic();
 
   function update() {
     for (const channel of ["effects", "sea"] as const) {
@@ -108,7 +167,12 @@ export function mountSound(effects: HTMLElement, ambient: HTMLElement, storage?:
 
   function gesture(event: Event) {
     if (!event.isTrusted || blocked()) return;
-    if (event.target instanceof Element && event.target.closest("#sound, #ambient, #mixer")) return;
+    // Restored opt-in still waits for a gesture. Never start on pointerdown
+    // over a mute control or while the player is adjusting the music level.
+    const target = event.target instanceof Element ? event.target : null;
+    if (event.type !== "pointerdown" && !target?.closest("#music, #music-level"))
+      music.unlock();
+    if (target?.closest("#sound, #ambient, #mixer")) return;
     if (sound.enabled || sound.ambient) void sound.unlock().then(update);
   }
   document.addEventListener("pointerdown", gesture, { capture: true, passive: true });

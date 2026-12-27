@@ -5,6 +5,7 @@ doesn't wait for each animation to end. Separate touch tests use hit testing.
 """
 import argparse
 import json
+import subprocess
 from functools import partial
 from pathlib import Path
 
@@ -21,8 +22,8 @@ PLAY = """batch => {
     if (el.value !== value) throw Error("Missing " + value);
     el.dispatchEvent(new Event("change", { bubbles: true }));
   };
-  let frames = 0, motions = 0, departures = 0;
-  for (const { id, replay, deliveryTick, tier } of batch) {
+  let frames = 0, motions = 0, departures = 0, transfers = 0, deliveries = 0;
+  for (const { id, replay, deliveryTick, tier, expected } of batch) {
     const chapter = Math.ceil(Number(id.slice(3)) / 8);
     change("chapters", String(chapter).padStart(2, "0"));
     change("levels", id);
@@ -46,6 +47,8 @@ PLAY = """batch => {
       throw Error(id + " preview earned a stamp");
     byId("rewind").click();
     for (let t = 1; t <= deliveryTick; t++) {
+      const previous = new Map(Array.from(svg.querySelectorAll("[data-boat]"), b =>
+        [b.dataset.boat, b.firstElementChild.getAttribute("transform")]));
       byId("step").click();
       if (document.querySelector("#map svg") !== svg || !byId("clock").textContent.startsWith("Такт " + t + " ·"))
         throw Error(id + " wrong scene or tick " + t);
@@ -53,7 +56,28 @@ PLAY = """batch => {
         throw Error(id + " missing hull");
       for (const hull of svg.querySelectorAll("[data-boat]")) {
         const animations = hull.getAnimations();
-        if (animations.length > 1) throw Error(id + " duplicated motion");
+        const boat = hull.dataset.boat;
+        const moved = previous.get(boat) !== hull.firstElementChild.getAttribute("transform");
+        if (animations.length !== Number(moved)) throw Error(id + " missing or duplicated motion");
+        const expectedBoat = expected[boat];
+        const sender = expectedBoat.pickup === t ? expectedBoat.from : undefined;
+        const transfer = hull.querySelector("[data-transfer]");
+        const badge = hull.querySelector("[data-delivered]");
+        const arrived = expectedBoat.arrival === t;
+        if (transfer?.dataset.transfer !== sender || !!badge !== (expectedBoat.arrival <= t))
+          throw Error([id,boat,t,"incorrect mail status"].join(" "));
+        if (sender) transfers++;
+        if (arrived) deliveries++;
+        const letters = hull.querySelector("[data-letter]")?.getAnimations() ?? [];
+        const stamps = badge?.getAnimations() ?? [];
+        if (letters.length !== Number(!!sender || arrived) || stamps.length !== Number(arrived))
+          throw Error([id,boat,t,"missing or duplicated mail animation"].join(" "));
+        for (const effect of [...letters,...stamps]) {
+          const keys = effect.effect.getKeyframes();
+          if (keys.length < 2 || keys.some(k => /NaN|Infinity/.test(k.transform)) ||
+              effect.effect.getTiming().duration <= 0)
+            throw Error(id + " invalid letter or stamp keyframe");
+        }
         for (const animation of animations) {
           const keys = animation.effect.getKeyframes();
           if (animation.effect.getTiming().duration !== 320 || keys.length < 2 ||
@@ -70,7 +94,7 @@ PLAY = """batch => {
       throw Error(id + " no victory");
     if (document.documentElement.scrollWidth > innerWidth) throw Error(id + " overflow");
   }
-  return [frames, motions, departures];
+  return [frames, motions, departures, transfers, deliveries];
 }"""
 
 
@@ -120,6 +144,26 @@ def touches(page, base):
 def check(dist, channel):
     rows = json.loads((ROOT / 'qa/catalog.json').read_bytes())['levels']
     assert len(rows) == 1000
+    # Derive expected mail events from simulation, independently of SVG and CSS.
+    events = json.loads(subprocess.check_output([
+        'node', '--experimental-strip-types', '--input-type=module', '-e', """
+        import {readFileSync} from "node:fs";
+        import {levels} from "./src/levels.ts";
+        import {simulate} from "./src/core.ts";
+        const records = JSON.parse(readFileSync("qa/catalog.json")).levels;
+        console.log(JSON.stringify(levels.map((level, i) => {
+          const {replay, id} = records[i];
+          if (id !== level.id) throw Error(id);
+          const end = simulate(level, replay).frames.at(-1);
+          return Object.fromEntries(level.boats.map((b, j) => [b.id, {
+            arrival:end.hulls[j].arrived, from:b.from,
+            pickup:b.from ? replay[b.id].findIndex(Boolean) + 1 : null
+          }]));
+        })));
+        """
+    ], cwd=ROOT))
+    for row, expected in zip(rows, events, strict=True):
+        row["expected"] = expected
     with sandbox_resources(partial(Handler, directory=dist), channel) as (base, browser, _):
         touch = browser.new_page(viewport={'width': 320, 'height': 568}, has_touch=True, reduced_motion='reduce')
         touches(touch, base)
@@ -128,7 +172,7 @@ def check(dist, channel):
         errors = []
         page.on('pageerror', lambda exc: errors.append(str(exc)))
         page.goto(base)
-        totals = [0, 0, 0]
+        totals = [0] * 5
         for start in range(0, len(rows), 10):
             measured = page.evaluate(PLAY, rows[start:start+10])
             totals = [a+b for a, b in zip(totals, measured)]
@@ -140,7 +184,9 @@ def check(dist, channel):
         page.reload()
         expect(page.locator('#progress')).to_have_text('1000 / 1000')
         assert not errors, errors
-        print('PASS %d ticks, %d animations, %d departures, 1000 stamps after reload' % tuple(totals))
+        assert totals[3] == sum(bool(b.get("from")) for entry in events for b in entry.values())
+        assert totals[4] == sum(map(len, events))
+        print('PASS %d ticks, %d motions, %d departures, %d handoffs, %d seals, 1000 stamps after reload' % tuple(totals))
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import manifest from "../qa/catalog.json" with { type: "json" };
 import { layout, poses } from "../src/chart-layout.ts";
+import { mailOffset } from "../src/chart-mail.ts";
 import { itinerary } from "../src/chart-route.ts";
 import { chart } from "../src/chart.ts";
 import { levels } from "../src/levels.ts";
@@ -79,7 +80,14 @@ test("Every chart keeps tides, unrelated lanes and replay boats clear of port na
       for (const [i, { x, y }] of fleet.entries()) {
         assert.ok(x >= 17 * scale && x <= 500 - 17 * scale, name);
         assert.ok(y >= 32 * scale && y <= 265 - 11 * scale, name);
-        // The letter and body occupy the middle of the sail, below the flag.
+        // A vessel may be oriented towards either end during playback.
+        for (const reverse of [true, false]) {
+          const [dx, dy] = mailOffset({ ...fleet[i], reverse }, map);
+          const mx = x + dx * scale, my = y + dy * scale;
+          assert.ok(mx >= 9 * scale && mx <= 500 - 9 * scale && my >= 9 * scale, name);
+          for (const label of map.labels)
+            assert.ok(outside(label, mx, my, 9 * scale, 9 * scale), name + " mail");
+        }
         for (const label of map.labels)
           assert.ok(outside(label, x, y - 11 * scale, 12 * scale, 13 * scale), name);
         for (const other of fleet.slice(i + 1))

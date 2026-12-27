@@ -70,7 +70,7 @@ def check(archive,channel,cases=CASES):
                 if body is None:self.send_error(404);return
                 mime='application/javascript'
             elif path.startswith(prefix) and (name:=path[len(prefix):] or 'index.html') in contents:
-                body=contents[name];mime='application/javascript' if name.endswith('.js') else 'text/css' if name.endswith('.css') else 'text/html'
+                body=contents[name];mime='application/javascript' if name.endswith('.js') else 'text/css' if name.endswith('.css') else 'audio/mpeg' if name.endswith('.mp3') else 'text/html'
             else:self.send_error(404);return
             self.send_response(200);self.send_header('Content-Type',mime+'; charset=utf-8')
             self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(body)

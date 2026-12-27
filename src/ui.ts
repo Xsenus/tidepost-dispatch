@@ -1,5 +1,8 @@
 import "./style.css";
 import "./atlas.css";
+import "./awards.css";
+import { mountAwards } from "./awards.ts";
+import { goals } from "./goals.ts";
 import { mountAtlas } from "./atlas.ts";
 import { fleetForecast } from "./fleet.ts";
 import { lessons } from "./training.ts";
@@ -223,6 +226,19 @@ function finishesChapter() {
 
 let lastDraft: ReturnType<typeof plan> | undefined;
 let fleet: ReturnType<typeof fleetForecast> = [];
+function selectCommand(boat: string, at: number) {
+  resetPreview();
+  active = boat;
+  cursor = at;
+  render();
+  focusResultTarget($("move-" + cursor));
+}
+const awards = mountAwards({
+  level: () => level, plan, boat: () => active,
+  completed: id => state.entries[id].completed,
+  select: selectCommand, sound: () => sound.play("paper"),
+}, store);
+
 function updateFleet() {
   const strip = $("fleet");
   strip.hidden = level.boats.length === 1;
@@ -277,6 +293,7 @@ function draw(focusTerminal = false, advanced = false) {
     advanced ? Math.round(320 / speed) : 200, [...options.keys()], started ? undefined : plan());
   $("course-key").hidden = started || !$("map").querySelector("[data-course]");
   updateFleet();
+  awards.update();
   const seek = $<HTMLInputElement>("seek");
   seek.max = String(level.horizon);
   seek.value = String(f.tick);
@@ -369,9 +386,14 @@ function draw(focusTerminal = false, advanced = false) {
         "win",
       );
     }
+    const writable = canWrite && !historicDrafts.has(level.id);
+    const saved = advanced ? awards.record(writable) : true;
     const score = document.createElement("strong");
     score.className = "challenge";
-    score.textContent = challenge(level, plan(), f.tick);
+    const early = goals(level).fastest;
+    const pace = early === f.tick ? "Экспресс! Такт " + f.tick + "." : "Финиш на такте " + f.tick + ". Цель — " + early + ".";
+    score.textContent = challenge(level, plan(), f.tick) + " " + pace;
+    if (!saved && writable) score.textContent += " Рекорд виден только в этой вкладке.";
     $("result").append(score);
     renderGraduation();
   } else
@@ -670,7 +692,7 @@ function openAt(index: number, training: number) {
   }
   focusResultTarget($("title"));
 }
-const atlas = mountAtlas(() => level.id, complete, openAt, pause, () => sound.play("paper"));
+const atlas = mountAtlas(() => level.id, complete, openAt, pause, () => sound.play("paper"), awards.medals);
 $("leave-school").onclick = () => openAt(levels.indexOf(level), -1);
 $("seek").oninput = () => {
   const target = $<HTMLInputElement>("seek").valueAsNumber;
@@ -758,11 +780,7 @@ function setHint(open: boolean) {
       more.hidden = !clue.target;
       more.textContent = "К нужному такту";
     } else if (clue.target) {
-      resetPreview();
-      active = clue.target.boat;
-      cursor = clue.target.tick;
-      render();
-      focusResultTarget($("move-" + cursor));
+      selectCommand(clue.target.boat, clue.target.tick);
     }
   };
 }

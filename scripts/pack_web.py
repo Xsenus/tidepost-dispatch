@@ -22,8 +22,8 @@ def portable(name):
         raise ValueError('Non-portable ZIP member')
     return PurePosixPath(name)
 
-def pack(site, rows):
-    """Verify and freeze every member before emitting a deterministic, metadata-free ZIP."""
+def verified_members(site, rows):
+    """Verify and freeze every member against the release receipt before export."""
     checked = []
     seen = set()
     for item in rows:
@@ -39,6 +39,11 @@ def pack(site, rows):
             raise ValueError('ZIP member differs from the release receipt')
         checked.append((str(rel),raw))
     if not any(n=='index.html' and data for n,data in checked): raise ValueError('Missing root index.html')
+    return checked
+
+def pack(site, rows):
+    """Emit a deterministic, metadata-free ZIP."""
+    checked = verified_members(site, rows)
     buffer=io.BytesIO()
     with zipfile.ZipFile(buffer,'w',compression=zipfile.ZIP_DEFLATED, compresslevel=9) as blob:
         for name,data in sorted(checked):

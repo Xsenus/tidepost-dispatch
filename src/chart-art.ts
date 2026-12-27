@@ -23,6 +23,10 @@ function definitions(region: number) {
     <radialGradient id="depth" cx=".47" cy=".36" r=".74">
       <stop stop-color="${sun}"/><stop offset=".53" stop-color="${sea}"/><stop offset="1" stop-color="${deep}"/>
     </radialGradient>
+    <radialGradient id="shoal-light">
+      <stop stop-color="#f3ffd2" stop-opacity=".8"/><stop offset=".62" stop-color="${reef}" stop-opacity=".46"/>
+      <stop offset="1" stop-color="${reef}" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="reef" x2="0" y2="1"><stop stop-color="${reef}" stop-opacity=".14"/><stop offset="1" stop-color="${reef}" stop-opacity=".73"/></linearGradient>
     <pattern id="sea" width="133" height="80" patternUnits="userSpaceOnUse">
       <path fill="none" stroke="#bffaf1" opacity=".34" stroke-linecap="round" d="M10 7q3 3 6 0q3 3 6 0m-7 5h3M77 57q3 3 6 0t6 0M117 28h4m3 0h1M39 36h5m3 0h2M21 65h2m9 9h5M71 18h3M3 46h1M112 71h3"/>
@@ -47,14 +51,19 @@ function definitions(region: number) {
       ${region === 3 ? '<path fill="#ffdf76" d="M8-4v-4h2v4M-4-10v-3h3v3M-4 0v-6h3v6"/>' : ""}
     </g>
     <g id="shore">
+      <path fill="${deep}" opacity=".47" d="M-30 2l4 8 13 6 22 1 19-6 6-7-3-6-15 6Z"/>
       <path fill="#925837" d="M-30-1l3 9 13 6 15 1 14-2 13-5 2-10Z"/>
       <path fill="#c88848" d="M-29 0l3 7 8 4-1-7 3 7 12 3-2-7 5 7 8-2 2-8 1 7 9-2 5-12Z"/>
       <path data-shore="" d="M-30 0Q-31-5-22-7L-12-11 -3-10Q4-15 17-10L23-8Q36-1 26 5L15 9 6 10 -4 12 -17 9 -26 6Z" fill="#ffe298" stroke="#ffeeb0" stroke-width="1.2"/>
       <path fill="#e3b057" d="M-26-1l7-5 29-3 11 4 5 6-13 6-20-2-9 2-7-3Z"/>
       <path fill="${grass}" d="M-25-1l6-6 21-5 16 3 6 6-6 6-11 2-9-1-14 1Z"/>
       <path fill="${forest}" opacity=".77" d="M-17-7l19-5 16 3 4 7-6 4-8 1-18-2-4 1-7-5Z"/>
+      <path fill="#fff1b7" d="M-25 3l8 2-5 1ZM-13 8l11-2 7 2-9 2ZM20 4l5-4 3 1-6 4Z"/>
+      <path d="M-20 2h1m8 5h4m9 2h2m4-2h1" stroke="#fffce3" stroke-linecap="round"/>
+      <path d="M9 6l6 10 10-4-6-9Z" fill="#5a3432" opacity=".38"/>
       <path stroke="#995534" stroke-width="1.4" d="M10 4l3 9 8-2-3-9Z" fill="#e5a456"/>
       <path fill="none" stroke="#885132" d="M10 6l8-2M11 8l8-2M12 10l8-2M11 13V8M21 11V6"/>
+      <path d="M10 8h2m8-2h2" stroke="#ffe1a1" stroke-linecap="round" stroke-width="1.3"/>
     </g>
     <path id="shoal" d="M-40 4Q-47-3-35-10L-22-14 -9-13Q6-19 21-14L33-11Q41-9 39-4Q48 4 32 11L17 14 8 19 -9 19 -18 15Q-34 16-40 4Z"/>
     <g id="gulls" stroke="#edfff4" stroke-width="1.6" stroke-linecap="round" fill="none">
@@ -169,6 +178,8 @@ function landmark(name: string, index: number) {
 export function scenery(level: Level, { point, labels, size }: Layout, series: number) {
   const shoals = level.ports.map(({ id }) => `
     <g transform="translate(${point(id)}) scale(${size})">
+      <ellipse rx="64" ry="33" fill="url(#shoal-light)"/>
+      <path d="M-57 2q-5-11 21-20m-9 31q17 15 41 14m12 1q29 0 43-15" stroke="#aaf8db" stroke-opacity=".32" fill="none" stroke-width=".8"/>
       <use href="#shoal" fill="url(#reef)" transform="scale(1.29 1.48)" stroke="#a4efda" stroke-width=".6" opacity=".7"/>
       <use href="#shoal" fill="url(#reef)" stroke="#beffe7" stroke-width="1.2"/>
       <path fill="none" stroke="#dcffec" stroke-width="1.4" stroke-linecap="round" d="M-32 6l8 5 3 1m7 2 8 2m27-4 8-3 3-3m-67-7 3-4M0 17h5"/>

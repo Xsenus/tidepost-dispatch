@@ -13,6 +13,7 @@ export function solve(
   l: Level,
   budget = 100_000,
   draft?: Plan,
+  minimizeCrossings = false,
 ): { plan: Plan | null; explored: number } {
   let explored = 0;
   const step = () => {
@@ -41,6 +42,12 @@ export function solve(
           const edit = 1 + l.boats.length * l.horizon;
           for (let i = 0; i < m.length; i++)
             if (row[i] !== m[i]) cost += row[i] ? edit : 1;
+        }
+        // A single additional departure outweighs every possible edit
+        // in the entire fleet. Keep the original catalog search unchanged.
+        if (minimizeCrossings) {
+          const cells = l.boats.length * l.horizon;
+          cost += iv.length * (cells * (cells + 1) + 1);
         }
         out.push({ moves: m, intervals: iv, first, arrival: t, cost });
         return;
@@ -72,7 +79,7 @@ export function solve(
       if (out.length === before) deadEnds?.[t].add(port);
     }
     visit(b.start, 0, Array(l.horizon).fill(""), [], Infinity);
-    if (draft) out.sort((a, b) => a.cost - b.cost);
+    if (draft || minimizeCrossings) out.sort((a, b) => a.cost - b.cost);
     return out;
   });
   const floor = new Array<number>(options.length + 1).fill(0);

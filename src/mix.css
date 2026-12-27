@@ -32,3 +32,17 @@
 @media (prefers-reduced-motion: no-preference) {
   #mixer { animation: unfold .13s ease-out }
 }
+#mixer #music {
+  width: auto;
+  justify-self: start;
+  padding-inline: 10px;
+  gap: 7px;
+  background: #e3eee6;
+  color: var(--ink);
+  border-color: #8fae9b;
+}
+#mixer #music[aria-pressed=true] { background: #f4cf84; border-color: #ad7741 }
+#mixer #music:focus-visible { outline-color: var(--rust) }
+#mixer #music small { min-width: 36px; font: 600 12px system-ui }
+#mixer output[for="music-level"] { align-self: center }
+#music-message { grid-column: 1 / -1; font: 13px/1.35 system-ui; color: #802a14; margin-bottom: 8px }
