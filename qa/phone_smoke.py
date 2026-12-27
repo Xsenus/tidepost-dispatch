@@ -1,11 +1,11 @@
-"""Phone controls on the release build. Real touch first, then all voyage plans."""
+"""Phone controls on the release build. Emulated touch first, then all voyage plans."""
 import argparse
 import json
 import subprocess
 from functools import partial
 from pathlib import Path
 
-from playwright.sync_api import expect
+from playwright.sync_api import expect, sync_playwright
 
 from browser_smoke import Handler, ROOT, open_contract
 from yandex_preview_smoke import sandbox_resources
@@ -80,11 +80,22 @@ def rotate(page, w, h):
     }"""), (w, h)
 
 
-def touch(browser, url, captures):
+def touch(browser, url, captures, offline=None):
     page = browser.new_page(viewport={"width": 320, "height": 568}, is_mobile=True,
                             has_touch=True, device_scale_factor=2, reduced_motion="reduce")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    engine = browser.browser_type.name
+    if offline:
+        # Use a stable origin for localStorage. Serve just the packaged HTML
+        # from memory. No request is allowed out to a network or asset host.
+        def respond(route):
+            if route.request.url == url:
+                route.fulfill(path=offline, content_type="text/html; charset=utf-8")
+            else:
+                errors.append("external resource " + route.request.url[:120])
+                route.abort()
+        page.route("**/*", respond)
     page.goto(url)
     get = page.locator
     tap = page.tap
@@ -93,15 +104,16 @@ def touch(browser, url, captures):
     expect(get("#bridge #departures")).to_be_visible()
     expect(get("#map-run")).to_be_in_viewport(ratio=1)
     expect(get("#departures button").first).to_contain_text("такт 1")
-    # Check the transient course before the browser has synthesized a click.
-    port = get('#map [data-port="H"] text').first.bounding_box()
-    cdp = page.context.new_cdp_session(page)
-    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [
-        {"x": port["x"] + port["width"]/2, "y": port["y"] + port["height"]/2}]})
-    expect(get('#map [data-arrival="1"]')).to_have_count(1)
-    cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
-    expect(get("#map [data-pointed]")).to_have_count(0)
-    expect(get("#move-0")).to_have_value("")
+    if engine == "chromium":
+        # Check the transient course before the browser has synthesized a click.
+        port = get('#map [data-port="H"] text').first.bounding_box()
+        cdp = page.context.new_cdp_session(page)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [
+            {"x": port["x"] + port["width"]/2, "y": port["y"] + port["height"]/2}]})
+        expect(get('#map [data-arrival="1"]')).to_have_count(1)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
+        expect(get("#map [data-pointed]")).to_have_count(0)
+        expect(get("#move-0")).to_have_value("")
     tap('#departures [data-destination="H"]')
     expect(get("#move-0")).to_have_value("H")
     tap("#undo")
@@ -114,7 +126,7 @@ def touch(browser, url, captures):
         expect(get("#map-run")).to_be_in_viewport(ratio=.995)
         expect(get("#move-0")).to_have_value("H")
         if captures and w in (390, 844):
-            page.screenshot(path=captures / f"phone-bridge-{w}.png")
+            page.screenshot(path=captures / f"phone-{engine}-{w}.png")
     tap("#zoom")
     assert get("#map").evaluate("m => m.scrollWidth > m.clientWidth && m.scrollLeft > 0")
     tap("#zoom")
@@ -153,7 +165,8 @@ def touch(browser, url, captures):
     expect(get("#departures")).to_be_hidden()
     assert not errors, errors
     page.close()
-    print("PASS phone touch, cancellation, zoom, rotations, timetable, history and campaign reload")
+    print("PASS", engine, "offline HTML" if offline else "web build and touch cancellation",
+          "phone taps, zoom, rotations, timetable, history and campaign reload")
 
 
 def sweep(browser, url):
@@ -191,9 +204,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, default=ROOT / "dist")
     parser.add_argument("--captures", type=Path)
+    parser.add_argument("--webkit-html", type=Path, help="Run the touch scenario in WebKit on the standalone file")
     args = parser.parse_args()
     if args.captures:
         args.captures.mkdir(parents=True, exist_ok=True)
-    with sandbox_resources(partial(Handler, directory=args.dist.resolve()), None) as (url, browser, _):
-        touch(browser, url, args.captures)
-        sweep(browser, url)
+    if args.webkit_html:
+        with sync_playwright() as pw:
+            with pw.webkit.launch() as browser:
+                touch(browser, "https://tidepost.invalid/game.html", args.captures, args.webkit_html.resolve())
+    else:
+        with sandbox_resources(partial(Handler, directory=args.dist.resolve()), None) as (url, browser, _):
+            touch(browser, url, args.captures)
+            sweep(browser, url)

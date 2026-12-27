@@ -44,6 +44,10 @@ jobs:
           "$RUNNER_TEMP/browser/bin/python" -m pip install playwright==1.56.0
           "$RUNNER_TEMP/browser/bin/python" -m playwright install --only-shell chromium
           echo "$RUNNER_TEMP/browser/bin" >> "$GITHUB_PATH"
+      - name: Test the offline game on phone-sized WebKit
+        run: |
+          python -m playwright install --with-deps webkit
+          python -u qa/phone_smoke.py --webkit-html "$RUNNER_TEMP/tidepost.html" --captures "$RUNNER_TEMP/screens"
       - name: Test phone rotation and plot 1,104 voyages with the large port buttons
         run: |
           python -u qa/phone_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
