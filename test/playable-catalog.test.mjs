@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coordinates, digits, location } from "../src/packing.ts";
+import { coordinates, digits, location, passageCode, passageAt } from "../src/packing.ts";
 import { build } from "vite";
 import { fileURLToPath } from "node:url";
 import * as original from "./offline-content.mjs";
@@ -42,5 +42,28 @@ test("every coordinate and name has a reversible, separator-free three-digit cod
     const point = location(code, 0);
     if (code.length !== 3 || point.x !== x || point.y !== y || point.name !== name)
       assert.fail([x, y, name, code].join(" "));
+  }
+});
+
+test("one or two symbols recover every duration and phase mask without consuming the next lane", () => {
+  for (let period = 3; period <= 6; period++) {
+    let encoded = "";
+    const rows = [];
+    for (let mask = 1; mask < 1 << period; mask++) for (let length = 1; length <= 3; length++) {
+      const word = passageCode(length, mask, period);
+      assert.equal(word.length, mask < 23 || mask === (1 << period) - 1 ? 1 : 2);
+      encoded += word;
+      rows.push({length, mask, next: encoded.length});
+    }
+    let offset = 0;
+    for (const row of rows) {
+      const actual = passageAt(encoded, offset, period);
+      assert.deepEqual(actual, row);
+      offset = actual.next;
+    }
+    assert.equal(offset, encoded.length);
+  }
+  for (const [duration, mask] of [[0,1],[4,1],[1,0],[3,64]]) {
+    assert.throws(() => passageCode(duration, mask, 6));
   }
 });

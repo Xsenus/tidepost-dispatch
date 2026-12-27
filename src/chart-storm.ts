@@ -1,3 +1,4 @@
+import { openWater } from "./chart-fauna.ts";
 import { layout, type Layout, type Point, type Track } from "./chart-layout.ts";
 import type { Level } from "./core.ts";
 
@@ -71,6 +72,7 @@ export function chartLayout(level: Level, storm?: StormChart): Layout {
     const [track] = map.tracks.splice(storm.lane, 1);
     map.barrier = closure(level, map, track, storm);
   }
+  map.pool = openWater(map);
   return map;
 }
 

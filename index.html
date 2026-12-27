@@ -195,6 +195,7 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m17 7-3 7-7 3 3-7zM10 10l4 4"/></svg>
               <span>Карта фарватеров</span>
             </strong>
+            <button id="sounding-open" aria-controls="soundings" aria-haspopup="dialog" title="Сравнить ходы с Лоцманом"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v8m0 6v8M1 12h8m6 0h8M4 4l6 6m4 4 6 6M4 20l6-6m4-4 6-6" stroke-linecap="round"/></svg>Лоцман</button>
             <button id="bridge-toggle" aria-haspopup="dialog" aria-controls="bridge" title="Открыть мостик">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>Мостик
             </button>
@@ -336,6 +337,49 @@
       <footer>
         <span id="atlas"></span><span id="series-footer"></span><span id="save-state" role="status"></span>
       </footer>
+      <dialog id="soundings" aria-labelledby="sound-caption">
+        <header class="sound-heading">
+          <div><small id="sound-label"></small><h2 id="sound-caption">Лоцман</h2></div>
+          <button id="sound-undo" aria-label="Отменить последний приказ" title="Отменить последний приказ">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-6 6 6 6m-6-6h11q7 0 7 8"/></svg>
+          </button>
+          <button id="sound-close" aria-label="Закрыть Лоцмана">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+          </button>
+        </header>
+        <div class="sound-layout">
+          <section class="sound-water" aria-label="Выбор хода">
+            <div id="sound-fleet" role="group" aria-label="Лодка"></div>
+            <div id="sound-map"></div>
+            <div class="sound-strip">
+              <button id="sound-prev" aria-label="На такт назад">‹</button>
+              <strong id="sound-time"></strong>
+              <input id="sound-seek" type="range" min="0" aria-label="Такт выхода"/>
+              <button id="sound-next" aria-label="На такт вперёд">›</button>
+            </div>
+          </section>
+          <section class="sound-sheet" aria-labelledby="sound-course">
+            <small id="sound-goal"></small>
+            <h3 id="sound-course"></h3>
+            <div id="sound-options" role="group" aria-label="Сравнить варианты"></div>
+            <div id="sound-info" role="status">
+              <strong id="sound-summary"></strong>
+              <p id="sound-reason"></p>
+            </div>
+            <div class="sound-actions">
+              <button class="primary" id="sound-apply"></button>
+              <button id="sound-run">Пуск</button>
+            </div>
+            <p id="sound-alert" role="alert" hidden></p>
+            <details id="sound-help">
+              <summary>Как считаются варианты</summary>
+              <p>Лоцман считает расписания, при которых весь флот успеет в срок. Учитывает все прошлые такты и уже заданные приказы других лодок на этом такте. Пустые клетки других лодок и будущие такты можно менять.</p>
+              <p>Лучшее время и минимум переходов считаются отдельно от начала рейса. Иногда для них нужны разные маршруты. Марки и вымпелы в расчёт не входят.</p>
+              <p>Выберите выход на карте или в списке. Подтверждение меняет один приказ и открывает следующий выбор. Поздние приказы останутся на месте. Штамп выдаётся только за завершённый рейс.</p>
+            </details>
+          </section>
+        </div>
+      </dialog>
       <dialog id="chartbook" aria-labelledby="chartbook-title">
         <header class="book-top">
           <div>
@@ -410,6 +454,7 @@
               <button id="storm-run" class="primary">Пуск</button>
               <button id="storm-step">Шаг</button>
               <button id="storm-back">В начало</button>
+              <button id="storm-sounding" aria-controls="soundings" aria-haspopup="dialog" aria-label="Лоцман" title="Сравнить ходы с Лоцманом"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v8m0 6v8M1 12h8m6 0h8M4 4l6 6m4 4 6 6M4 20l6-6m4-4 6-6" stroke-linecap="round"/></svg><span>Лоцман</span></button>
               <button id="storm-speed" aria-label="Скорость рейса">1×</button>
             </div>
             <div class="storm-report">

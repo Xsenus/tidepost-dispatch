@@ -28,6 +28,7 @@ const impact: Partial<Record<Cue, number>> = {
 // the next departure. Allow at most two overlapping turns of the same page.
 const repeatDelay: Partial<Record<Cue, number>> = {
   scrub: .075, contract: .17, patrol: .16, postbag: .15, leaf: .12,
+  sounding: .3, bearing: .19, passage: .16,
 };
 
 function hullRate(id?: string) {
@@ -429,8 +430,12 @@ export class Signal {
       return;
     }
     const at = this.ctx.currentTime;
-    const last = this.last.get(cue);
-    if (last && at - last.at < (repeatDelay[cue] ?? .045)) return;
+    // A single throttle covers both kinds of preview, even when keyboard
+    // focus alternates between safe and risky ports. Applying is separate.
+    const preview = cue === "bearing" || cue === "shoal";
+    const key = preview ? "bearing" : cue;
+    const last = this.last.get(key);
+    if (last && at - last.at < (repeatDelay[key] ?? .045)) return;
     if (voyage.has(cue)) this.cancelCrossing(at);
     if (this.effects.size >= 4) {
       if (!priority.has(cue)) return;
@@ -439,15 +444,15 @@ export class Signal {
     try {
       if (awards.has(cue)) this.retain(this.awardCache, cue, 4);
       const variant = last ? (last.variant + 1) % 4 : 0;
-      this.last.set(cue, { at, variant });
+      this.last.set(key, { at, variant });
       // A lower, heavier hull for B and a lighter one for C. Reuse PCM.
-      const rate = hullRate(position?.boat) * [1, .949, 1.044, .978][variant];
+      const rate = (preview ? 1 : hullRate(position?.boat)) * [1, .949, 1.044, .978][variant];
       if (position?.motion && voyage.has(cue)) {
         this.crossing(this.ctx, cue, position, position.motion, rate);
       } else {
         // Scrubbing a record locates the selected event, without replaying
         // movement, arrivals or rewards from the live voyage.
-        const point = cue === "scrub" && position ? { x: position.x } : position;
+        const point = (cue === "scrub" || preview) && position ? { x: position.x } : position;
         const sample = cue === "step" || cue === "wake" ? waterSound(point?.boat, cue === "step") : cue;
         this.start(this.ctx, sample, false, this.buses!.effects, rate, point, voyage.has(cue) ? { at } : undefined);
       }

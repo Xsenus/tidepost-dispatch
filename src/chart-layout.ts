@@ -149,7 +149,7 @@ export function layout(level: Level) {
   });
   return { size, point, labels, tracks, title, stamp };
 }
-export type Layout = ReturnType<typeof layout> & { barrier?: Barrier };
+export type Layout = ReturnType<typeof layout> & { barrier?: Barrier; pool?: { x: number; y: number; scale: number } };
 
 export interface BoatPose {
   hull: Hull;

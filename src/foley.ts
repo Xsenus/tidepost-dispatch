@@ -11,6 +11,7 @@ const durationMs = {
   strokeB: 221, wakeB: 194, strokeC: 187, wakeC: 158,
   watch: 647, patrol: 291, beacon: 809, allClear: 1234,
   doorstep: 582, postbag: 272, welcome: 823, homecoming: 1263, chartbook: 302,
+  sounding: 347, bearing: 141, shoal: 173, passage: 288,
   swell: 11300, bay: 11900, fjord: 8300, rain: 7900, moon: 9100,
   lagoon: 8700, aurora: 10700, basalt: 8900, reef: 9700, storm: 15700, harbour: 13700,
 };
@@ -97,6 +98,31 @@ export function synthesize(ctx: AudioContext, name: Sample) {
     }
   }
 
+  // A distant breath and a call, with a rounded attack and a slight
+  // irregularity in the air stream. Vary the throat noise independently
+  // from the pitch contour to distinguish open air and submerged calls.
+  function call(at: number, length: number, start: number, rise: number, fall: number,
+                gain: number, rasp: number) {
+    const count = length * ms;
+    let phase = 0;
+    for (let i = 0; i < count; i++) {
+      const t = i / count;
+      const curve = Math.sin(Math.PI * t);
+      const pitch = start + rise * curve - fall * t + rasp * Math.sin(29 * t);
+      phase += (2 * Math.PI / rate) * pitch;
+      const throat = Math.sin(phase) + .23 * Math.sin(phase * 2 + .21 * Math.sin(23 * t));
+      const flutter = 1 + .016 * rasp * Math.sin(53 * t + Math.sin(11 * t));
+      pcm[at * ms + i] += gain * curve * curve * flutter * throat;
+    }
+    wash(at, length, .079, .41, gain * rasp * .17, [0, .62, 1, .83, .25, 0]);
+  }
+
+  // A far breaker rises, curls over and drains back down the beach.
+  function breaker(at: number, gain: number) {
+    wash(at, 1749, .024, .23, gain, [0, .18, .32, .69, 1, .54, .63, .38, .17, 0]);
+    wash(at + 492, 982, .21, .69, gain * .39, [0, .23, 1, .78, .46, .51, .19, 0]);
+  }
+
   // Seed per side, so a coast sounds the same when rebuilt from scratch.
   function scatter(seed: number) {
     return (limit: number) => {
@@ -159,6 +185,36 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       ring(0, 87, 331, .113, 562);
       wash(24, 110, .35, .76, .117, [0, .53, .27, 1, .52, 0]);
       ring(68, 65, 741, .068, 533);
+      break;
+    case "sounding":
+      // The depth line pays out. A lead weight splashes and the drum locks.
+      for (const at of [0, 43, 78, 107]) {
+        wash(at, 42, .17, .74, .082, [0, 1, .3, 0]);
+        ring(at, 61, 366 + at, .056, 237);
+      }
+      ring(132, 135, 217, .106, 116);
+      wash(135, 208, .047, .39, .109, [0, 1, .52, .79, .23, 0]);
+      ring(158, 118, 377, .054, 875);
+      ring(222, 122, 943, .046, 1215);
+      break;
+    case "bearing":
+      // One clean rising ping. Keep it distinct in mono from a shoal.
+      ring(0, 136, 641, .095, 1119);
+      ring(7, 84, 1343, .033, 1582);
+      wash(4, 98, .14, .63, .047, [0, 1, .29, 0]);
+      break;
+    case "shoal":
+      // Two muffled contacts with sand. A warning, not a collision.
+      ring(0, 99, 242, .091, 131);
+      wash(0, 158, .068, .39, .078, [0, 1, .23, .77, .32, 0]);
+      ring(82, 87, 203, .093, 115);
+      break;
+    case "passage":
+      // A ruler slides over the chart and the course pin seats firmly.
+      wash(0, 179, .23, .74, .105, [0, .6, .84, .41, 1, .19, 0]);
+      ring(96, 131, 343, .115, 197);
+      ring(123, 161, 838, .062);
+      ring(124, 97, 1819, .029);
       break;
     case "chartbook":
       // The curled edges of a large vellum chart unfold in two waves.
@@ -521,6 +577,14 @@ export function synthesize(ctx: AudioContext, name: Sample) {
         ring(at + 46, 671, 1311, side ? .005 : .011);
         ring(at + 46, 433, 1303, side ? .003 : .006);
         wash(at + 58, 544, .19, .65, .014, [0, .41, 1, .34, .21, 0]);
+        // A mooring chain pulls taut against a capstan. Its small
+        // reflections arrive later and softer on the farther bank.
+        for (const knock of [1494, 1656, 1710]) {
+          const t = knock + (side ? 0 : 38);
+          ring(t, 262, 303, side ? .012 : .006, 247);
+          ring(t + 11, 189, 973 + knock % 73, side ? .009 : .004);
+          wash(t, 112, .23, .68, .012, [0, 1, .36, 0]);
+        }
       }
       break;
     case "storm":
@@ -551,6 +615,9 @@ export function synthesize(ctx: AudioContext, name: Sample) {
           [0, .66, .42, .91, .65, .38, .27, .1, 0]);
         wash(at + 1517 - side * 68, 2361, .035, .12, .052,
           [0, .34, .85, .42, .61, .25, 0]);
+        // Rope under strain and a wet flag flapping after the squall.
+        call(11921 + side * 24, 557, 258, 35, 75, side ? .004 : .008, 19);
+        wash(12310 + side * 131, 589, .071, .45, .023, [0, .51, .2, 1, .32, .7, .21, 0]);
       }
       break;
     case "bay":
@@ -566,6 +633,12 @@ export function synthesize(ctx: AudioContext, name: Sample) {
         }
         gull(3584, 567, 1002, side ? .006 : .009);
         gull(4419, 324, 926, side ? .004 : .006);
+        // A moored buoy lists into the trough of an outgoing wash.
+        breaker(7432 + side * 294, .029);
+        const at = 8532 + (side ? 0 : 37);
+        ring(at, 832, 539, side ? .011 : .005);
+        ring(at, 462, 1369, side ? .004 : .002);
+        ring(at + 306, 638, 537, side ? .004 : .002);
       }
       break;
     case "fjord":
@@ -575,6 +648,11 @@ export function synthesize(ctx: AudioContext, name: Sample) {
         wash(0, durationMs.fjord, .013, .16, .081,
           side ? [0, .36, .58, .94, .47, .28, .71, .46, 0]
             : [0, .76, .93, .48, .32, .41, .64, .87, 0], side);
+        // Two distant, breathy seal barks and an echo from the cliff.
+        const bark = 2964 + side * 31;
+        call(bark, 327, 332, 81, 124, side ? .005 : .009, 18);
+        call(bark + 443, 243, 318, 58, 139, side ? .004 : .007, 21);
+        call(bark + 712, 334, 331, 80, 122, side ? .004 : .002, 6);
         for (const at of side ? [1618, 4945] : [970, 5223]) {
           wash(at, 2026, .22, .63, .016, [0, .38, 1, .53, .16, 0]);
           // A slowly drifting resonance excited by the wind itself.
@@ -596,6 +674,11 @@ export function synthesize(ctx: AudioContext, name: Sample) {
         wash(0, durationMs.rain, .34, .87, .023,
           side ? [0, .44, .84, .54, .78, 1, .6, .39, 0]
             : [0, .75, .58, .93, 1, .62, .71, .52, 0], side);
+        // Rainwater tips out of a sagging awning at the pier.
+        const spill = 4705 + side * 232;
+        wash(spill, 1028, .071, .42, .032, [0, .56, 1, .63, .31, .19, .24, 0]);
+        for (const delay of [381, 453, 547, 710, 1042])
+          ring(spill + delay, 83, 418 + delay % 203, .009, 1091);
         // Scattered impacts on the wooden pier, moving left to right.
         const pick = scatter(875 + side);
         for (let at = 165 + side * 114; at < durationMs.rain - 166; at += 18 + pick(98)) {
@@ -610,6 +693,10 @@ export function synthesize(ctx: AudioContext, name: Sample) {
         // Isolated ripples, quiet drops and the hollow rocking of the hull.
         wash(0, durationMs.moon, .045, .24, .025,
           side ? [0, .28, .75, .53, .37, .69, .1, 0] : [0, .71, .53, .25, .81, .36, .54, 0], side);
+        // A whale surfaces beyond the headland. Low, gently descending
+        // call followed by the air rushing out of the blowhole.
+        call(2120 + side * 17, 1716, 192, 38, 102, side ? .004 : .007, 1.5);
+        wash(3812 + side * 134, 831, .06, .44, .019, [0, 1, .71, .49, .26, .19, 0]);
         for (const at of side ? [1837, 5824] : [934, 3670, 7512]) {
           wash(at, 957, .08, .38, .032, [0, .41, 1, .31, .45, .21, 0]);
           ring(at + 331, 249, 154, .012, 88);
@@ -635,6 +722,9 @@ export function synthesize(ctx: AudioContext, name: Sample) {
           const close = (at < 3100) !== !!side;
           gull(at, at === 3573 ? 207 : 139, 1970 - at % 235, close ? .008 : .004);
         }
+        // A short pair of rising dolphin whistles behind the shallows.
+        call(5911 + side * 13, 364, 1241, 373, -506, side ? .006 : .003, 4);
+        call(6384 + side * 21, 216, 1572, 437, 152, side ? .003 : .005, 7);
       }
       break;
     case "aurora":
@@ -645,6 +735,10 @@ export function synthesize(ctx: AudioContext, name: Sample) {
             : [0, .61, .88, .34, .21, .75, .46, .22, 0], side);
         // Wind-blown snow and the distant reply from the opposite bank.
         wash(3092 + 750 * side, 4065, .31, .79, .014, [0, .34, .72, .46, 1, .35, 0]);
+        // A diving seal draws air through a gap in the ice.
+        const breath = 5016 + (side ? 0 : 72);
+        wash(breath, 1087, .092, .58, .022, [0, .16, .77, .34, .08, 1, .67, .19, 0]);
+        call(breath + 479, 499, 262, 46, 123, side ? .007 : .003, 13);
         for (const at of [1846, 7359]) {
           const near = (at < 3000) !== !!side;
           const t = at + (near ? 0 : 49);
@@ -662,6 +756,11 @@ export function synthesize(ctx: AudioContext, name: Sample) {
         wash(0, durationMs.basalt, .008, .085, .084,
           side ? [0, .29, .86, .41, .67, .97, .66, .53, 0]
             : [0, .84, .39, .93, .77, .44, .19, .65, 0], side);
+        // Surf pressurises a narrow opening in the rock.
+        breaker(4277 - side * 305, .033);
+        const vent = 5139 - side * 28;
+        ring(vent, 360, 134, .017, 72);
+        wash(vent + 92, 603, .14, .58, .018, [0, .31, 1, .71, .37, .16, 0]);
         const pick = scatter(224 + side);
         for (const at of side ? [1356, 3651, 6772] : [412, 3239, 5690]) {
           wash(at, 1825, .23, .76, .032, [0, 1, .87, .56, .64, .33, .28, 0]);
@@ -679,6 +778,9 @@ export function synthesize(ctx: AudioContext, name: Sample) {
         wash(0, durationMs.reef, .021, .134, .057,
           side ? [0, .39, .64, .87, .37, .79, .66, 0]
             : [0, .83, .69, .43, .98, .27, .57, 0], side);
+        // A submerged call curves under the reef and fades to port.
+        call(2637 + side * 14, 1417, 392, -109, 125, side ? .007 : .004, 3);
+        call(3907 - side * 9, 664, 267, 119, 57, side ? .002 : .005, 1);
         const pick = scatter(560 + side);
         for (const at of side ? [1652, 4895, 7619] : [574, 3633, 6821]) {
           wash(at, 956, .077, .36, .022, [0, 1, .32, .45, .21, 0]);

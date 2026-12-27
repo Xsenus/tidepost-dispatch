@@ -1,4 +1,4 @@
-import { coordinates, digits } from "./src/packing.ts";
+import { coordinates, digits, passageCode } from "./src/packing.ts";
 import { packProse } from "./scripts/pack-prose.mjs";
 
 // The runtime decoder lives in src/campaign.ts. Build a separate dictionary
@@ -37,7 +37,7 @@ function packLanes(list, ref, period = 4) {
       if (Number(phase) >= period || (mask & bit)) throw Error("Bad campaign phase " + spec);
       mask |= bit;
     }
-    return digits[ref(a) * 8 + ref(b)] + length + digits[mask];
+    return digits[ref(a) * 8 + ref(b)] + passageCode(+length, mask, period);
   }).join("");
 }
 

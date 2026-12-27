@@ -121,29 +121,6 @@ const rose = `<g transform="translate(47,222) scale(.84)" stroke="#fce8ae" fill=
   <circle r="2" fill="#d75838"/><text y="-30" font-size="10" fill="#fff8df" stroke="none" text-anchor="middle">С</text>
 </g>`;
 
-const waters = [
-  `<g fill="#093e54" opacity=".39">
-    <path d="M-11 0q6-6 14 0-8 6-14 0l-5 3v-6Z"/>
-    <path d="M3 7q5-4 10 0-5 4-10 0l-3 2V5ZM4-7q3-3 8 0-5 3-8 0L1-5v-4Z"/>
-  </g>`,
-  `<path fill="#8ecbe2" d="M-15-2l6 6L8 2l5-7v4L9 5-9 7-15 3Z"/>
-   <path fill="#e0f9ff" d="M-15-2l7-6 15 1 6 2-5 7-17 2Z M-24 6l7 1-2 4-6-2ZM15-8l5-4 9 3-7 4Z"/>`,
-  `<path fill="#ffbd50" d="M-8 0Q-6-9 6-6Q1 2-8 0M6 6Q12 1 18 3Q16 9 6 6Z"/>
-   <path fill="none" stroke="#d46a36" d="M-12 2l12-6M4 7l9-2M-26-9l4 2"/>`,
-  `<path fill="#fff0b5" d="M0-8l1 6 5 2-5 1-1 6-1-6-5-1 5-2ZM-18 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1ZM21-10l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
-   <circle cx="7" cy="9" r="1.1" fill="#f8df84"/>`,
-  `<path fill="#04565d" d="M-10-1q2-10 15-7l-1-6q11 2 8 10l3 2q9-2 5 5l-6 1-4-1q2 7-8 10l2-6q-12 3-14-4l-7 2 4-6-4-6Z"/>
-    <path d="M-4-4l6-2 5 4-5 5-6-2Z" fill="#4eb78a"/>`,
-  `<path fill="#a6ffe2" d="M-25 4l10-6h8l5-8L4 2l6-2 9 5-26 4Z"/>
-    <path fill="#4e97bb" d="M-23 4l17 3 6-4-2-13 6 13 13 2-24 4Z"/>
-    <path d="M-21 9h11m1 2h19" stroke="#d7ffff"/>`,
-  `<path d="M-23 5h13m10-7h21m-29 2h4m-8 11h28" stroke="#ffc272" stroke-linecap="round"/>
-    <path d="M-14 3l4-8 7-3L4 4Z" fill="#261833"/><path d="M-14 3l4-8 7-3-6 6Z" fill="#d56941"/>`,
-  `<path d="M-11-1Q-9-14 1-12Q9-10 11-1L4 1 1-1-4 1Z" fill="#91fcf5"/>
-    <path d="M-6-7q4-4 8-2m-9 9q-4 5 1 9m4-10q5 3 0 11m6-11q4 3 2 9" stroke="#6fffdc" fill="none" stroke-width="1.7"/>
-    <path d="M18-4h.1m-33 10h.1m14 8h.1" stroke="#ffd7ff" stroke-width="2.6" stroke-linecap="round"/>`,
-];
-
 export function ocean(series: number, sparse: boolean, map: Layout, day?: Lighting) {
   const region = (series - 1) % themes.length;
   return `${definitions(region, !!map.barrier)}
@@ -160,12 +137,6 @@ export function ocean(series: number, sparse: boolean, map: Layout, day?: Lighti
     <g data-ripples="" fill="none" stroke="#d4ffee" stroke-linecap="round" stroke-width="1.3" opacity=".59">
       <path d="M114 37h11m-7 3h4m227 53h7m-4 3h13M136 177h9m4 0h3M307 222h12m-23 3h14M458 149h9m-5 3h2M30 112h7m-3 3h5"/>
     </g>
-    ${map.barrier ? "" : `<defs><g id="drift">${waters[region]}</g></defs>
-    <g data-drift="" opacity="${sparse ? .9 : region >= 4 ? .65 : .47}">
-      <use href="#drift" x="148" y="215"/><use href="#drift" x="333" y="77"/>
-      <use href="#drift" transform="translate(29,159) scale(.64)"/>
-      <use href="#drift" transform="translate(364,210) scale(.8)"/>
-    </g>`}
     ${sparse && !map.barrier ? `<g>
       <g data-gulls="">
         <use href="#gulls" x="149" y="60"/><use href="#gulls" x="370" y="51" opacity=".94"/>

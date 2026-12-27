@@ -77,9 +77,10 @@ const water: Effect[] = [
     { transform: "translateX(0)" },
   ]],
   ["[data-clouds]", [{ transform: "translateX(-5px)" }, { transform: "translateX(0)" }], 1000],
-  ["[data-drift]", [
-    { transform: "translate(0,0)" }, { transform: "translate(4px,-2px)" }, { transform: "translate(0,0)" },
-  ]],
+  ["[data-swirl]", [
+    { transform: "scale(.88)", opacity: .7 }, { transform: "scale(1.04)", opacity: .92 },
+    { transform: "scale(1)", opacity: .7 },
+  ], 0],
   ["[data-gulls]", [
     { transform: "translate(0,0)" }, { transform: "translate(-5px,2px)" }, { transform: "translate(0,0)" },
   ]],
@@ -101,6 +102,24 @@ export function shoreEffects(svg: SVGSVGElement) {
     for (const target of svg.querySelectorAll(selector)) layers.push({ target, frames, min });
   const target = svg.querySelector("[data-climate]");
   if (target) layers.push({ target, frames: climate[target.getAttribute("data-climate")!], min: 300 });
+  const animal = svg.querySelector("[data-fauna]");
+  if (animal) {
+    const name = animal.getAttribute("data-fauna")!;
+    const leap = ["dolphin", "orca", "salmon"].includes(name);
+    const swim = name === "manta" || name === "turtle";
+    const idle = "translate(0,0) rotate(0deg)";
+    const arc = leap ? [idle, "translate(-3px,2px) rotate(-7deg)", "translate(-2px,-4px) rotate(-10deg)",
+      "translate(0,-6px) rotate(0deg)", "translate(3px,-4px) rotate(9deg)",
+      "translate(4px,2px) rotate(12deg)", idle] : [idle, swim ? "translate(4px,-2px)" : "translateY(-1.5px)", idle];
+    const detail = name === "whale" ? [
+      { transform: "scaleY(1)" }, { transform: "scaleY(.15)", opacity: .15 },
+      { transform: "scaleY(.84)" }, { transform: "scaleY(1)" },
+    ].map(k => ({ ...k, transformOrigin: "5px -5px" })) : leap ? [
+      { opacity: 1 }, { opacity: .28 }, { opacity: 1, transform: "scaleY(1.45)" }, { opacity: 1 },
+    ] : [{ transform: "none" }, { transform: swim ? "scaleY(.64)" : "skewX(16deg)" }, { transform: "none" }];
+    layers.push({ target: animal.querySelector("[data-drift]")!, frames: arc.map(transform => ({ transform })), min: 300 },
+      { target: animal.querySelector("[data-fluke]")!, frames: detail, min: 300 });
+  }
   return (duration: number, active: Animation[]) => {
     for (const layer of layers) {
       if (duration < layer.min) continue;

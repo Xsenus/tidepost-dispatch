@@ -1,4 +1,5 @@
 import "./storm.css";
+import type { mountSounding } from "./sounding-view.ts";
 import { levels, boatName } from "./levels.ts";
 import { drawChart, settleChart } from "./chart.ts";
 import { boatMiniature } from "./chart-boats.ts";
@@ -22,7 +23,8 @@ const homeNames = ["Письма домой", "Встречный прилив",
 const number = (i: number) => String(i + 1).padStart(2, "0");
 type Edit = Cell & { before: string; after: string; next: number };
 
-export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampaign: () => void, home: () => number) {
+export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampaign: () => void,
+  openSounding: ReturnType<typeof mountSounding>["open"], home: () => number) {
   const room = $<HTMLDialogElement>("storm-room");
   const map = $("storm-map"), main = $("map");
   const picker = $<HTMLSelectElement>("storm-picker");
@@ -186,7 +188,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     }
     choose({ boat, tick: undo ? tick : next });
   }
-  function order(after: string, chart = false) {
+  function order(after: string, chart = false, guided = false) {
     if (phase !== "plan" || cell.tick >= level.horizon) return;
     const before = draft[cell.boat][cell.tick];
     if (before === after && !chart) return;
@@ -197,7 +199,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     future.length = 0;
     update(entry);
     const target = level.ports.find(p => p.id === (after || before));
-    sound.play(after ? "plot" : before ? "erase" : "wait", target ? { x: target.xy[0], boat: cell.boat } : undefined);
+    sound.play(guided ? "passage" : after ? "plot" : before ? "erase" : "wait", target ? { x: target.xy[0], boat: cell.boat } : undefined);
   }
   function undo(redo: boolean) {
     if (phase === "running") return;
@@ -333,6 +335,23 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "nearest", behavior: "instant" });
   }
+  $("storm-sounding").onclick = () => {
+    pause();
+    const task = collection.tasks[current];
+    openSounding({
+      map, level, homeward, storm: "lane" in task ? {original: levels[task.index], lane: task.lane} : undefined,
+      state: () => ({
+        plan: draft, full, cell: phase === "plan" ? cell : {boat: cell.boat, tick}, canUndo: !!past.length,
+      }),
+      commit(change) {
+        choose({ boat: change.boat, tick: change.tick });
+        order(change.destination, true, true);
+        return true;
+      },
+      undo: () => undo(false),
+      launch: () => { choose({boat: cell.boat, tick: 0}); $("storm-run").click(); },
+    });
+  };
   $("storm-run").onclick = () => {
     if (phase === "running") {
       pause();

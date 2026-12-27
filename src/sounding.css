@@ -1,0 +1,129 @@
+#sounding-open, #storm-sounding {
+  background: #f9d48b; color: #64300f; font-size: 13px; border-color: #f8dfb1; padding-inline: 10px;
+}
+#sounding-open .icon, #storm-sounding .icon { color: currentColor; width: 18px; height: 18px }
+#sounding-open:hover, #storm-sounding:hover { background: #ffe8b2 }
+#bridge:has(#review-bar:not([hidden])) #sounding-open { display: none }
+#bridge-water { container-type: inline-size }
+@container (max-width: 699px) {
+  .charthead strong span { display: none }
+}
+@container (max-width: 570px) {
+  .charthead strong, #sounding-open .icon { display: none }
+  #sounding-open { padding-inline: 8px }
+}
+@container (max-width: 433px) {
+  .charthead #tides { display: none }
+  .chart .charthead { padding-inline: 7px; gap: 5px }
+  .chart #clock { font-size: 12px }
+}
+@media (max-width: 620px) {
+  #storm-sounding span { display: none }
+  #storm-sounding { min-width: 43px; padding: 3px }
+}
+@media (max-width: 370px) {
+  .storm-controls { gap: 3px; padding-inline: 3px }
+  .storm-controls button { padding-inline: 4px }
+  #storm-run { min-width: 60px }
+}
+html:has(#soundings[open]) { overflow: hidden }
+#soundings {
+  width: min(1220px,96%); max-width: none; max-height: 96vh; max-height: 96dvh;
+  margin: auto; padding: 0; border-radius: 18px; border: 1px solid #aec9be;
+  color: var(--ink); background: #f3ecd6; overscroll-behavior: contain;
+  box-shadow: 0 25px 80px #041f3380;
+}
+#soundings::backdrop { background: #062839c9 }
+.sound-heading,.sound-strip,#sound-fleet,.sound-actions { display: flex; align-items: center; gap: 8px }
+.sound-heading {
+  padding: 12px 20px; background: #103b44; color: #fff4cf;
+  border-bottom: 5px solid;
+  border-image: repeating-linear-gradient(-55deg,#b84b2b 0 12px,#f8dfaf 12px 20px,#267174 20px 32px,#f8dfaf 32px 40px) 5;
+}
+.sound-heading > div { margin-right: auto }
+.sound-heading h2 { font: bold 31px/1.1 var(--serif); margin-top: 2px }
+.sound-heading small,#sound-goal { font: 700 12px/1.35 system-ui; letter-spacing:.06em; text-transform: uppercase }
+.sound-heading small { color:#acd4cd }
+.sound-heading button,.sound-strip button {
+  flex: 0 0 44px; background: #1b515b; color: #fffae4; border-color: #89b8b3; font-size: 24px; padding: 2px;
+}
+.sound-heading button:enabled:hover,.sound-strip button:enabled:hover { background: #236e75 }
+.sound-layout {
+  display: grid; gap: 16px; padding: 16px;
+  grid-template-columns: minmax(0,1.83fr) minmax(360px,1fr); align-items: start;
+  background-image: linear-gradient(#8669330d 1px,transparent 1px),linear-gradient(90deg,#8669330d 1px,transparent 1px);
+  background-size: 20px 20px;
+}
+.sound-water,.sound-sheet { min-width: 0; border-radius: 12px; overflow: hidden }
+.sound-water { background: var(--ink); box-shadow: 0 5px 10px #073a4026 }
+#sound-map svg { display: block; width: 100%; height: auto }
+#sound-fleet,.sound-strip { padding: 9px 12px }
+#sound-fleet button {
+  flex: 1; background: #1e535b; color: #d5e9df; border-color: #609293; min-height: 44px;
+  padding: 3px 6px; font-size: 15px;
+}
+#sound-fleet button[aria-pressed=true] { background: #ffe3a6; border-color: #fff5bb; color:#60300f }
+#sound-fleet svg { width: 47px; height: 34px }
+.sound-strip { font-size: 14px; color: #fff1c9 }
+#sound-time { min-width: 92px; text-align: center }
+#sound-seek { flex: 1; accent-color: #ffcf7e; height: 40px; min-width: 0 }
+.sound-sheet {
+  background: var(--paper); padding: 18px; border: 1px solid #c9ba95;
+  box-shadow: 0 3px 0 #58351018; line-height: 1.4;
+}
+#sound-goal { color: var(--rust) }
+#sound-course { font: bold 26px/1.1 var(--serif); margin: 4px 0 14px }
+#sound-options { display: grid; gap: 6px }
+#sound-options button {
+  position: relative; isolation: isolate; justify-content: space-between; min-height: 49px; padding: 8px 12px;
+  background: #f4f4e7; border-color: #bdc5ac; box-shadow: none; overflow: hidden; text-align: left;
+}
+#sound-options button::before {
+  content: ""; position:absolute; inset: 0 auto 0 0; width: var(--share); background: #cfe6d9; z-index:-1;
+}
+#sound-options button[aria-pressed=true] { box-shadow: inset 0 0 0 2px #0d6e69; border-color: #0d6e69 }
+#sound-options button[data-safe=false] { color: #8c371e; background: #f7e8d9; border-color: #d5b4a2 }
+#sound-options button[data-safe=false][aria-pressed=true] { box-shadow: inset 0 0 0 2px #aa3e18; border-color: #aa3e18 }
+#sound-options [aria-pressed=true] strong::before { content:"✓ "; color:#0d6e69 }
+#sound-options [data-safe=false][aria-pressed=true] strong::before { content:"× "; color:#aa3e18 }
+#sound-options strong { font-size: 16px }
+#sound-options span { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600 }
+#sound-info {
+  border-top: 1px dashed #c6b78d; margin-top: 16px; padding-top: 13px;
+  font-size: 14px; line-height: 1.5;
+}
+#sound-info strong { display: block; font-size: 17px; color: #11605e; margin-bottom: 3px }
+#sound-info[data-risk] strong,#sound-alert { color: var(--rust) }
+#sound-alert { font-size: 14px; margin-top: 12px }
+.sound-actions { margin-top: 14px }
+.sound-actions button { flex: auto }
+#sound-run { background: var(--teal); color: white; border-color: #125456 }
+#sound-help { margin-top: 12px; border-top: 1px solid var(--line); font-size: 13px }
+#sound-help summary { padding-top: 12px; font-weight: 700; color: var(--teal) }
+#sound-help p { margin-top: 9px }
+#soundings :focus-visible { outline: 3px solid #b24b12; outline-offset: 2px }
+#soundings :is(.sound-heading,.sound-water) :focus-visible { outline-color: #ffdf85 }
+@media (max-width: 835px) {
+  #soundings { width: min(96%,680px) }
+  .sound-layout { grid-template-columns: minmax(0,1fr); gap: 9px; padding: 10px }
+  .sound-heading { padding: 9px 12px }
+  .sound-heading h2 { font-size: 24px }
+  .sound-heading small { font-size:10px }
+  .sound-sheet { padding: 12px }
+  #sound-fleet,.sound-strip { gap: 5px; padding: 6px }
+  #sound-fleet button { font-size: 13px; padding: 3px }
+  #sound-fleet svg { width: 34px }
+  #sound-course { font-size: 21px; margin-bottom: 9px }
+  #sound-options button { min-height: 44px; padding: 7px 10px }
+  #sound-info { margin-top: 9px; padding-top: 8px }
+  .sound-actions { margin-top: 9px }
+}
+@media (max-width: 389px) {
+  #sound-fleet svg { display: none }
+  #sound-fleet:has(button:only-child) svg { display: block }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #soundings[open] { animation: unfold .17s ease-out }
+  #sound-options button::before { animation: sound-fill .27s ease-out; transform-origin: left }
+  @keyframes sound-fill { from { transform: scaleX(0) } }
+}

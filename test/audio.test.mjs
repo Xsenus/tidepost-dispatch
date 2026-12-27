@@ -194,7 +194,9 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
                      "navigator", "window", "unison", "wake", "hold", "bridge", "review", "scrub",
                      "redo", "strokeB", "wakeB", "strokeC", "wakeC",
                      "watch", "patrol", "beacon", "allClear",
-                     "doorstep", "postbag", "welcome", "homecoming", "chartbook"]) {
+                     "doorstep", "postbag", "welcome", "homecoming", "chartbook",
+                     "sounding", "bearing", "shoal", "passage"]) {
+    advance(.2);
     sound.play(cue);
     const effect = [...live].find(s => !s.loop);
     const pcm = effect.buffer.pcm;
@@ -205,8 +207,8 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     assert.ok(detail ? rmsDb >= -40 && rmsDb < -35 : rmsDb >= -35 && rmsDb <= -28, cue + " " + rmsDb + " dBFS");
     effect.end();
   }
-  assert.equal(effects.size, 48);
-  assert.equal(buffers.length, 51);
+  assert.equal(effects.size, 52);
+  assert.equal(buffers.length, 55);
   const bytes = channels => channels.reduce((n, pcm) => n + pcm.byteLength, 0);
   const longest = (set, count) => [...set].sort((a, b) => b.length - a.length).slice(0, count);
   const resident = [...regular, ...longest(long, 4), ...buffers.slice(0, 3)];
@@ -216,7 +218,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     sound.scene(chapter);
     advance(.7);
   }
-  assert.equal(buffers.length, 69);
+  assert.equal(buffers.length, 73);
   const swell = buffers[0];
   // The fake retains every generated channel for analysis. The real
   // cache keeps three stereo pairs. Bound it using the three longest.
@@ -247,7 +249,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   assert.equal(loops().length, 2);
   sound.play("win");
   assert.equal(live.size, 3);
-  assert.equal(buffers.length, 69);
+  assert.equal(buffers.length, 73);
 });
 
 test("failure to resume leaves the board usable and silent", async t => {
@@ -935,4 +937,109 @@ test("holding a picker key leaves voices for the launch and a hull", async t => 
     assert.equal(live.size, 4);
     for (const source of [...live]) source.end();
   }
+});
+
+test("soundings keep a clear mono rhythm for risk even when the map cannot pan", async t => {
+  const { live, advance, buffers, stats } = device(t);
+  delete AudioContext.prototype.createStereoPanner;
+  const sound = new Signal(true);
+  for (const cue of ["sounding", "bearing", "shoal", "passage"]) sound.play(cue);
+  assert.equal(stats.contexts, 0);
+  await sound.unlock();
+  function play(cue, ms) {
+    advance(.5);
+    sound.play(cue, { x: 12 });
+    const [source] = live;
+    assert.equal(live.size, 1);
+    assert.equal(source.buffer.duration * 1000, ms);
+    source.end();
+    return source.buffer;
+  }
+  play("sounding", 347);
+  const safe = play("bearing", 141), risk = play("shoal", 173);
+  play("passage", 288);
+  assert.equal(buffers.length, 4);
+  const energy = ({ pcm, rate }, a, b) => pcm.subarray(rate * a / 1000, rate * b / 1000)
+    .reduce((n, x) => n + x * x, 0);
+  // The safe sound is one onset. Risk has a second, distinct knock,
+  // without using increased volume to signal the difference.
+  assert.ok(energy(safe, 0, 40) > energy(safe, 82, 122) * 12);
+  assert.ok(energy(risk, 82, 122) > energy(risk, 45, 82) * 5);
+  const power = b => energy(b, 0, 1000) / b.pcm.length;
+  assert.ok(Math.abs(10 * Math.log10(power(safe) / power(risk))) < 1);
+});
+
+test("alternating pilot previews share a repeat limit, application never queues behind it", async t => {
+  const { live, advance, loops, panners, stats, buffers } = device(t);
+  const sound = new Signal(true, true);
+  await sound.unlock();
+  const sea = loops();
+  sound.play("sounding");
+  sound.play("bearing", { x: 10, fromX: 95, boat: "B" });
+  for (let i = 0; i < 180; i++) {
+    advance(.001);
+    sound.play(i % 2 ? "bearing" : "shoal", { x: 95 });
+  }
+  assert.equal(live.size, 4);
+  const ping = [...live].at(-1);
+  assert.equal(ping.buffer.duration, .141);
+  assert.equal(ping.playbackRate.value, 1);
+  assert.ok(ping.route.pan.value < 0);
+  assert.equal(ping.route.pan.ramp, undefined);
+  ping.end();
+  advance(.011);
+  sound.play("shoal", { x: 95 });
+  assert.ok([...live].at(-1).route.pan.value > 0);
+  sound.play("passage", { x: 95 });
+  sound.play("passage", { x: 95 });
+  assert.deepEqual([...live].slice(2).map(s => s.buffer.duration), [.347, .173, .288]);
+  await sound.toggle();
+  assert.deepEqual([...live], sea);
+  sound.play("shoal");
+  assert.deepEqual([...live], sea);
+  await sound.toggle();
+  sound.silence();
+  sound.play("bearing");
+  assert.equal(live.size, 0);
+  await sound.resume();
+  assert.equal(live.size, 2);
+  assert.equal(loops()[1].buffer, sea[1].buffer);
+  assert.equal(stats.contexts, 1);
+  assert.equal(panners.length, 2);
+  assert.equal(buffers.length, 8);
+});
+
+test("distant details across all ten shores need no extra sources or gain stages over time", async t => {
+  const { loops, live, gains, panners, advance, buffers } = device(t);
+  const sound = new Signal(false, true);
+  await sound.unlock();
+  const [swell] = loops();
+  for (let i = 0; i < scenes.length; i++) {
+    sound.scene(i);
+    advance(.7);
+    const [, layer] = loops();
+    const [left, right] = [0, 1].map(ch => layer.buffer.getChannelData(ch));
+    let a = 0, b = 0, dot = 0, jump = 0;
+    for (let j = 1; j < left.length; j++) {
+      a += left[j] ** 2;
+      b += right[j] ** 2;
+      dot += left[j] * right[j];
+      jump = Math.max(jump, Math.abs(left[j] - left[j - 1]), Math.abs(right[j] - right[j - 1]));
+    }
+    const label = scenes[i].sample;
+    assert.ok(Math.abs(10 * Math.log10(a / b)) < 1.6, label);
+    assert.ok(Math.abs(dot / Math.sqrt(a * b)) < .2, label);
+    assert.ok(jump < .065, label);
+    for (let n = 0; n < 120; n++) {
+      advance(1);
+      sound.scene(i);
+      sound.play("step");
+    }
+    assert.deepEqual([...live], [swell, layer]);
+    assert.equal(buffers.length, 1 + 2 * (i + 1));
+  }
+  assert.equal(gains.length, 5);
+  assert.equal(panners.length, 0);
+  sound.silence();
+  assert.equal(live.size, 0);
 });

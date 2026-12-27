@@ -1,4 +1,4 @@
-import { digits, location } from "./packing.ts";
+import { digits, location, passageAt } from "./packing.ts";
 import type { Level, Port, Boat, Lane } from "./core.ts";
 
 export interface Study {
@@ -290,13 +290,14 @@ function unpackPorts([names, data]: PackedPorts): Port[] {
 
 function unpackLanes(data: string, period: number, ports: Port[]): Lane[] {
   const lanes: Lane[] = [];
-  // Two local port indices in one digit. Duration and phase set use one each.
-  for (let i = 0; i < data.length; i += 3) {
+  // Two local port indices in one digit, passage in one or two digits.
+  for (let i = 0; i < data.length;) {
     const pair = digits.indexOf(data[i]);
-    const mask = digits.indexOf(data[i + 2]);
+    const { length, mask, next } = passageAt(data, i + 1, period);
+    i = next;
     const phases: number[] = [];
     for (let t = 0; t < period; t++) if (mask & (1 << t)) phases.push(t);
-    lanes.push({ a: ports[pair >> 3].id, b: ports[pair & 7].id, length: Number(data[i + 1]), phases });
+    lanes.push({ a: ports[pair >> 3].id, b: ports[pair & 7].id, length, phases });
   }
   return lanes;
 }

@@ -1,3 +1,4 @@
+import { wildlife, nearby, dive } from "./chart-fauna.ts";
 import { lightCycle, lighting, type Lighting } from "./chart-light.ts";
 import { chartLayout, barrierInk, type StormChart } from "./chart-storm.ts";
 import { rigging, shipSymbols, vessel, wakeFrames } from "./chart-boats.ts";
@@ -89,6 +90,7 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
     ${mailSymbols}
     ${shipSymbols(level.boats.map(b => b.id))}
     ${ocean(Number(series), sparse, map, day)}
+    ${map.pool ? wildlife((Number(series) - 1) % 8, map.pool, fleet.some(p => nearby(map.pool!, Math.max(1, map.size), p))) : ""}
     ${shoals}
     ${map.title === undefined ? "" : `<g>
       <path transform="translate(${map.title},15)" d="M-7 4l4-4h133l4 4v11l-4 4H-3l-4-4Z" fill="#113746" stroke="#f9dfa2" opacity=".92"/>
@@ -122,6 +124,7 @@ interface Scene {
   svg: SVGSVGElement;
   routes: Element;
   vessels: Element;
+  fauna: Element | null;
   ports: NodeListOf<Element>;
   active?: string;
   flag?: ReturnType<typeof pennant>;
@@ -333,6 +336,7 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     scene = {
       level, storm, homeward, map, fleet, tick: frame.tick, svg, animations: [], motion: new Map(),
       light: day && lightCycle(svg, day),
+      fauna: svg.querySelector("[data-fauna]"),
       routes: svg.querySelector("[data-routes]")!, vessels: svg.querySelector("[data-fleet]")!,
       ports: svg.querySelectorAll("[data-port]"), caption: "", animateGuide: false,
     };
@@ -380,8 +384,15 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     // Transfers add transient attributes to their envelope. Never carry
     // those attributes into another tick, even when the artwork is identical.
     scene.vesselInk = motion && advancing ? undefined : vesselInk;
+    const s = Math.max(1, map.size);
+    const hidden = map.pool && scene.fleet.some(p => nearby(map.pool!, s, p));
+    scene.fauna?.setAttribute("opacity", hidden ? "0" : "1");
     if (motion && advancing) {
       sail(scene, starts, duration);
+      if (map.pool && !scene.fleet.some(p => !scene!.motion.has(p.hull.id) && nearby(map.pool!, s, p))) {
+        const fade = dive(map.pool, s, scene.motion.values());
+        if (fade) animate(scene, scene.fauna, fade, duration);
+      }
       breeze(scene, Math.round(duration * 1.25));
     }
   }

@@ -7,6 +7,7 @@ import "./album.css";
 import "./pilot.css";
 import "./unison.css";
 import { mountChartbook } from "./chartbook.ts";
+import { mountSounding } from "./sounding-view.ts";
 import { mountStorm } from "./storm-view.ts";
 import { mountBridge } from "./bridge.ts";
 import { mountUnison } from "./unison-view.ts";
@@ -281,7 +282,8 @@ const tideTable = mountTides(at => {
 });
 
 const radio = mountRadio(sound, store, pause, () => (Number(chapter(level.id).number) - 1) % 8, reason);
-const storm = mountStorm(sound, store, pause, () => (Number(chapter(level.id).number) - 1) % 8);
+const sounding = mountSounding(sound);
+const storm = mountStorm(sound, store, pause, sounding.open, () => (Number(chapter(level.id).number) - 1) % 8);
 const album = mountAlbum({
   level: () => level, pause, sound, select: selectCommand, plan,
   launch(index) { openAt(index, -1); },
@@ -571,7 +573,7 @@ function updateProgress() {
 }
 
 function edit(t: number, after: string, fromChart = false, stay = false,
-  replay?: { action: "undo" | "redo"; change: Edit }) {
+  replay?: { action: "undo" | "redo"; change: Edit }, guided = false) {
   const entry = state.entries[level.id];
   const before = entry.plan[active][t];
   const next = replay ? replay.action === "redo" ? replay.change.next : t
@@ -600,11 +602,31 @@ function edit(t: number, after: string, fromChart = false, stay = false,
     }
   }
   const x = level.ports.find(p => p.id === (after || before))?.xy[0];
-  sound.play(conflict ? "error" : replay ? (replay.action === "redo" ? "redo" : "rewind") : before && !after ? "erase" :
+  sound.play(conflict ? "error" : replay ? (replay.action === "redo" ? "redo" : "rewind") : guided ? "passage" : before && !after ? "erase" :
     fromChart ? (after ? "plot" : "wait") : "paper", x === undefined ? undefined : { x, boat: active });
   if (!$("hints").hidden) setHint(true);
   draw();
+  return !conflict;
 }
+
+$("sounding-open").onclick = () => {
+  pause();
+  sounding.open({
+    level, map: $("map"),
+    state: () => ({
+      plan: plan(), full: simulation(), cell: { boat: active, tick: started ? tick : cursor }, canUndo: !!history.length,
+    }),
+    commit(change) {
+      resetPreview();
+      active = change.boat;
+      cursor = change.tick;
+      render();
+      return edit(cursor, change.destination, true, false, undefined, true);
+    },
+    undo: () => replayEdit("undo"),
+    launch: () => { resetPreview(); draw(); $("run").click(); },
+  });
+};
 $("map").onclick = event => {
   if (started || !(event.target instanceof Element)) return;
   const id = event.target.closest("[data-port][data-open]")?.getAttribute("data-port");
@@ -980,6 +1002,7 @@ document.addEventListener("visibilitychange", () => {
     pause();
     radio.pause();
     storm.pause();
+    sounding.pause();
     chartbook.pause();
     sound.silence();
   } else resumeSound();
@@ -988,6 +1011,7 @@ window.addEventListener("pagehide", () => {
   pause();
   radio.pause();
   storm.pause();
+  sounding.pause();
   chartbook.pause();
   sound.silence();
 });
@@ -1014,7 +1038,7 @@ if (store && typeof window.requestIdleCallback === "function") {
 export const portalPreview = {
   running: () => running,
   stop: () => { pause(); sound.silence(); },
-  silence: () => { chartbook.close(); storm.close(); bridge.close(false); album.close(); radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
+  silence: () => { sounding.close(); chartbook.close(); storm.close(); bridge.close(false); album.close(); radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
   resumeSound,
   resume: () => { if (!running && preview === "planned") $("run").click(); },
 };
