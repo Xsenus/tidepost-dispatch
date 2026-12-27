@@ -2,10 +2,12 @@ import { canSail } from "./planning.ts";
 import { chapter } from "./levels.ts";
 import { ocean, scenery } from "./chart-art.ts";
 import { layout, poses, type BoatPose, type Layout, type Point } from "./chart-layout.ts";
-import type { Level, Frame, Problem } from "./core.ts";
+import { arrows, chartLabel, itinerary, type Leg } from "./chart-route.ts";
+import type { Level, Frame, Plan, Problem } from "./core.ts";
 
-function lanes(level: Level, map: Layout, tick: number, problem?: Problem) {
+function lanes(level: Level, map: Layout, tick: number, fleet: BoatPose[], legs: Leg[], problem?: Problem) {
   const gates: string[] = [];
+  const highlighted: string[] = [];
   const paths = level.lanes.map((lane, i) => {
     const { path, buoy } = map.tracks[i];
     const gated = lane.phases.length !== level.period;
@@ -23,10 +25,16 @@ function lanes(level: Level, map: Layout, tick: number, problem?: Problem) {
     }
     const color = error ? "#ff8954" : !gated ? "#fff9df" : open ? "#ffda75" : "#efd4a1";
     const dash = !gated ? "" : open ? 'stroke-dasharray="6 6"' : 'stroke-dasharray="1 6"';
-    return `<path d="${path}" stroke="${error ? "#9a351f" : "#07394c"}" stroke-width="${error ? 8 : 6}" opacity=".62"/>
-      <path data-lane="${i}" data-tide="${!gated ? "always" : open ? "open" : "closed"}" d="${path}" stroke="${color}" stroke-width="3" ${dash}/>`;
+    const selected = !error && legs.some(leg => leg.lane === i);
+    const ink = `<path data-lane="${i}" data-tide="${!gated ? "always" : open ? "open" : "closed"}" d="${path}" stroke="${color}" stroke-width="3" ${dash}/>`;
+    if (selected) {
+      highlighted.push(`<path d="${path}" stroke="#502f32" stroke-width="10"/>
+        <path d="${path}" stroke="#e05634" stroke-width="8"/>${ink}`);
+      return "";
+    }
+    return `<path d="${path}" stroke="${error ? "#9a351f" : "#07394c"}" stroke-width="${error ? 8 : 6}" opacity=".62"/>${ink}`;
   });
-  return paths.join("") + gates.join("");
+  return paths.join("") + highlighted.join("") + arrows(level, map, fleet, legs) + gates.join("");
 }
 
 const paint: Record<string, [string, string]> = {
@@ -46,6 +54,8 @@ function boats(fleet: BoatPose[], size: number, active?: string, problem?: Probl
         <ellipse cy="6" rx="16" ry="3.4" fill="#0a4855" opacity=".61"/>
         ${selected || problem?.boats.includes(hull.id) ? `<ellipse cy="5" rx="17" ry="5.4" fill="none" stroke="${highlight}" stroke-width="1.7"/>` : ""}
         <g transform="scale(${reverse ? -1 : 1} 1)" stroke-linejoin="round">
+          <path data-wake="" opacity="0" fill="none" stroke="#d6ffef" stroke-width="1.5" stroke-linecap="round"
+            d="M-31 3q8 4 18 1m-13 5q9 2 15-2m-12 5h4"/>
           <path d="M-1 0v-32" stroke="#482c2c" stroke-width="1.7"/>
           <path d="${flag}" fill="${color}" stroke="#fff0c4" stroke-width=".8"/>
           <path d="M-3-24Q-14-15-14-3L-3-5Z" fill="#ffe9b6" stroke="#654637" stroke-width=".7"/>
@@ -67,14 +77,12 @@ function boats(fleet: BoatPose[], size: number, active?: string, problem?: Probl
   }).join("");
 }
 
-const label = (f: Frame) => "Схема островов и лодок на такте " + f.tick;
-
 // Trusted authored catalog only. Player-entered text never becomes SVG markup.
-function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], problem?: Problem, active?: string) {
+function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs: Leg[], problem?: Problem, active?: string) {
   const series = chapter(level.id).number;
   const sparse = level.ports.length <= 3 && level.ports.every(p => map.point(p.id)[1] < 137);
   const { shoals, ports } = scenery(level, map, Number(series));
-  return `<svg viewBox="0 0 500 265" role="img" aria-label="${label(frame)}" font-family="system-ui,sans-serif">
+  return `<svg viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active)}" font-family="system-ui,sans-serif">
     <style>
       [data-port]:not([data-open]) [data-tip] { display: none }
       [data-port][data-open] { cursor: pointer }
@@ -86,15 +94,15 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], probl
     ${shoals}
     ${map.title === undefined ? "" : `<text x="${map.title}" y="29" fill="#dbf4e7" font-size="10" letter-spacing="2">ПОРТОВАЯ СЛУЖБА</text>`}
     ${map.stamp === undefined || sparse ? "" : `<text x="${map.stamp}" y="242" text-anchor="end" fill="#dbf4e7" font-size="10">АРХ. ${series}</text>`}
-    <g data-routes="" fill="none" stroke-linecap="round">${lanes(level, map, frame.tick, problem)}</g>
+    <g data-routes="" fill="none" stroke-linecap="round">${lanes(level, map, frame.tick, fleet, legs, problem)}</g>
     ${ports}
     <g data-fleet="" pointer-events="none">${boats(fleet, map.size, active, problem)}</g>
   </svg>`;
 }
 
-export function chart(level: Level, frame: Frame, problem?: Problem): string {
+export function chart(level: Level, frame: Frame, problem?: Problem, active?: string, draft?: Plan): string {
   const map = layout(level);
-  return sheet(level, map, frame, poses(level, map, frame), problem);
+  return sheet(level, map, frame, poses(level, map, frame), itinerary(level, draft, active), problem, active);
 }
 
 interface Scene {
@@ -103,9 +111,39 @@ interface Scene {
   tick: number;
   fleet: BoatPose[];
   svg: SVGSVGElement;
+  animations: Animation[];
 }
 
 const scenes = new WeakMap<HTMLElement, Scene>();
+
+// A brief gust on entry or a new tick. Finite compositor animations only,
+// with identical resting poses and no timers, loops or animation callbacks.
+function animate(scene: Scene, target: Element | null, frames: Keyframe[],
+  timing: number | KeyframeAnimationOptions) {
+  if (target) scene.animations.push(target.animate(frames, timing));
+}
+
+function breeze(scene: Scene, duration: number) {
+  const { svg } = scene;
+  const options = { duration, easing: "ease-in-out" };
+  animate(scene, svg.querySelector("[data-ripples]"), [
+    { transform: "translateX(-3px)", opacity: .59 },
+    { transform: "translateX(3px)", opacity: .95 },
+    { transform: "translateX(0)", opacity: .59 },
+  ], options);
+  if (duration < 300) return; // No rapid beacon flashes at double speed.
+  animate(scene, svg.querySelector("[data-drift]"), [
+    { transform: "translate(0,0)" }, { transform: "translate(4px,-2px)" },
+    { transform: "translate(0,0)" },
+  ], options);
+  animate(scene, svg.querySelector("[data-gulls]"), [
+    { transform: "translate(0,0)" }, { transform: "translate(-5px,2px)" }, { transform: "translate(0,0)" },
+  ], options);
+  for (const rotor of svg.querySelectorAll("[data-rotor]"))
+    animate(scene, rotor, [{ transform: "rotate(0)" }, { transform: "rotate(90deg)" }], options);
+  for (const light of svg.querySelectorAll("[data-beacon]"))
+    animate(scene, light, [{ opacity: .13 }, { opacity: .8 }, { opacity: .13 }], options);
+}
 
 // Each boat already rests at the final model position. Animate only the
 // displacement relative to that position, with no timers or state callbacks.
@@ -127,45 +165,85 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
     if (lane !== -1) {
       const { a, length } = level.lanes[lane];
       const end = hull.port || hull.dest;
-      const t = hull.port ? 1 : 1 - (hull.eta - scene.tick) / length;
-      for (let j = 1; j < 4; j++) {
-        const fraction = t - (4 - j) / (4 * length);
-        frames.push(key(map.tracks[lane].at(a === end ? 1 - fraction : fraction), j === 2 ? 3 : -4));
+      const arrival = hull.port ? 1 : 1 - (hull.eta - scene.tick) / length;
+      const along = (progress: number) => {
+        const t = arrival - (1 - progress) / length;
+        return map.tracks[lane].at(a === end ? 1 - t : t);
+      };
+      const [u, v] = along(0), [p, q] = along(1);
+      // Ease the difference between the channel centre and the berth over
+      // the whole crossing. Short routes otherwise overshoot on arrival.
+      for (let j = 1; j < 8; j++) {
+        const t = j / 8, [cx, cy] = along(t);
+        frames.push(key([
+          cx + (start.x - u) * (1 - t) + (x - p) * t,
+          cy + (start.y - v) * (1 - t) + (y - q) * t - Math.sin(Math.PI * t) * 2,
+        ], Math.sin(2 * Math.PI * t) * 3));
       }
     }
     frames.push(key([x, y]));
     const boat = svg.querySelector(`[data-boat="${hull.id}"]`)!;
-    boat.animate(frames, { duration, easing: "cubic-bezier(.37,0,.26,1)" });
+    animate(scene, boat, frames, { duration, easing: "cubic-bezier(.37,0,.26,1)" });
+    if (lane !== -1)
+      animate(scene, boat.querySelector("[data-wake]"),
+        [{ opacity: 0 }, { opacity: .9 }, { opacity: 0 }], duration,
+      );
     if (hull.arrived === scene.tick) {
-      boat.querySelector("[data-delivered]")!.animate(
+      animate(scene, boat.querySelector("[data-delivered]"),
         [{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], duration,
       );
     }
   }
 }
 
+/** Snap to the model immediately when paused or hidden. No delayed callbacks. */
+export function settleChart(container: HTMLElement) {
+  const scene = scenes.get(container);
+  if (!scene) return;
+  // Keep only one tick of handles. Querying getAnimations on the whole SVG
+  // after changing a control can force synchronous style and layout work.
+  for (const animation of scene.animations) animation.cancel();
+  scene.animations.length = 0;
+}
+
 /** Keep the expensive stationary art and geometry mounted across ticks. */
 export function drawChart(container: HTMLElement, level: Level, frame: Frame, problem?: Problem,
-  active?: string, duration = 320, destinations: readonly string[] = []) {
+  active?: string, duration = 320, destinations: readonly string[] = [], draft?: Plan) {
+  const legs = itinerary(level, draft, active);
   let scene = scenes.get(container);
-  const motion = duration > 0 && !document.hidden && !!container.animate &&
+  const motion = duration > 0 && !document.hidden && !container.closest("[inert]") && !!container.animate &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!scene || scene.level !== level || scene.svg.parentElement !== container) {
+    settleChart(container);
     const map = layout(level);
     const fleet = poses(level, map, frame);
-    container.innerHTML = sheet(level, map, frame, fleet, problem, active);
+    container.innerHTML = sheet(level, map, frame, fleet, legs, problem, active);
     const svg = container.querySelector("svg")!;
-    scene = { level, map, fleet, tick: frame.tick, svg };
+    scene = { level, map, fleet, tick: frame.tick, svg, animations: [] };
     scenes.set(container, scene);
-    if (motion) svg.animate([{ opacity: 0.65 }, { opacity: 1 }], { duration: 125 });
+    if (motion) {
+      animate(scene, svg, [{ opacity: 0.65 }, { opacity: 1 }], { duration: 125 });
+      breeze(scene, 1250);
+    }
   } else {
     const { map, svg, fleet, tick } = scene;
+    if (!motion || frame.tick !== tick) settleChart(container);
     scene.tick = frame.tick;
     scene.fleet = poses(level, map, frame);
-    svg.setAttribute("aria-label", label(frame));
-    svg.querySelector("[data-routes]")!.innerHTML = lanes(level, map, frame.tick, problem);
+    if (frame.tick === tick + 1) {
+      for (const pose of scene.fleet) {
+        const start = fleet.find(b => b.hull.id === pose.hull.id)!;
+        if (start.hull.port !== pose.hull.port || !pose.hull.port)
+          pose.reverse = start.x > pose.x;
+      }
+    }
+    svg.setAttribute("aria-label", chartLabel(level, frame.tick, legs, active));
+    svg.querySelector("[data-routes]")!.innerHTML = lanes(level, map, frame.tick, scene.fleet, legs, problem);
     svg.querySelector("[data-fleet]")!.innerHTML = boats(scene.fleet, map.size, active, problem);
-    if (motion && frame.tick === tick + 1) sail(scene, fleet, duration);
+    if (motion && frame.tick === tick + 1) {
+      sail(scene, fleet, duration);
+      breeze(scene, Math.round(duration * 1.25));
+    }
   }
   for (const port of scene.svg.querySelectorAll("[data-port]"))
     port.toggleAttribute("data-open", destinations.includes(port.getAttribute("data-port")!));

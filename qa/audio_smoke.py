@@ -17,7 +17,7 @@ PROBE = """
 (() => {
   const live = new Set(), contexts = [];
   const probe = window.audioProbe = {
-    effects: 0, loops: 0,
+    effects: 0, loops: 0, gains: [],
     get active() { return live.size; },
     get devices() { return contexts.length; },
     get state() { return contexts[0]?.state; },
@@ -34,6 +34,11 @@ PROBE = """
   };
   window.AudioContext = class extends AudioContext {
     constructor(...args) { super(...args); contexts.push(this); }
+    createGain() {
+      const bus = super.createGain();
+      probe.gains.push(bus.gain);
+      return bus;
+    }
   };
   const proto = AudioBufferSourceNode.prototype;
   const {start, stop} = proto;
@@ -82,10 +87,41 @@ def check(page, base):
     settings(True, True)
     waves_only()
 
+    # Native sliders work with the keyboard, including the end stops. A drag
+    # should change existing gains without allocating new sources.
+    mixer = page.locator("#mix-toggle")
+    mixer.click()
+    fx, sea = page.locator("#effects-level"), page.locator("#sea-level")
+    expect(fx).to_be_focused()
+    fx.press("PageDown")
+    sea.press("PageDown")
+    expect(fx).to_have_value("78")
+    expect(sea).to_have_value("65")
+    page.wait_for_function("""() => {
+      const [a,b] = audioProbe.gains;
+      return Math.abs(a.value - .78 ** 1.5) < .001 && Math.abs(b.value - .65 ** 1.5) < .001;
+    }""")
+    assert page.evaluate("audioProbe.loops === 2 && audioProbe.gains.length === 2")
+    sea.press("Home")
+    settings(True, False)
+    assert page.evaluate("audioProbe.waves === 0")
+    fx.press("Home")
+    settings(False, False)
+    page.wait_for_function("audioProbe.state === 'suspended' && audioProbe.active === 0")
+    fx.press("Escape")
+    expect(page.locator("#mixer")).to_be_hidden()
+    expect(mixer).to_be_focused()
+    sound.click()
+    ambient.click()
+    settings(True, True)
+    waves_only()
+
     # Saved preferences must not bypass the first gesture on the new page.
     page.reload()
     settings(True, True)
     assert page.evaluate("audioProbe.devices === 0")
+    expect(fx).to_have_value("78")
+    expect(sea).to_have_value("65")
     page.keyboard.press("Tab")
     waves_only()
     before = page.evaluate("audioProbe.effects")
@@ -109,7 +145,7 @@ def check(page, base):
                 page.wait_for_function("audioProbe.state === 'suspended'")
             else:
                 waves_only()
-    assert page.evaluate("audioProbe.devices === 1 && audioProbe.loops === 62")
+    assert page.evaluate("audioProbe.devices === 1 && audioProbe.loops === 62 && audioProbe.gains.length === 2")
     assert page.evaluate("audioProbe.effects") == effects
 
     sound.click()

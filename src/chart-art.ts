@@ -5,13 +5,20 @@ import type { Layout } from "./chart-layout.ts";
 // of filters or raster textures. Everything is local, including offline builds.
 const themes = [
   ["#0b4962", "#117d89", "#27aaa6", "#4ad9c0", "#96bc4b", "#24634d"],
-  ["#123759", "#20638a", "#318ca6", "#63cbd1", "#8db885", "#224d56"],
-  ["#154d5a", "#1c8183", "#3da69a", "#76ddbc", "#d3b84d", "#426246"],
-  ["#24375f", "#3b6386", "#438f9c", "#7fc6c1", "#b8af79", "#414c57"],
+  ["#183965", "#216b92", "#4c9eb7", "#88d8ea", "#d0e6dd", "#355376"],
+  ["#194a54", "#26736e", "#4b9680", "#9be1a1", "#e1be4e", "#935c2b"],
+  ["#121c44", "#202f5f", "#305b79", "#63bac6", "#799696", "#203259"],
 ];
 
-function definitions(series: number) {
-  const [deep, sea, sun, reef, grass, forest] = themes[(series - 1) % themes.length];
+const foliage = [
+  '<path fill="#7cab55" d="M0-23l-4 9 3-1-4 6 3-1-4 6 5-1Z"/><path fill="#cdd966" d="M0-23l-3 8 2-1Z"/>',
+  '<path fill="#e9fbff" d="M0-24l-5 10 4-1 2 2 3-1ZM-3-12l-3 4 5-1 3 2 3-2-6-2ZM-4-6l-3 3 5-1 4 2 5-2-8-1Z"/>',
+  '<path fill="#ad4a29" d="M0-3C-11-3-9-16-4-16Q-3-26 4-19C11-12 8-4 0-3Z"/><path fill="#f79833" d="M0-4C-9-4-9-15-4-16Q-1-24 3-17Q7-11 0-4Z"/><path fill="#ffd766" d="M-4-16Q-1-24 2-17L-3-8Q-8-12-4-16Z"/>',
+  '<path fill="#427587" d="M0-23l-4 9 3-1-4 6 3-1-4 6 5-1Z"/><path fill="#8cbab0" d="M0-23l-3 8 2-1Z"/>',
+];
+
+function definitions(region: number) {
+  const [deep, sea, sun, reef, grass, forest] = themes[region];
   return `<defs>
     <radialGradient id="depth" cx=".47" cy=".36" r=".74">
       <stop stop-color="${sun}"/><stop offset=".53" stop-color="${sea}"/><stop offset="1" stop-color="${deep}"/>
@@ -24,8 +31,7 @@ function definitions(series: number) {
     <g id="pine">
       <path fill="#784f31" d="M-1 0h2v-7h-2z"/>
       <path fill="${forest}" d="M0-23l-4 9 2-1-4 7 3-1-4 6 7 1 7-2-5-6 3 1-3-6 2 1Z"/>
-      <path fill="#7cab55" d="M0-23l-4 9 3-1-4 6 3-1-4 6 5-1Z"/>
-      <path fill="#cdd966" d="M0-23l-3 8 2-1Z"/>
+      ${foliage[region]}
     </g>
     <g id="rocks">
       <path fill="#4c6263" d="M-9 1l4-5 4 2 4-5 5 2 2 5-6 2Z"/>
@@ -37,7 +43,8 @@ function definitions(series: number) {
       <path fill="#6b4135" d="M8-16v-5h3v8M-5 1v-8h5v8M8-4v-4h2v4M-4-10v-3h3v3"/>
       <path fill="#9f402f" d="M-13-9l10-11H8l8 11H4l-7-8-7 8Z"/>
       <path fill="#f47042" d="M-3-20H8l8 9H5Z"/>
-      <path fill="none" stroke="#ffc683" d="M-11-11l8-9H8"/>
+      <path fill="none" stroke="${region === 1 ? "#eafbff" : "#ffc683"}" stroke-width="${region === 1 ? 2.7 : 1}" d="M-11-11l8-9H8"/>
+      ${region === 3 ? '<path fill="#ffdf76" d="M8-4v-4h2v4M-4-10v-3h3v3M-4 0v-6h3v6"/>' : ""}
     </g>
     <g id="shore">
       <path fill="#925837" d="M-30-1l3 9 13 6 15 1 14-2 13-5 2-10Z"/>
@@ -64,8 +71,23 @@ const rose = `<g transform="translate(47,222) scale(.84)" stroke="#fce8ae" fill=
   <circle r="2" fill="#d75838"/><text y="-30" font-size="10" fill="#fff8df" stroke="none" text-anchor="middle">С</text>
 </g>`;
 
+const waters = [
+  `<g fill="#093e54" opacity=".39">
+    <path d="M-11 0q6-6 14 0-8 6-14 0l-5 3v-6Z"/>
+    <path d="M3 7q5-4 10 0-5 4-10 0l-3 2V5ZM4-7q3-3 8 0-5 3-8 0L1-5v-4Z"/>
+  </g>`,
+  `<path fill="#8ecbe2" d="M-15-2l6 6L8 2l5-7v4L9 5-9 7-15 3Z"/>
+   <path fill="#e0f9ff" d="M-15-2l7-6 15 1 6 2-5 7-17 2Z M-24 6l7 1-2 4-6-2ZM15-8l5-4 9 3-7 4Z"/>`,
+  `<path fill="#ffbd50" d="M-8 0Q-6-9 6-6Q1 2-8 0M6 6Q12 1 18 3Q16 9 6 6Z"/>
+   <path fill="none" stroke="#d46a36" d="M-12 2l12-6M4 7l9-2M-26-9l4 2"/>`,
+  `<path fill="#fff0b5" d="M0-8l1 6 5 2-5 1-1 6-1-6-5-1 5-2ZM-18 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1ZM21-10l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
+   <circle cx="7" cy="9" r="1.1" fill="#f8df84"/>`,
+];
+
 export function ocean(series: number, sparse: boolean) {
-  return `${definitions(series)}
+  const region = (series - 1) % themes.length;
+  return `${definitions(region)}
+    <defs><g id="drift">${waters[region]}</g></defs>
     <rect width="500" height="265" fill="url(#depth)"/>
     <g fill="url(#reef)" opacity=".44" stroke="#98f0d6" stroke-opacity=".26">
       <path d="M0 0H305Q253 24 215 19T133 32Q100 52 63 47T0 86Z"/>
@@ -74,9 +96,19 @@ export function ocean(series: number, sparse: boolean) {
       <path d="M500 265H213Q269 260 330 232T500 182Z"/>
     </g>
     <rect width="500" height="265" fill="url(#sea)"/>
+    <g data-ripples="" fill="none" stroke="#d4ffee" stroke-linecap="round" stroke-width="1.3" opacity=".59">
+      <path d="M114 37h11m-7 3h4m227 53h7m-4 3h13M136 177h9m4 0h3M307 222h12m-23 3h14M458 149h9m-5 3h2M30 112h7m-3 3h5"/>
+    </g>
+    <g data-drift="" opacity="${sparse ? .9 : .47}">
+      <use href="#drift" x="148" y="215"/><use href="#drift" x="321" y="45"/>
+      <use href="#drift" transform="translate(29,159) scale(.64)"/>
+      <use href="#drift" transform="translate(364,210) scale(.8)"/>
+    </g>
     ${sparse ? `<g>
-      <use href="#gulls" x="150" y="57"/><use href="#gulls" x="380" y="40" opacity=".75"/>
-      <use href="#gulls" x="295" y="187" opacity=".66"/>
+      <g data-gulls="">
+        <use href="#gulls" x="150" y="57"/><use href="#gulls" x="380" y="40" opacity=".75"/>
+        <use href="#gulls" x="295" y="187" opacity=".66"/>
+      </g>
       <g transform="translate(475,273) scale(1.6)">
         <use href="#shoal" fill="url(#reef)" stroke="#b8ead7" stroke-width=".7"/>
         <use href="#shore"/><use href="#pine" x="2" y="-5"/><use href="#pine" x="13" y="-8"/><use href="#pine" x="-7" y="1"/>
@@ -96,6 +128,7 @@ const tower = `<use href="#rocks" x="12" y="1"/>
   <path fill="#42393b" d="M-1 2v-5h4v5M0-8v-3h2v3M-6-25H9v2H-6Z"/>
   <path fill="#ffe57e" stroke="#713c2a" d="M-3-25v-7H6v7Z"/>
   <path fill="#e9472e" stroke="#813525" d="M-5-32l6-5 7 5Z"/>
+  <path data-beacon="" fill="#fff4a0" opacity=".13" d="M-4-29l-31-6v12L-4-27ZM7-29l31-6v12L7-27Z"/>
   <path d="M-9-25l-8 2m9-7-9-1m28 5 9 2m-9-6 8-2" stroke="#fbe899" stroke-width="1.3" stroke-linecap="round"/>`;
 
 const post = `<use href="#cottage" x="-1" y="0"/>
@@ -106,8 +139,10 @@ const post = `<use href="#cottage" x="-1" y="0"/>
 const mill = `<path fill="#f7dc9e" stroke="#815339" d="M-7 1l4-17h10l3 17Z"/>
   <path d="M-7-16l9-9 8 9Z" fill="#d95530"/>
   <path stroke="#714731" stroke-width="3" d="M2 1v-6"/>
-  <path d="M-9-27L13-5M13-27L-9-5" stroke="#70462c" stroke-width="3.7"/>
-  <path d="M-9-27L13-5M13-27L-9-5" stroke="#fff6d3" stroke-width="2.5"/>
+  <g data-rotor="" style="transform-box:fill-box;transform-origin:center">
+    <path d="M-9-27L13-5M13-27L-9-5" stroke="#70462c" stroke-width="3.7"/>
+    <path d="M-9-27L13-5M13-27L-9-5" stroke="#fff6d3" stroke-width="2.5"/>
+  </g>
   <circle cx="2" cy="-16" r="2.4" fill="#c85b37"/>`;
 
 const lock = `<path fill="#e8bf82" stroke="#7e513c" d="M-12 2v-18h6V2zm18 0v-18h6V2Z"/>
@@ -146,7 +181,9 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
       <ellipse rx="35" ry="34" fill="transparent"/>
       <g transform="scale(${size})">
         <ellipse rx="33" ry="12" cy="5" fill="#13435a" opacity=".36"/>
+        <path data-tip="" d="M-31 6q24 21 62 0" fill="none" stroke="#ffdc75" stroke-width="2.5" stroke-linecap="round"/>
         <use href="#shore"/>
+        ${(series - 1) % themes.length === 1 ? '<path d="M-28-1l8-7 13-2 18-2 10 4 5 7-9 2h-24l-9 4-8-2Z" fill="#ebfaff"/>' : ""}
         <use href="#pine" x="${variant === 0 ? 14 : -14}" y="${variant - 4}"/>
         <use href="#pine" transform="translate(${variant === 0 ? -14 : -20},0) scale(.72)"/>
         <use href="#rocks" transform="translate(-17,4) scale(.64)"/>

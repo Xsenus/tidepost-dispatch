@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import manifest from "../qa/catalog.json" with { type: "json" };
 import { layout, poses } from "../src/chart-layout.ts";
+import { itinerary } from "../src/chart-route.ts";
 import { chart } from "../src/chart.ts";
 import { levels } from "../src/levels.ts";
 import { empty, simulate } from "../src/core.ts";
@@ -83,6 +84,57 @@ test("Every chart keeps tides, unrelated lanes and replay boats clear of port na
           assert.ok(outside(label, x, y - 11 * scale, 12 * scale, 13 * scale), name);
         for (const other of fleet.slice(i + 1))
           assert.ok(Math.abs(x - other.x) >= 30 * scale || Math.abs(y - other.y) >= 32 * scale, name);
+      }
+    }
+  }
+});
+
+test("Planned arrows reflect actual, accepted departures for the selected boat", () => {
+  const level = levels[1];
+  const draft = { A: ["H", "D", ""] };
+  const f = firstFrame(level);
+  // The second order fails, so just the accepted first leg remains.
+  const invalid = chart(level, f, undefined, "A", draft);
+  assert.match(invalid, /data-course="0" data-from="A" data-to="H"/);
+  assert.doesNotMatch(invalid, /data-course="1"/);
+  draft.A = ["H", "", "D"];
+  const valid = chart(level, f, undefined, "A", draft);
+  assert.match(valid, /data-course="1" data-from="H" data-to="D"/);
+  assert.match(valid, /Такт 2, из порта «Береста» в порт «Маяк»/);
+  // The leg at tick 2 is valid, although the passage is closed right now.
+  assert.match(valid, /data-lane="1" data-tide="closed"/);
+  assert.doesNotMatch(chart(level, f, undefined, "A"), /data-course/);
+
+  const convoy = levels[3];
+  const conflict = empty(convoy);
+  conflict.A[0] = "H";
+  conflict.B[0] = "D"; // Invalid order aborts both departures.
+  assert.deepEqual(itinerary(convoy, conflict, "A"), []);
+  conflict.B[0] = "H";
+  assert.equal(itinerary(convoy, conflict, "A")[0].from, "A");
+  assert.equal(itinerary(convoy, conflict, "B")[0].from, "B");
+
+  const returning = { A: ["H", "A"] };
+  assert.deepEqual(itinerary(levels[0], returning, "A").map(l => l.to), ["H", "A"]);
+  assert.equal(chart(levels[0], firstFrame(levels[0]), undefined, "A", returning)
+    .match(/data-course=/g).length, 1, "one two-way sign on a repeated channel");
+});
+
+test("Every replay route traces the right hull to its goal without adding waiting ticks", () => {
+  const replays = new Map(manifest.levels.map(({ id, replay }) => [id, replay]));
+  for (const level of levels) {
+    const plan = replays.get(level.id);
+    for (const boat of level.boats) {
+      const legs = itinerary(level, plan, boat.id);
+      assert.equal(legs.at(-1).to, boat.goal, level.id);
+      assert.equal(legs.length, plan[boat.id].filter(Boolean).length, level.id);
+      let port = boat.start;
+      for (const leg of legs) {
+        const lane = level.lanes[leg.lane];
+        assert.equal(leg.from, port, level.id);
+        assert.equal(leg.to, plan[boat.id][leg.tick], level.id);
+        assert.equal(lane.a === port ? lane.b : lane.a, leg.to, level.id);
+        port = leg.to;
       }
     }
   }

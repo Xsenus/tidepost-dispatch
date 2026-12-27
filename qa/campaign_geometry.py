@@ -9,6 +9,8 @@ def check_motion(page):
     open_contract(page, "TP-0001")
     page.select_option("#move-0", "H")
     page.select_option("#move-1", "D")
+    assert page.locator("#map [data-course]").count() == 2
+    assert "Маршрут лодки A" in page.locator("#map svg").get_attribute("aria-label")
     for motion, duration in [("reduce", 0), ("no-preference", 320), ("no-preference", 160)]:
         page.emulate_media(reduced_motion=motion)
         page.click("#rewind")
@@ -33,12 +35,16 @@ def check_motion(page):
             const end = boat().getBoundingClientRect().x;
             const preserved = island === document.querySelector('#map [data-port="H"]');
             const firstTick = document.querySelector('#clock').textContent;
+            const arrows = map.querySelectorAll('[data-course]').length;
+            const waves = map.querySelector('[data-ripples]').getAnimations().length;
+            const wake = boat().querySelector('[data-wake]').getAnimations().length;
             document.querySelector('#step').click();
             const delivered = boat().querySelector('[data-delivered]');
-            return {start, middle, end, duration, preserved, firstTick,
+            return {start, middle, end, duration, preserved, firstTick, arrows, waves, wake,
                     badge: !!delivered, badgeAnimations: delivered?.getAnimations().length};
         }""")
         assert info["duration"] == duration and info["preserved"], info
+        assert not info["arrows"] and info["waves"] == info["wake"] == int(duration > 0), info
         assert info["badge"] and info["badgeAnimations"] == int(duration > 0), info
         assert info["firstTick"].startswith("Такт 1") and info["start"] < info["end"], info
         if duration:
@@ -46,7 +52,28 @@ def check_motion(page):
         else:
             assert info["middle"] == info["end"], info
         assert "win" in page.locator("#result").get_attribute("class"), info
-    print("PASS TP-0001: immediate, 1× and 2× playback with stable ports and delivery badge")
+    # Trigger each pause synchronously, while the step's animations are active.
+    # Check both a normal pause and the document lifecycle handlers.
+    for event in ("pause", "visibilitychange", "pagehide"):
+        counts = page.evaluate("""event => {
+            const map = document.querySelector('#map');
+            const count = () => map.getAnimations({subtree: true}).length;
+            const run = document.querySelector('#run');
+            document.querySelector('#rewind').click();
+            document.querySelector('#step').click();
+            const before = count();
+            run.click();
+            if (event === "pause") run.click();
+            if (event === "visibilitychange") {
+                Object.defineProperty(document, "hidden", {configurable: true, value: true});
+                document.dispatchEvent(new Event(event));
+                delete document.hidden;
+            }
+            if (event === "pagehide") window.dispatchEvent(new Event(event));
+            return {before, after: count(), paused: run.textContent === 'Продолжить'};
+        }""", event)
+        assert counts["before"] > 0 and counts["after"] == 0 and counts["paused"], (event, counts)
+    print("PASS TP-0001: course, wake, badge, reduced motion, 1×, 2× and inactive map on pause/hide")
 
 
 def check():
