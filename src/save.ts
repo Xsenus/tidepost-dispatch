@@ -187,10 +187,33 @@ export type SaveResult =
   | { status: "saved" | "unchanged" | "conflict"; value: Save }
   | { status: "protected" | "historic" | "unavailable" | "raced" | "invalid" };
 
-export function writeSave(
+type StorageIO = Pick<Storage, "getItem" | "setItem">;
+type Snapshot = { raw: string; value: Save; source: SourceSave };
+
+/** A writer belongs to one fixed catalog and one storage area. Cache only
+ * validated, successfully written bytes. A different tab invalidates the cache
+ * by changing the raw string, even without a storage event. Callers replace
+ * entries on edit, as the nested records in snapshots are immutable. */
+export function createWriter(ls: Level[], storage: StorageIO) {
+  const cache: { last?: Snapshot } = {};
+  return (change: SaveChange) => commit(ls, storage, change, cache);
+}
+
+function freezeEntry(entry: Save["entries"][string]) {
+  for (const row of Object.values(entry.plan)) Object.freeze(row);
+  Object.freeze(entry.plan);
+  Object.freeze(entry);
+}
+
+export function writeSave(ls: Level[], storage: StorageIO, change: SaveChange) {
+  return commit(ls, storage, change);
+}
+
+function commit(
   ls: Level[],
   storage: Pick<Storage, "getItem" | "setItem">,
   change: SaveChange,
+  cache?: { last?: Snapshot },
 ): SaveResult {
   let current: string | null;
   let legacy: string | null = null;
@@ -200,9 +223,12 @@ export function writeSave(
   } catch {
     return { status: "unavailable" };
   }
+  const hit = cache?.last?.raw === current ? cache.last : undefined;
   let latest: ReturnType<typeof read>;
   try {
-    latest = current === null ? read(ls, legacy, 1) : read(ls, current, 2);
+    latest = hit
+      ? { value: { ...hit.value, entries: { ...hit.value.entries } }, source: hit.source, canWrite: true }
+      : current === null ? read(ls, legacy, 1) : read(ls, current, 2);
   } catch {
     return { status: "protected" };
   }
@@ -253,7 +279,9 @@ export function writeSave(
       // even if the selected cell happens to still equal its old value.
       if (now !== change.before || entry.completed !== change.wasCompleted)
         return { status: "conflict", value };
-      row[change.tick] = change.after;
+      const moves = [...row];
+      moves[change.tick] = change.after;
+      value.entries[l.id] = { ...entry, plan: { ...entry.plan, [change.boat]: moves } };
     } else {
       if (entry.completed) return { status: "unchanged", value };
       const plan = normalize(l, change.winningPlan);
@@ -261,15 +289,16 @@ export function writeSave(
         return { status: "invalid" };
       // The stamp is earned by the playback. The latest draft is independent:
       // it may already contain another tab's newer edit.
-      entry.completed = true;
+      value.entries[l.id] = { ...entry, completed: true };
     }
 
-    const packed = { ...original, ...entry };
+    const packed = { ...original, ...value.entries[l.id] };
     if (harmlessEmptyEntry(l.id, packed)) delete entries[l.id];
     else entries[l.id] = packed;
   }
 
-  const encoded = JSON.stringify({ ...source, version: 2, selected, entries });
+  const next = { ...source, version: 2, selected, entries };
+  const encoded = JSON.stringify(next);
   if (encoded.length > MAX_SAVE_LENGTH) return { status: "protected" };
   try {
     // Detect a changed snapshot before writing. This is not a lock or CAS:
@@ -279,6 +308,12 @@ export function writeSave(
       (current === null && storage.getItem(LEGACY_KEY) !== legacy)
     ) return { status: "raced" };
     storage.setItem(KEY, encoded);
+    if (cache) {
+      if (!hit) {
+        for (const entry of Object.values(value.entries)) freezeEntry(entry);
+      } else if (change.kind !== "select") freezeEntry(value.entries[l.id]);
+      cache.last = { raw: encoded, source: next, value: { ...value, entries: { ...value.entries } } };
+    }
     return { status: "saved", value };
   } catch {
     return { status: "unavailable" };
