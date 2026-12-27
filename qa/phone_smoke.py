@@ -73,11 +73,22 @@ PLAY = """({rows, extra}) => {
 def rotate(page, w, h):
     page.set_viewport_size({"width": w, "height": h})
     page.evaluate("() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))")
-    assert page.evaluate("""() => {
+    # WebKit may still be updating the layout viewport after the resize.
+    overflow = page.evaluate("""async () => {
       const items = [document.documentElement, ...document.querySelectorAll(
         'dialog[open],dialog[open] #helm,dialog[open] .departures, .deck-links')];
-      return items.every(e => e.scrollWidth <= e.clientWidth + 1);
-    }"""), (w, h)
+      const metric = e => [e.id || e.className || e.tagName, e.clientWidth, e.scrollWidth];
+      const overflowing = e => e.scrollWidth > e.clientWidth + 1;
+      for (let i = 0; i < 8 && items.some(overflowing); ++i)
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      const issues = items.filter(overflowing);
+      return issues.map(e => {
+        const right = e === document.documentElement ? innerWidth : e.getBoundingClientRect().right;
+        return [metric(e), ...Array.from(e.querySelectorAll('*')).filter(n =>
+          n instanceof HTMLElement && n.getBoundingClientRect().right > right + 1).slice(0, 8).map(metric)];
+      });
+    }""")
+    assert not overflow, (w, h, overflow)
 
 
 def touch(browser, url, captures, offline=None):

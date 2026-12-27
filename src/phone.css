@@ -7,6 +7,9 @@
     --coast-y: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
   }
   .wrap { max-width: calc(100% - 2 * var(--coast-x)) }
+  #bridge[open], #storm-room[open] { grid-template-columns: minmax(0,1fr) }
+  #bridge-body, #bridge-orders, #bridge-head, .briefing, .deck-links { min-width: 0 }
+  #bridge-fleet button:only-child { overflow-wrap: anywhere }
   #storm-room { padding-inline: max(2%, var(--coast-x)) }
   dialog:is(#logbook,#album,#chartbook,#soundings,#radio-room) {
     max-width: calc(100% - 2 * var(--coast-x));
@@ -120,7 +123,11 @@
 
 /* A short screen has space next to the chart for the helm. Leave the
    timeline and playback controls reachable while the orders scroll. */
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) and (max-width: 960px) {
+  /* Short phones can cross the desktop breakpoint on rotation. Keep the
+     same sheet width on both sides of 840px and use the bridge for split view. */
+  .top, .workbench { grid-template-columns: minmax(0,1fr); gap: 12px }
+  main.wrap { width: min(690px, 100% - 32px) }
   #bridge[open] { align-items: start }
   #helm { max-height: calc(100dvh - 67px - env(safe-area-inset-bottom, 0px)) }
   #bridge-body { grid-template-columns: minmax(0,1fr) clamp(232px,35vw,324px) }
@@ -139,7 +146,6 @@
   #bridge-plot #undo .icon { display: block }
   #bridge-plot #course-note { min-height: 0 }
   #bridge-title { overflow-wrap: anywhere }
-  #bridge-head { min-width: 0 }
   #bridge-zoom { display: none }
   #chart-panel #map:not(.large) > svg { max-height: 67dvh }
   #storm-map:not(.wide) > svg { max-height: 54dvh }
