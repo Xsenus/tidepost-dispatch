@@ -6,6 +6,7 @@ import "./radio.css";
 import "./album.css";
 import "./pilot.css";
 import "./unison.css";
+import { mountBridge } from "./bridge.ts";
 import { mountUnison } from "./unison-view.ts";
 import { mountPilot } from "./pilot-view.ts";
 import { mountAlbum } from "./album.ts";
@@ -47,8 +48,9 @@ let lesson = -1;
 let speed = 1;
 let cursor = 0;
 let options = new Map<string, number>();
-type Edit = { boat: string; tick: number; before: string; after: string };
+type Edit = { boat: string; tick: number; before: string; after: string; next: number };
 const history: Edit[] = [];
+const future: Edit[] = [];
 const historicDrafts = new Map<string, (typeof state.entries)[string]>();
 const historicNotice =
   "У этого контракта есть сохранение прежней редакции. Оно не перезаписано. Новые ходы и штамп этого контракта остаются только в этой вкладке.";
@@ -74,13 +76,13 @@ function persist(change: SaveChange) {
   if ("value" in result) {
     state.entries = result.value.entries;
     if (result.status === "conflict" ||
-        (change.kind === "cell" && result.status === "unchanged")) history.length = 0;
+        (change.kind === "cell" && result.status === "unchanged")) history.length = future.length = 0;
     for (const [id, draft] of historicDrafts) state.entries[id] = draft;
     const played = change.kind === "stamp" ? before[change.id].plan : undefined;
     const draftChanged = played !== undefined &&
       JSON.stringify(played) !== JSON.stringify(state.entries[change.id].plan);
     if (draftChanged) {
-      history.length = 0;
+      history.length = future.length = 0;
       // Keep the just-played board on screen. The newer draft stays in storage.
       state.entries[change.id] = { ...state.entries[change.id], plan: played };
     }
@@ -202,6 +204,7 @@ function refreshControls() {
   $("map-run").textContent = preview === "won" ? "Итог" : problem ? "К ошибке"
     : running ? "Пауза" : started ? "Дальше" : "Пуск";
   $("undo").toggleAttribute("disabled", running || !history.length);
+  $("redo").toggleAttribute("disabled", running || !future.length);
   $("step").toggleAttribute("disabled", preview !== "planned");
 }
 function stop() {
@@ -213,6 +216,7 @@ function pause() {
   sound.stopVoyage();
   stop();
   if (started) showPilot();
+  bridge.refresh();
   settleChart($("map"));
 }
 function resetPreview() {
@@ -283,6 +287,17 @@ const regatta = mountUnison({
   level: () => level, plan, boat: () => active, sound, select: selectCommand,
   launch(index) { atlas.close(); openAt(index, -1); },
 }, store);
+const bridge = mountBridge(sound,
+  () => ({ level, plan: plan(), full: simulation(), active, status: preview, playing: running, started, at: started ? tick : cursor }),
+  pause, selectCommand, id => {
+    if (running) return;
+    const at = fleet.find(b => b.id === id)?.tick ?? 0;
+    resetPreview();
+    active = id;
+    cursor = at;
+    sound.play("select");
+    render();
+  }, winTarget);
 const navigatorPanel = mountPilot(sound, at => {
   resetPreview();
   cursor = at;
@@ -325,7 +340,7 @@ $("show-orders").onclick = () => {
   if (!panel.hidden) showGrid(simulation(), tick);
 };
 function editGrid(destination: string) {
-  edit(Math.min(cursor, level.horizon - 1), destination, false, false, true);
+  edit(Math.min(cursor, level.horizon - 1), destination, false, true);
 }
 gridCommand.onchange = () => editGrid(gridCommand.value);
 $("erase-order").onclick = () => {
@@ -343,7 +358,7 @@ function simulation() {
 function updateFleet(full: Run) {
   const strip = $("fleet");
   strip.hidden = level.boats.length === 1;
-  if (strip.hidden) return;
+  if (strip.hidden) { fleet = []; return; }
   if (lastDraft !== plan()) {
     lastDraft = plan();
     fleet = fleetForecast(level, lastDraft, full);
@@ -521,7 +536,14 @@ function draw(focusTerminal = false, advanced = false) {
   updateResultActions();
   showPilot(full, f.tick);
   if (r.status === "won") updateProgress();
-  if (focusTerminal && r.status !== "planned") {
+  $("review").hidden = r.status === "planned";
+  bridge.refresh();
+  if (bridge.active() && r.status !== "planned") {
+    if (advanced) {
+      $("bridge-review").focus({ preventScroll: true });
+      $("bridge-result").scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  } else if (focusTerminal && r.status !== "planned") {
     focusResultTarget(
       problem ? $("review-error") : winTarget(),
     );
@@ -545,10 +567,12 @@ function updateProgress() {
   }));
 }
 
-function edit(t: number, after: string, fromChart = false, undo = false, stay = false) {
+function edit(t: number, after: string, fromChart = false, stay = false,
+  replay?: { action: "undo" | "redo"; change: Edit }) {
   const entry = state.entries[level.id];
   const before = entry.plan[active][t];
-  const next = undo || stay ? t : fromChart ? (options.get(after) ?? t + 1) : 0;
+  const next = replay ? replay.action === "redo" ? replay.change.next : t
+    : stay ? t : fromChart ? (options.get(after) ?? t + 1) : 0;
   resetPreview();
   let conflict = false;
   if (before !== after) {
@@ -564,13 +588,16 @@ function edit(t: number, after: string, fromChart = false, undo = false, stay = 
   }
   if (!conflict) {
     cursor = next;
-    if (!undo && (fromChart || before !== after)) {
-      history.push({ boat: active, tick: t, before, after });
+    if (replay) {
+      (replay.action === "undo" ? future : history).push(replay.change);
+    } else if (fromChart || before !== after) {
+      future.length = 0;
+      history.push({ boat: active, tick: t, before, after, next });
       if (history.length > 64) history.shift();
     }
   }
   const x = level.ports.find(p => p.id === (after || before))?.xy[0];
-  sound.play(undo ? "rewind" : before && !after ? "erase" :
+  sound.play(conflict ? "error" : replay ? (replay.action === "redo" ? "redo" : "rewind") : before && !after ? "erase" :
     fromChart ? (after ? "plot" : "wait") : "paper", x === undefined ? undefined : { x, boat: active });
   if (!$("hints").hidden) setHint(true);
   draw();
@@ -581,22 +608,26 @@ $("map").onclick = event => {
   if (id && options.has(id)) edit(cursor, id, true);
 };
 $("wait").onclick = () => edit(cursor, "", true);
-$("undo").onclick = () => {
+function replayEdit(action: "undo" | "redo") {
   if (running) return;
-  const last = history.pop();
-  if (!last) return;
-  if (plan()[last.boat][last.tick] !== last.after) {
-    history.length = 0;
-    $("undo").toggleAttribute("disabled", true);
-    $("save-state").textContent = "Маршрут изменился. Отмена недоступна.";
+  const undo = action === "undo";
+  const change = (undo ? history : future).pop();
+  if (!change) return;
+  if (plan()[change.boat][change.tick] !== (undo ? change.after : change.before)) {
+    history.length = future.length = 0;
+    $("save-state").textContent = "Маршрут изменился. История ходов очищена.";
+    refreshControls();
+    bridge.refresh();
     return;
   }
-  if (active !== last.boat) {
-    active = last.boat;
+  if (active !== change.boat) {
+    active = change.boat;
     render();
   }
-  edit(last.tick, last.before, false, true);
-};
+  edit(change.tick, undo ? change.before : change.after, false, false, { action, change });
+}
+$("undo").onclick = () => replayEdit("undo");
+$("redo").onclick = () => replayEdit("redo");
 function zoom(enlarge: boolean) {
   $("zoom").setAttribute("aria-pressed", String(enlarge));
   $("pan").hidden = !enlarge;
@@ -790,7 +821,7 @@ const navigation = mountCampaignNavigation(
   (id) => {
     resetPreview();
     level = levelById.get(id)!;
-    history.length = 0;
+    history.length = future.length = 0;
     if (levels[lessons[lesson]?.index] !== level) lesson = -1;
     trips.checkSelection(id);
     sound.play("contract");
@@ -818,7 +849,8 @@ function openAt(index: number, training: number, expedition = -1) {
     renderGraduation();
     updateResultActions();
   }
-  focusResultTarget($("title"));
+  if (bridge.active()) $("map-run").focus({ preventScroll: true });
+  else focusResultTarget($("title"));
 }
 const atlas = mountAtlas(() => level.id, complete, openAt, pause, () => sound.play("paper"),
   awards.medals, trips.open, () => sound.play("expedition"), regatta.show);
@@ -845,6 +877,7 @@ $("speed").onclick = () => {
   speed = speed === 1 ? 2 : 1;
   $("speed").textContent = speed + "×";
   sound.play("speed");
+  bridge.refresh();
 };
 $("rewind").onclick = () => {
   sound.play("rewind");
@@ -968,7 +1001,7 @@ if (store && typeof window.requestIdleCallback === "function") {
 export const portalPreview = {
   running: () => running,
   stop: () => { pause(); sound.silence(); },
-  silence: () => { album.close(); radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
+  silence: () => { bridge.close(false); album.close(); radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
   resumeSound,
   resume: () => { if (!running && preview === "planned") $("run").click(); },
 };

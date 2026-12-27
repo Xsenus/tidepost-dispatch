@@ -1,4 +1,4 @@
-"""Check 27 voyage, navigator and SOS cues after build. Album cues use album_smoke.py."""
+"""Check 33 voyage, bridge, navigator and SOS cues after build. Album cues use album_smoke.py."""
 import argparse
 import json
 import os
@@ -19,6 +19,7 @@ MILLISECONDS = {
     "contract": 310, "collision": 312, "tide": 400, "chapter": 988,
     "expedition": 469, "seal": 856, "radio": 620, "rescue": 940, "erase": 157,
     "navigator": 427, "window": 278, "wake": 207, "hold": 127,
+    "bridge": 319, "review": 254, "scrub": 78, "redo": 136, "strokeB": 221, "strokeC": 187,
 }
 CLIPS = """
 (() => {
@@ -89,6 +90,8 @@ def check(page, base):
         seen.update(expected)
 
     check_action("#sound", "select")
+    check_action("#bridge-toggle", "bridge")
+    page.locator("#bridge-close").click()
     check_action("#hint", "hint")
     check_action("#hint", "paper")
     check_action("#speed", "speed")
@@ -98,6 +101,8 @@ def check(page, base):
         check_action(f"#map [data-open][data-port={port}]", "plot")
     check_action(("#move-1", ""), "erase")
     check_action("#undo", "rewind")
+    check_action("#redo", "redo")
+    check_action("#undo", "rewind")
     check_action("run-pause", "start", "pause")
     check_action("#step", "step")
     # The first crossing ends in the middle of the chart. The second
@@ -105,19 +110,23 @@ def check(page, base):
     assert page.evaluate("Math.abs(audioProbe.pan.value) < .1")
     check_action("#step", "chapter")
     assert page.evaluate("audioProbe.pan.value > .25")
+    check_action("#review", "review")
+    direction = "#review-prev" if page.locator("#review-prev").is_enabled() else "#review-next"
+    check_action(direction, "scrub")
+    page.locator("#bridge-close").click()
     for level, sounds in (
         ("TP-0002", ("step", "tide")),
         ("TP-0003", ("hold", "hold", "error")),
-        ("TP-0004", ("step", "collision")),
-        ("TP-0013", ("step", "delivery", "delivery", "exchange", "win")),
+        ("TP-0004", (("step", "strokeB"), "collision")),
+        ("TP-0013", (("step", "strokeC"), "delivery", "delivery", "exchange", "win")),
     ):
         check_action(level, "contract")
         if level == "TP-0003":
             check_action("#pilot-toggle", "navigator")
             check_action('#pilot-routes [data-depart="1"][data-port="H"]', "window")
             page.locator("#pilot-toggle").click()
-        for name in sounds:
-            check_action("#step", name)
+        for cue in sounds:
+            check_action("#step", *(cue if isinstance(cue, tuple) else (cue,)))
     check_action("#open-trips", "expedition")
     assert page.locator("#trip-select").input_value() == "0"
     check_action("#stops button[data-id=TP-0786]", "contract")
@@ -131,7 +140,7 @@ def check(page, base):
     check_action(("#radio-command", ""), "erase")
     check_action("#radio-run", "start", "step", "wake", "rescue")
     assert page.locator("#radio-next").is_visible()
-    assert seen == set(MILLISECONDS) and len(set(MILLISECONDS.values())) == 27
+    assert seen == set(MILLISECONDS) and len(set(MILLISECONDS.values())) == 33
     assert page.evaluate("audioProbe.devices === 1 && !audioProbe.loops && !audioProbe.active")
     assert not errors, errors
 
@@ -145,4 +154,4 @@ if __name__ == "__main__":
     handler = partial(Handler, directory=args.dist.resolve())
     with sandbox_resources(handler, args.channel) as (origin, browser, context):
         check(context.new_page(), origin)
-        print(f"PASS Chromium {browser.version}: 27 distinct cues, no live sources at the end")
+        print(f"PASS Chromium {browser.version}: 33 distinct cues, no live sources at the end")

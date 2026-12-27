@@ -13,7 +13,7 @@ from playwright.sync_api import expect
 from browser_smoke import Handler, ROOT, open_contract
 from yandex_preview_smoke import sandbox_resources
 
-PLAY = """batch => {
+PLAY = """({batch, bridge}) => {
   const byId = id => document.getElementById(id);
   const change = (id, value) => {
     const el = byId(id);
@@ -28,14 +28,23 @@ PLAY = """batch => {
     change("chapters", String(chapter).padStart(2, "0"));
     change("levels", id);
     if (byId("tier").textContent !== tier + " из 5") throw Error(id + " tier");
+    if (bridge) byId("bridge-toggle").click();
     const svg = document.querySelector("#map svg");
+    if (bridge && (!byId("bridge").open || !byId("bridge").contains(svg)))
+      throw Error(id + " bridge missing");
     const boats = Array.from(document.querySelectorAll("#boats button"));
     for (let t = 0; t < deliveryTick; t++) {
       for (const [boat, orders] of Object.entries(replay)) {
         if (!orders[t]) continue;
         const control = boats.findIndex(b => b.textContent.startsWith(boat + " ·"));
-        byId("boats").children[control].click();
-        byId("row-" + t).querySelector("button").click();
+        if (bridge) {
+          byId("bridge-fleet").children[control].click();
+          byId("seek").value = String(t);
+          byId("seek").dispatchEvent(new Event("input"));
+        } else {
+          byId("boats").children[control].click();
+          byId("row-" + t).querySelector("button").click();
+        }
         const port = svg.querySelector('[data-open][data-port="' + orders[t] + '"] text');
         if (!port) throw Error([id, t, boat, orders[t], "missing port"].join(" "));
         port.dispatchEvent(new MouseEvent("click", {bubbles:true}));
@@ -45,11 +54,11 @@ PLAY = """batch => {
     }
     if (byId("levels").selectedOptions[0].textContent.endsWith("✓"))
       throw Error(id + " preview earned a stamp");
-    byId("rewind").click();
+    byId(bridge ? "bridge-back" : "rewind").click();
     for (let t = 1; t <= deliveryTick; t++) {
       const previous = new Map(Array.from(svg.querySelectorAll("[data-boat]"), b =>
         [b.dataset.boat, b.firstElementChild.getAttribute("transform")]));
-      byId("step").click();
+      byId(bridge ? "bridge-step" : "step").click();
       if (document.querySelector("#map svg") !== svg || !byId("clock").textContent.startsWith("Такт " + t + " ·"))
         throw Error(id + " wrong scene or tick " + t);
       if (svg.querySelectorAll("[data-boat]").length !== boats.length)
@@ -92,6 +101,30 @@ PLAY = """batch => {
     if (!byId("result").matches(".win") || !byId("result").querySelector(".challenge")?.textContent ||
         !byId("levels").selectedOptions[0].textContent.endsWith("✓"))
       throw Error(id + " no victory");
+    if (bridge) {
+      const summary = byId("progress").textContent;
+      byId("bridge-review").click();
+      for (let t = deliveryTick; t >= 0; t--) {
+        const events = byId("review-events").children;
+        if (byId("review-report").hidden || !byId("review-problem").hidden ||
+            events.length !== boats.length || byId("review-seek").valueAsNumber !== t ||
+            !byId("clock").textContent.startsWith("Такт " + t + " ·") ||
+            svg.querySelector("[data-open]")) throw Error(id + " review state " + t);
+        for (const event of events) {
+          const boat = expected[event.querySelector("b").textContent[0]];
+          if ((event.dataset.event === "delivery") !== (boat.arrival === t) ||
+              (event.dataset.event === "transfer") !== (boat.pickup === t + 1))
+            throw Error(id + " review mail " + t);
+        }
+        if (t) byId("review-prev").click();
+      }
+      byId("review-return").click();
+      if (byId("progress").textContent !== summary || !byId("clock").textContent.startsWith("Такт " + deliveryTick + " ·"))
+        throw Error(id + " review restore");
+      if (byId("bridge").scrollWidth > innerWidth || byId("helm").scrollWidth > byId("helm").clientWidth)
+        throw Error(id + " bridge overflow");
+      byId("bridge-close").click();
+    }
     if (document.documentElement.scrollWidth > innerWidth) throw Error(id + " overflow");
   }
   return [frames, motions, departures, transfers, deliveries];
@@ -141,7 +174,7 @@ def touches(page, base):
     print('PASS touch, undo, wait, manual dispatch, speed, tide and adaptive hint')
 
 
-def check(dist, channel):
+def check(dist, channel, bridge=False):
     rows = json.loads((ROOT / 'qa/catalog.json').read_bytes())['levels']
     assert len(rows) == 1000
     # Derive expected mail events from simulation, independently of SVG and CSS.
@@ -174,7 +207,7 @@ def check(dist, channel):
         page.goto(base)
         totals = [0] * 5
         for start in range(0, len(rows), 10):
-            measured = page.evaluate(PLAY, rows[start:start+10])
+            measured = page.evaluate(PLAY, {"batch": rows[start:start+10], "bridge": bridge})
             totals = [a+b for a, b in zip(totals, measured)]
             assert not errors, errors
             if (start+10) % 100 == 0:
@@ -193,5 +226,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--dist', type=Path, default=ROOT / 'dist')
     parser.add_argument('--channel')
+    parser.add_argument('--bridge', action='store_true', help='Use the bridge and step back through every review frame')
     args = parser.parse_args()
-    check(args.dist.resolve(), args.channel)
+    check(args.dist.resolve(), args.channel, args.bridge)

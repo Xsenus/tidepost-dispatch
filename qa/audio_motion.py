@@ -64,9 +64,9 @@ def check(page, base):
         page.locator(button).click()
         return drain()
 
-    def strike(events, duration, finish):
+    def strike(events, duration, finish, hull=207):
         wake, land = events
-        assert wake["ms"] == 207 and land["ms"] == finish, events
+        assert wake["ms"] == hull and land["ms"] == finish, events
         assert 0 < wake["end"] - wake["at"] <= duration + .001, events
         # Contact is at 98% of the crossing, the wake ends at 100%.
         assert abs((wake["end"] - land["at"]) - duration * .02) < .002, events
@@ -90,13 +90,29 @@ def check(page, base):
     assert stamp["stopped"] < stamp["at"] and "stopped" in wake, stamp
     assert rewind["ms"] == 180 and "stopped" not in rewind
 
+    # All three vessels sail at once. They must sound different and
+    # converge at the same instant, with one gain shared by this fleet.
+    open_contract(page, "TP-0011")
+    drain()
+    for duration in (.32, .16):
+        launches = click("#step")
+        assert [c["ms"] for c in launches] == [235, 221, 187], launches
+        assert len({c["end"] for c in launches}) == 1
+        assert all(0 < c["end"] - c["at"] <= duration + .001 for c in launches)
+        assert page.evaluate("""audioProbe.gains.length === 3 &&
+            Math.abs(audioProbe.gains[2].value - 1 / Math.sqrt(3)) < .001""")
+        click("#rewind")
+        click("#speed")
+
     open_contract(page, "TP-0013")
     drain()
-    click("#step")
-    for _ in range(2):
-        strike(click("#step"), .32, 490)
+    assert [c["ms"] for c in click("#step")] == [235, 187]
+    wake, launch, bell = click("#step")
+    assert launch["ms"] == 187 and launch["end"] == wake["end"]
+    strike([wake, bell], .32, 490)
+    strike(click("#step"), .32, 490, hull=158)
     wake, clasp = click("#step")
-    assert wake["ms"] == 207 and clasp["ms"] == 360, (wake, clasp)
+    assert wake["ms"] == 194 and clasp["ms"] == 360, (wake, clasp)
     assert abs(clasp["at"] + .042 / clasp["rate"] - wake["at"]) < .025, (wake, clasp)
     assert abs(wake["end"] - wake["at"] - .32 * .66) < .025, wake
 
@@ -104,7 +120,7 @@ def check(page, base):
     drain()
     click("#step")
     left, right, flag = click("#step")
-    assert left["end"] == right["end"] and left["ms"] == right["ms"] == 207
+    assert left["end"] == right["end"] and [left["ms"], right["ms"]] == [207, 194]
     strike([left, flag], .32, 876)
     assert page.evaluate("audioProbe.devices === 1 && !audioProbe.active")
     assert not errors, errors
@@ -119,4 +135,4 @@ if __name__ == "__main__":
     handler = partial(Handler, directory=args.dist.resolve())
     with sandbox_resources(handler, args.channel) as (origin, browser, context):
         check(context.new_page(), origin)
-        print(f"PASS Chromium {browser.version}: 320/160 ms, transfer, unison and canceled stamp")
+        print(f"PASS Chromium {browser.version}: three distinct hulls, 320/160 ms, transfer, unison and canceled stamp")

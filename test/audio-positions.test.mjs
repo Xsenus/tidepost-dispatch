@@ -9,7 +9,7 @@ import { raceProof } from "../qa/unison-plans.mjs";
 
 test("map sounds follow the active hull on every contract, including handoffs and long crossings", () => {
   const plans = new Map(catalog.levels.map(({ id, replay }) => [id, replay]));
-  let passages = 0, holds = 0, handoffs = 0, crossings = 0;
+  let passages = 0, holds = 0, handoffs = 0, crossings = 0, triples = 0;
   for (const level of levels) {
     const plan = plans.get(level.id);
     const { frames } = simulate(level, plan);
@@ -33,12 +33,18 @@ test("map sounds follow the active hull on every contract, including handoffs an
       assert.equal(timed.motion.phase, before.find(b => b.id === point.boat).port ? "launch" : "sail", name);
       const receivers = level.boats.filter(b => b.from && plan[b.id].findIndex(Boolean) === tick - 1);
       assert.equal(timed.motion.pickup, !!receivers.length, name);
-      const arriving = hulls.filter(h => h.arrived === tick);
-      if (arriving.some(h => h.id === point.boat)) {
-        const group = [timed, ...(timed.motion.together ?? [])];
-        assert.equal(group.length, arriving.length, name);
-        for (const hull of arriving)
-          assert.equal(group.find(p => p.boat === hull.id).x, ports.get(hull.port), name);
+      const companions = timed.motion.together ?? [];
+      const group = [timed, ...companions];
+      assert.deepEqual(group.map(p => p.boat).sort(), movers.map(h => h.id).sort(), name);
+      if (group.length === 3) triples++;
+      for (const p of companions) {
+        const old = before.find(b => b.id === p.boat);
+        const now = hulls.find(b => b.id === p.boat);
+        assert.equal(p.phase, old.port ? "launch" : "sail", name);
+        assert.equal(p.pickup, receivers.some(b => b.id === p.boat), name);
+        assert.equal(p.arriving, now.arrived === tick, name);
+        if (old.port) assert.equal(p.fromX, ports.get(old.port), name);
+        if (now.port) assert.equal(p.x, ports.get(now.port), name);
       }
       if (receivers.length) {
         assert.ok(receivers.some(b => b.id === point.boat), name);
@@ -63,7 +69,7 @@ test("map sounds follow the active hull on every contract, including handoffs an
       }
     }
   }
-  assert.ok(passages > 0 && holds > 0 && handoffs > 0 && crossings > 0);
+  assert.ok(passages > 0 && holds > 0 && handoffs > 0 && crossings > 0 && triples > 0);
 });
 
 test("each pennant finish locates every wake at the correct destination", () => {

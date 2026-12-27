@@ -1,3 +1,4 @@
+import { digits, location } from "./packing.ts";
 import type { Level, Port, Boat, Lane } from "./core.ts";
 
 export interface Study {
@@ -280,33 +281,34 @@ type PackedPorts = [names: string[], data: string];
 
 function unpackPorts([names, data]: PackedPorts): Port[] {
   const ports: Port[] = [];
-  // Six characters per port: ID, two-digit X and Y, base-36 name index.
-  for (let i = 0; i < data.length; i += 6) {
-    const x = Number(data.slice(i + 1, i + 3));
-    const y = Number(data.slice(i + 3, i + 5));
-    ports.push({ id: data[i], name: names[parseInt(data[i + 5], 36)], xy: [x, y] });
+  for (let i = 0; i < data.length; i += 4) {
+    const { x, y, name } = location(data, i + 1);
+    ports.push({ id: data[i], name: names[name], xy: [x, y] });
   }
   return ports;
 }
 
-function unpackLanes(data: string, period: number): Lane[] {
+function unpackLanes(data: string, period: number, ports: Port[]): Lane[] {
   const lanes: Lane[] = [];
-  // Five characters per lane: two port IDs, duration, two hex digits for phases.
-  for (let i = 0; i < data.length; i += 5) {
-    const mask = parseInt(data.slice(i + 3, i + 5), 16);
+  // Two local port indices in one digit. Duration and phase set use one each.
+  for (let i = 0; i < data.length; i += 3) {
+    const pair = digits.indexOf(data[i]);
+    const mask = digits.indexOf(data[i + 2]);
     const phases: number[] = [];
     for (let t = 0; t < period; t++) if (mask & (1 << t)) phases.push(t);
-    lanes.push({ a: data[i], b: data[i + 1], length: Number(data[i + 2]), phases });
+    lanes.push({ a: ports[pair >> 3].id, b: ports[pair & 7].id, length: Number(data[i + 1]), phases });
   }
   return lanes;
 }
 
-function unpackBoats(data: string): Boat[] {
+function unpackBoats(data: string, ports: Port[]): Boat[] {
   const fleet: Boat[] = [];
-  for (let i = 0; i < data.length; i += 5) {
-    const from = data[i + 4];
+  for (let i = 0; i < data.length; i += 3) {
+    const start = digits.indexOf(data[i]), goal = digits.indexOf(data[i + 1]);
+    const from = "-ABC"[goal >> 3];
     fleet.push({
-      id: data[i], start: data[i + 1], goal: data[i + 2], due: parseInt(data[i + 3], 36),
+      id: "ABC"[start >> 3], start: ports[start & 7].id, goal: ports[goal & 7].id,
+      due: parseInt(data[i + 2], 36),
       ...(from === "-" ? {} : { from }),
     });
   }
@@ -332,7 +334,7 @@ export function recipe([
     if (!m) throw Error("bad campaign port " + spec);
     return { id: m[1], name: m[4], xy: [Number(m[2]), Number(m[3])] };
   });
-  const lanes = typeof portList !== "string" ? unpackLanes(laneList, period) : laneList.split(" ").map((spec): Lane => {
+  const lanes = typeof portList !== "string" ? unpackLanes(laneList, period, ports) : laneList.split(" ").map((spec): Lane => {
     const m = /^([A-Z])-([A-Z]):([1-3])(?:@([0-5]+))?$/.exec(spec);
     if (!m) throw Error("bad campaign lane " + spec);
     return {
@@ -344,7 +346,7 @@ export function recipe([
         : Array.from({ length: period }, (_, i) => i),
     };
   });
-  const boats = typeof portList !== "string" ? unpackBoats(boatList) : boatList.split(" ").map((spec): Boat => {
+  const boats = typeof portList !== "string" ? unpackBoats(boatList, ports) : boatList.split(" ").map((spec): Boat => {
     const m = /^([A-C]):([A-Z])>([A-Z]):(\d{1,2})(?:\/([A-C]))?$/.exec(spec);
     if (!m) throw Error("bad campaign charter " + spec);
     return {

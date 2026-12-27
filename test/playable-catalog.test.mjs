@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { coordinates, digits, location } from "../src/packing.ts";
 import { build } from "vite";
 import { fileURLToPath } from "node:url";
 import { levels, study } from "../src/levels.ts";
@@ -27,5 +28,17 @@ test("the optimized offline catalog preserves every level and difficulty", async
       assert.equal(metadata.family, "", id);
       assert.equal(metadata.objective, "", id);
     }
+  }
+});
+
+test("every coordinate and name has a reversible, separator-free three-digit code", () => {
+  assert.equal(new Set(digits).size, 72);
+  assert.doesNotMatch(digits, /[~|\n"\\]/);
+  for (let i = 0; i < 360000; i++) {
+    const x = Math.floor(i / 3600), y = Math.floor(i / 36) % 100, name = i % 36;
+    const code = coordinates(x, y, name);
+    const point = location(code, 0);
+    if (code.length !== 3 || point.x !== x || point.y !== y || point.name !== name)
+      assert.fail([x, y, name, code].join(" "));
   }
 });

@@ -5,8 +5,11 @@ export interface Crossing {
   started: number;
   phase: "hold" | "launch" | "sail";
   pickup: boolean;
-  /** Additional hulls that dock on the same tick as this one. */
-  together?: { x: number; fromX: number; boat: string }[];
+  /** Other boats in motion, each with its own launch or handoff time. */
+  together?: {
+    x: number; fromX: number; boat: string;
+    phase: "launch" | "sail"; pickup: boolean; arriving: boolean;
+  }[];
 }
 
 // Prefer the handoff or the delivery when more than one boat is moving.
@@ -15,10 +18,12 @@ export function passageSound(level: Level, frames: Run["frames"], tick: number, 
   if (!tick || !frames[tick]) return;
   const now = frames[tick].hulls;
   const before = frames[tick - 1].hulls;
-  const receiver = now.findIndex((h, i) => level.boats[i].from && !before[i].eta && h.eta);
+  const pickup = (i: number) => !!level.boats[i].from && !before[i].eta && !!now[i].eta;
+  const moving = (i: number) => !now[i].port || before[i].port !== now[i].port;
+  const receiver = now.findIndex((_, i) => pickup(i));
   const delivery = now.findIndex(h => h.arrived === tick);
   const active = receiver >= 0 ? receiver : delivery >= 0 ? delivery :
-    now.findIndex((h, i) => h.port !== before[i].port || !h.port);
+    now.findIndex((_, i) => moving(i));
   const motion: Crossing | undefined = ms === undefined ? undefined : {
     ms, started: performance.now(), pickup: receiver >= 0,
     phase: active < 0 ? "hold" : before[active].port ? "launch" : "sail",
@@ -33,10 +38,12 @@ export function passageSound(level: Level, frames: Run["frames"], tick: number, 
     return x(h.dest) + (x(origin) - x(h.dest)) * (h.eta - t) / lane.length;
   };
   const point = (i: number) => ({ boat: now[i].id, fromX: xAt(i, tick - 1), x: xAt(i, tick) });
-  if (motion && now[active].arrived === tick) {
-    now.forEach((h, i) => {
-      if (i !== active && h.arrived === tick) (motion.together ??= []).push(point(i));
+  if (motion) now.forEach((h, i) => {
+    if (i === active || !moving(i)) return;
+    (motion.together ??= []).push({
+      ...point(i), phase: before[i].port ? "launch" : "sail",
+      pickup: pickup(i), arriving: h.arrived === tick,
     });
-  }
+  });
   return { ...point(active), motion };
 }

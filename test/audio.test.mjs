@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Signal } from "../src/audio.ts";
 import { scenes } from "../src/foley.ts";
+import { levels } from "../src/levels.ts";
+import { simulate } from "../src/core.ts";
+import { passageSound } from "../src/position.ts";
+import catalog from "../qa/catalog.json" with { type: "json" };
 
 // Capture real PCM and source lifetimes, including a delayed browser unlock.
 function device(t, permission = () => Promise.resolve()) {
@@ -40,7 +44,7 @@ function device(t, permission = () => Promise.resolve()) {
         },
       };
       gains.push(gain);
-      return { gain, connect() {} };
+      return { gain, connect(target) { this.target = target; } };
     }
     createStereoPanner() {
       const pan = {
@@ -49,7 +53,15 @@ function device(t, permission = () => Promise.resolve()) {
         linearRampToValueAtTime(to, at) { this.ramp = { from: this.value, to, at }; },
       };
       panners.push(pan);
-      return { pan, connect(bus) { assert.equal(bus.gain, gains[0]); } };
+      return {
+        pan,
+        connect(bus) {
+          assert.equal(this.bus, undefined);
+          assert.ok(bus.gain === gains[0] || bus.target?.gain === gains[0]);
+          this.bus = bus;
+        },
+        disconnect() { this.bus = undefined; },
+      };
     }
     createBuffer(channels, length, rate) {
       const samples = Array.from({length: channels}, () => new Float32Array(length));
@@ -172,26 +184,27 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
                      "delivery", "win", "error", "rewind", "pause", "hint", "wait",
                      "plot", "speed", "contract", "tide", "collision", "chapter", "expedition", "seal",
                      "radio", "rescue", "erase", "album", "leaf", "souvenir",
-                     "navigator", "window", "unison", "wake", "hold"]) {
+                     "navigator", "window", "unison", "wake", "hold", "bridge", "review", "scrub",
+                     "redo", "strokeB", "wakeB", "strokeC", "wakeC"]) {
     sound.play(cue);
     const effect = [...live].find(s => !s.loop);
     const pcm = effect.buffer.pcm;
     effects.add(pcm);
     const rmsDb = 10 * Math.log10(pcm.reduce((sum, x) => sum + x * x, 0) / pcm.length);
-    const detail = cue === "wake" || cue === "hold";
+    const detail = cue.startsWith("wake") || cue === "hold";
     assert.ok(detail ? rmsDb >= -40 && rmsDb < -35 : rmsDb >= -35 && rmsDb <= -28, cue + " " + rmsDb + " dBFS");
     effect.end();
   }
-  assert.equal(effects.size, 31);
-  assert.equal(buffers.length, 34);
+  assert.equal(effects.size, 39);
+  assert.equal(buffers.length, 42);
   const bytes = channels => channels.reduce((n, pcm) => n + pcm.byteLength, 0);
-  assert.ok(bytes(buffers) < 2_900_000);
+  assert.ok(bytes(buffers) < 3_100_000);
   assert.equal(scenes.length, 8);
   for (let chapter = 1; chapter < scenes.length; chapter++) {
     sound.scene(chapter);
     advance(.7);
   }
-  assert.equal(buffers.length, 48);
+  assert.equal(buffers.length, 56);
   const swell = buffers[0];
   // The fake retains every generated channel for analysis. The real
   // cache keeps three stereo pairs. Bound it using the three longest.
@@ -203,7 +216,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     assert.notDeepEqual(left, right);
   }
   const longest = coasts.sort((a, b) => b.length - a.length).slice(0, 6);
-  assert.ok(bytes([...effects, swell, ...longest]) < 4_850_000);
+  assert.ok(bytes([...effects, swell, ...longest]) < 5_000_000);
   for (const pcm of coasts) {
     const rmsDb = 10 * Math.log10(pcm.reduce((sum, x) => sum + x * x, 0) / pcm.length);
     assert.ok(rmsDb >= -52 && rmsDb <= -40, rmsDb + " dBFS");
@@ -223,7 +236,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   assert.equal(loops().length, 2);
   sound.play("win");
   assert.equal(live.size, 3);
-  assert.equal(buffers.length, 48);
+  assert.equal(buffers.length, 56);
 });
 
 test("failure to resume leaves the board usable and silent", async t => {
@@ -356,6 +369,7 @@ test("boat sounds traverse the map, respect polyphony and recycle their own ster
   assert.equal(c.route.pan.value, 0);
   assert.ok(b.playbackRate.value < a.playbackRate.value && a.playbackRate.value < c.playbackRate.value);
   a.end();
+  let secondHull;
   for (let i = 0; i < 50; i++) {
     advance(.25);
     sound.play("step", { x: 25, boat: "B" });
@@ -363,10 +377,12 @@ test("boat sounds traverse the map, respect polyphony and recycle their own ster
     assert.equal(step.route.pan, panners[0]);
     assert.equal(step.route.pan.ramp, undefined);
     assert.equal(step.route.pan.value, -.34);
-    assert.equal(step.buffer, a.buffer);
+    secondHull ??= step.buffer;
+    assert.notEqual(step.buffer, a.buffer);
+    assert.equal(step.buffer, secondHull);
     step.end();
   }
-  assert.equal(buffers.length, 4);
+  assert.equal(buffers.length, 5);
   sound.play("start", { x: 5 });
   sound.play("rescue", { x: 95 });
   assert.equal(live.size, 1);
@@ -467,7 +483,7 @@ test("both speeds fit the wake to the chart and strike the destination as the st
       sound.play(cue, crossing(ms));
       const [wake, strike] = live;
       const duration = ms / 1000;
-      assert.equal(wake.buffer.duration, .207);
+      assert.equal(wake.buffer.duration, .194);
       assert.equal(wake.route.pan.ramp.at, duration);
       assert.ok(wake.route.pan.value < 0 && wake.route.pan.ramp.to > 0);
       const rate = wake.playbackRate;
@@ -517,7 +533,7 @@ test("pausing a crossing cancels future strikes but preserves control feedback a
   advance(.08);
   sound.play("step", crossing(320, "sail"));
   assert.ok(!live.has(strike));
-  assert.equal([...live].at(-1).buffer.duration, .207);
+  assert.equal([...live].at(-1).buffer.duration, .194);
   sound.play("rewind");
   sound.stopVoyage();
   assert.deepEqual(loops(), waves);
@@ -552,4 +568,157 @@ test("a pause during permission cancels the pending voyage and expired motion is
   const [clock] = live;
   assert.equal(clock.buffer.duration, .127);
   assert.equal(clock.route.pan, undefined);
+});
+
+function departures(ms) {
+  const point = crossing(ms);
+  point.motion.together = [
+    { boat: "A", x: 15, fromX: 70, phase: "launch", pickup: false, arriving: false },
+    { boat: "C", x: 50, fromX: 18, phase: "launch", pickup: false, arriving: false },
+  ];
+  return point;
+}
+
+test("fleet launches use distinct samples, one reusable mix and one common arrival time", async t => {
+  const { live, panners, gains, buffers } = device(t);
+  const sound = new Signal(true);
+  await sound.unlock();
+  for (let i = 0; i < 30; i++) {
+    const ms = i % 2 ? 160 : 320;
+    const point = departures(ms);
+    sound.play("step", point);
+    assert.deepEqual([...live].map(s => s.buffer.duration), [.221, .235, .187]);
+    assert.equal(gains.length, 3);
+    assert.equal(gains[2].value, 1 / Math.sqrt(3));
+    for (const s of live) {
+      assert.equal(s.route.bus.gain, gains[2]);
+      assert.equal(s.route.pan.ramp.at, ms / 1000);
+      assert.equal(s.playbackRate.ramp.at, ms / 1000);
+    }
+    sound.stopVoyage();
+    sound.play("step", crossing(ms));
+    assert.equal([...live][0].route.bus.gain, gains[0]);
+    sound.stopVoyage();
+  }
+  assert.equal(panners.length, 3);
+  assert.equal(buffers.length, 3);
+  const point = departures(320);
+  point.motion.pickup = true;
+  point.motion.together[0].phase = "sail";
+  sound.play("exchange", point);
+  const [b, a, c, handoff] = live;
+  assert.deepEqual([...live].map(s => s.buffer.duration), [.194, .207, .187, .36]);
+  assert.equal(b.at, .32 * .34);
+  assert.equal(a.at, 0);
+  assert.equal(c.at, 0);
+  assert.equal(handoff.route.bus.gain, gains[0]);
+  assert.equal(panners.length, 4);
+  sound.silence();
+  assert.equal(live.size, 0);
+});
+
+test("reduced motion anchors all three departures and cancels them before the next task", async t => {
+  const { live, advance, gains } = device(t);
+  const media = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches: true });
+  t.after(() => {
+    if (media) globalThis.matchMedia = media;
+    else delete globalThis.matchMedia;
+  });
+  const sound = new Signal(true);
+  await sound.unlock();
+  sound.play("step", departures(160));
+  const [b, a, c] = live;
+  assert.ok(b.route.pan.value > 0 && a.route.pan.value < 0 && c.route.pan.value === 0);
+  for (const s of live) {
+    assert.equal(s.at, 0);
+    assert.equal(s.playbackRate.ramp, undefined);
+    assert.equal(s.route.pan.ramp, undefined);
+  }
+  advance(.06);
+  sound.play("win", departures(160));
+  assert.equal(live.size, 1);
+  assert.equal([...live][0].route.bus.gain, gains[0]);
+});
+
+test("the four-voice limit preserves a delivery under traffic, even without panning", async t => {
+  const { live, gains } = device(t);
+  delete AudioContext.prototype.createStereoPanner;
+  const sound = new Signal(true);
+  await sound.unlock();
+  sound.play("speed");
+  sound.play("delivery", departures(320));
+  assert.deepEqual([...live].map(s => s.buffer.duration), [.168, .194, .235, .49]);
+  assert.equal(gains[2].value, 1 / Math.sqrt(2));
+  assert.equal([...live].at(-1).route.gain, gains[0]);
+  sound.stopVoyage();
+  assert.equal(live.size, 1);
+});
+
+test("the bridge and review stay opt-in and a scrub never replays a passage", async t => {
+  const { live, stats, advance, buffers } = device(t);
+  const sound = new Signal();
+  await sound.unlock();
+  for (const name of ["bridge", "review", "scrub", "redo"]) sound.play(name);
+  assert.equal(stats.contexts, 0);
+  await sound.setVolume("effects", 60);
+  sound.play("bridge");
+  sound.play("review");
+  sound.play("redo", { x: 5, boat: "A" });
+  sound.play("scrub", departures(320));
+  assert.deepEqual([...live].map(s => s.buffer.duration), [.319, .254, .136, .078]);
+  const scrub = [...live].at(-1);
+  assert.ok(scrub.route.pan.value > 0);
+  assert.equal(scrub.route.pan.ramp, undefined);
+  assert.equal(scrub.at, 0);
+  for (const source of [...live]) source.end();
+  advance(.05);
+  for (let i = 0; i < 100; i++) sound.play("scrub", departures(320));
+  assert.equal(live.size, 0);
+  advance(.03);
+  sound.play("scrub", departures(320));
+  assert.equal(live.size, 1);
+  assert.equal(buffers.length, 4);
+  sound.silence();
+  await sound.resume();
+  assert.equal(live.size, 0);
+});
+
+test("all replay hulls stay audible at both speeds under the four-voice limit", async t => {
+  const { live, advance, stats, panners, gains } = device(t);
+  const sound = new Signal(true);
+  await sound.unlock();
+  const plans = new Map(catalog.levels.map(r => [r.id, r.replay]));
+  let now = 0;
+  for (const speed of [1, 2]) {
+    for (const level of levels) {
+      const { frames } = simulate(level, plans.get(level.id));
+      sound.stopVoyage();
+      sound.play("start");
+      for (const { tick, hulls } of frames.slice(1)) {
+        advance(.43 / speed);
+        now += .43 / speed;
+        // Emulate the browser's natural end events between ticks. A
+        // previously struck bell can still occupy a voice at 2x.
+        for (const s of [...live]) {
+          const end = s.playbackRate.ramp?.at ?? s.at + s.buffer.duration / s.playbackRate.value;
+          if (end <= now) s.end();
+        }
+        const point = passageSound(level, frames, tick, 320 / speed);
+        point.motion.started = performance.now() + 1000;
+        const cue = tick === frames.length - 1 ? "win" : point.motion.pickup ? "exchange"
+          : hulls.some(h => h.arrived === tick) ? "delivery" : "step";
+        sound.play(cue, point);
+        const movers = hulls.filter((h, i) => !h.port || h.port !== frames[tick - 1].hulls[i].port);
+        const name = level.id + "/" + tick + " at " + speed + "x";
+        assert.equal([...live].filter(s => s.playbackRate.ramp).length, movers.length, name);
+        assert.ok(live.size <= 4, name);
+      }
+    }
+  }
+  sound.stopVoyage();
+  assert.equal(live.size, 0);
+  assert.equal(stats.contexts, 1);
+  assert.equal(panners.length, 4);
+  assert.equal(gains.length, 3);
 });

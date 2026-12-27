@@ -25,7 +25,7 @@ def check(dist, channel):
         expect(page.locator('#hint')).to_have_attribute('aria-expanded','false')
         expect(page.locator('#advice')).to_be_hidden()
         print('PASS changing contract closes old hint and exposes matching state')
-        page.locator('summary').click()
+        page.locator('#passages summary').click()
         page.select_option('#move-0','S');page.locator('#step').click()
         expect(page.locator('#positions')).to_contain_text('в пути до порта Южная, прибытие на такте 2')
         page.locator('#step').click()

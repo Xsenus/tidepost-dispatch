@@ -1,3 +1,4 @@
+import { coordinates, digits } from "./src/packing.ts";
 import { packProse } from "./scripts/pack-prose.mjs";
 
 // The runtime decoder lives in src/campaign.ts. Build a separate dictionary
@@ -9,22 +10,23 @@ function packPorts(list, names) {
     const [, id, x, y, name] = match;
     if (!names.includes(name)) names.push(name);
     const index = names.indexOf(name);
-    return id + x.padStart(2, "0") + y.padStart(2, "0") + index.toString(36);
+    return id + coordinates(+x, +y, index);
   }).join("");
 }
 
 // Fixed-width hull records keep the original boat order, including a
 // recipient that precedes its sender. A single base-36 digit covers all dues.
-function packBoats(list) {
+function packBoats(list, ref) {
   return list.split(" ").map(spec => {
     const match = /^([A-C]):([A-Z])>([A-Z]):(\d{1,2})(?:\/([A-C]))?$/.exec(spec);
     if (!match || +match[4] > 12 || +match[4] < 1) throw Error("Bad campaign boat " + spec);
     const [, id, start, goal, due, from] = match;
-    return id + start + goal + (+due).toString(36) + (from ?? "-");
+    return digits["ABC".indexOf(id) * 8 + ref(start)] +
+      digits["-ABC".indexOf(from ?? "-") * 8 + ref(goal)] + (+due).toString(36);
   }).join("");
 }
 
-function packLanes(list, period = 4) {
+function packLanes(list, ref, period = 4) {
   return list.split(" ").map(spec => {
     const match = /^([A-Z])-([A-Z]):([1-3])(?:@([0-5]+))?$/.exec(spec);
     if (!match) throw Error("Bad campaign lane " + spec);
@@ -35,7 +37,7 @@ function packLanes(list, period = 4) {
       if (Number(phase) >= period || (mask & bit)) throw Error("Bad campaign phase " + spec);
       mask |= bit;
     }
-    return a + b + length + mask.toString(16).padStart(2, "0");
+    return digits[ref(a) * 8 + ref(b)] + length + digits[mask];
   }).join("");
 }
 
@@ -71,12 +73,17 @@ function playableRecipes() {
             const ports = packPorts(fields[8].value, names);
             // Fall back to the original recipe if a future batch outgrows
             // the one-character dictionary index.
-            if (names.length > 36) continue;
-            const lanes = packLanes(fields[9].value, fields[11]?.value);
+            if (names.length > 36 || ports.length > 8 * 4) continue;
+            const ids = fields[8].value.split(" ").map(spec => spec[0]);
+            const ref = id => {
+              if (!ids.includes(id)) throw Error("Unknown port " + id);
+              return ids.indexOf(id);
+            };
+            const lanes = packLanes(fields[9].value, ref, fields[11]?.value);
             edits.push({
               start: fields[8].start,
               end: fields[10].end,
-              text: `[portNames,"${ports}"],"${lanes}","${packBoats(fields[10].value)}"`,
+              text: `[portNames,"${ports}"],"${lanes}","${packBoats(fields[10].value, ref)}"`,
             });
           }
         }

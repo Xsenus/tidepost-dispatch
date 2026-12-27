@@ -7,6 +7,8 @@ const durationMs = {
   expedition: 469, seal: 856, radio: 620, rescue: 940, erase: 157,
   album: 527, leaf: 213, souvenir: 1038,
   navigator: 427, window: 278, unison: 876, wake: 207, hold: 127,
+  bridge: 319, review: 254, scrub: 78, redo: 136,
+  strokeB: 221, wakeB: 194, strokeC: 187, wakeC: 158,
   swell: 11300, bay: 11900, fjord: 8300, rain: 7900, moon: 9100,
   lagoon: 8700, aurora: 10700, basalt: 8900, reef: 9700,
 };
@@ -120,6 +122,32 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       // Short pencil stroke, then the wooden tip lifting off.
       wash(0, 111, 0.42, 0.92, 0.115, [0, 1, .47, .83, .62, .75, 0]);
       ring(96, 66, 610, .119, 487);
+      break;
+    case "bridge":
+      // A lever unlocks the wheel, followed by the deck creaking underfoot.
+      ring(0, 97, 361, .107, 229);
+      ring(19, 91, 1260, .035, 1081);
+      wash(18, 288, .064, .38, .111, [0, .54, 1, .62, .69, .27, 0]);
+      ring(105, 198, 189, .117, 108);
+      ring(143, 132, 395, .045, 472);
+      break;
+    case "review":
+      // Slide the logbook out and press the clip open.
+      wash(0, 211, .24, .76, .131, [0, .84, .43, .68, 1, .21, 0]);
+      ring(134, 118, 494, .097, 301);
+      ring(164, 79, 1058, .05, 877);
+      break;
+    case "scrub":
+      // A single, deliberately soft detent while browsing recorded ticks.
+      ring(0, 75, 423, .069, 299);
+      wash(9, 49, .28, .72, .069, [0, 1, .23, 0]);
+      ring(22, 42, 717, .026, 588);
+      break;
+    case "redo":
+      // The spring catches and the nib returns to the paper.
+      ring(0, 87, 331, .113, 562);
+      wash(24, 110, .35, .76, .117, [0, .53, .27, 1, .52, 0]);
+      ring(68, 65, 741, .068, 533);
       break;
     case "navigator":
       // Slide open a chart drawer and release a spring-loaded compass.
@@ -257,6 +285,33 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       wash(55, 141, .24, .72, .044, [0, .4, 1, .18, .38, 0]);
       ring(51, 112, 348, .048, 750);
       ring(133, 92, 499, .036, 1131);
+      break;
+    case "strokeB":
+      // Krachka: a broad wooden blade, low thump, and oarlock under load.
+      ring(0, 166, 172, .085, 93);
+      ring(25, 103, 401, .037, 299);
+      wash(12, 207, .031, .203, .103, [0, .67, 1, .63, .41, .77, .37, 0]);
+      ring(105, 112, 238, .046, 151);
+      wash(95, 111, .17, .58, .038, [0, .64, 1, .22, 0]);
+      break;
+    case "wakeB":
+      // Small surges in the hollow stern.
+      wash(0, 193, .023, .177, .096, [0, .44, 1, .53, .3, .87, .54, 0]);
+      ring(29, 142, 188, .034, 114);
+      wash(84, 107, .061, .35, .049, [0, .51, 1, .53, 0]);
+      break;
+    case "strokeC":
+      // Strizh: the sheet flicks twice and a fine spray clears the bow.
+      wash(0, 186, .13, .63, .096, [0, .73, .42, .91, .62, .77, .31, 0]);
+      ring(2, 95, 472, .064, 239);
+      wash(8, 51, .34, .83, .055, [0, 1, .23, 0]);
+      ring(59, 89, 572, .049, 331);
+      ring(113, 71, 660, .033, 1350);
+      break;
+    case "wakeC":
+      wash(0, 157, .18, .59, .069, [0, .31, .82, .42, .91, .56, .18, 0]);
+      wash(26, 108, .24, .74, .036, [0, .76, .45, .94, .41, 0]);
+      ring(46, 76, 718, .017, 1288);
       break;
     case "exchange":
       // The clasp bites 42 ms after the paper leaves the sender.

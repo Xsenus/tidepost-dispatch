@@ -16,7 +16,7 @@ def run(page, base, width):
     page.goto(base)
     open_contract(page, 'TP-0018')
     get = page.locator
-    get("summary").press('Enter')
+    get("#passages summary").press('Enter')
     before = page.evaluate('JSON.stringify(localStorage)')
     page.select_option('#channel', '2')
     expect(get('#channel option:checked')).to_contain_text('Шлюз ↔ Рейд')
@@ -33,9 +33,9 @@ def run(page, base, width):
     expect(get('#window-note')).to_contain_text('прибытия на такте 6')
     expect(get('#progress')).to_have_text('0 / 1000')
     assert page.evaluate('JSON.stringify(localStorage)') == before
-    get('summary').click()
+    get('#passages summary').click()
     open_contract(page, 'TP-0079')
-    get('summary').click()
+    get('#passages summary').click()
     page.select_option('#channel', '3')
     expect(get('#channel option:checked')).to_contain_text('Каменный ↔ Береста')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

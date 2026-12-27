@@ -54,12 +54,12 @@ def run(dist, output, channel=None, start=1, end=50):
                 expect(page.locator('#hint')).to_have_attribute('aria-expanded','true')
                 page.locator('#hint').press('Enter')
                 expect(page.locator('#advice')).to_be_hidden()
-                expect(page.locator('details')).not_to_have_attribute('open','')
-                page.locator('summary').press('Enter')
+                expect(page.locator('#passages')).not_to_have_attribute('open','')
+                page.locator('#passages summary').press('Enter')
                 expect(page.locator('#positions')).to_be_visible()
                 expect(page.locator('#positions li')).to_have_count(len(row['replay']))
                 assert page.locator('#routes li').count()>=1
-                assert page.locator('summary').bounding_box()['height']>=44
+                assert page.locator('#passages summary').bounding_box()['height']>=44
                 expect(page.locator('#positions')).to_contain_text('в порту')
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
                 for name, orders in row['replay'].items():

@@ -1,0 +1,181 @@
+/* The original sheet remains playable without opening the bridge. */
+#bridge-toggle, #bridge-close {
+  border-color: #76acaa; color: #fff9e9; background: #18565c;
+  padding-inline: 10px; font-size: 13px; min-width: 44px;
+}
+#bridge-toggle .icon { width: 17px; height: 17px }
+#review { width: 100%; margin-top: 8px; background: #e2f1e9; border-color: #87ada4 }
+#redo { min-width: 44px; padding: 5px }
+.chart .charthead { padding-block: 7px; flex-wrap: wrap; gap: 6px 10px }
+.chart { container-type: inline-size }
+@container (max-width: 625px) {
+  .charthead strong span, #undo span { display: none }
+  #undo .icon { display: block }
+  #undo { min-width: 44px; padding: 5px }
+}
+@container (max-width: 485px) {
+  .charthead strong, #bridge-toggle .icon { display: none }
+  #bridge-toggle { padding: 5px 8px }
+  #tides { gap: 2px }
+  #tides span { width: 18px; height: 18px }
+}
+@container (max-width: 345px) {
+  .charthead #tides { display: none }
+}
+html:has(#bridge[open]) { overflow: hidden }
+#bridge {
+  padding: max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  inset: 0; border: 0; max-width: none; max-height: none;
+  width: 100%; height: 100%; height: 100dvh; margin: 0;
+  overscroll-behavior: contain; color: var(--ink);
+  background-color: #082f39;
+  background-image: linear-gradient(#aaddcf0b 1px,transparent 1px),
+    linear-gradient(90deg,#aaddcf0b 1px,transparent 1px),
+    radial-gradient(ellipse at 25% 15%, #18545b, transparent 75%);
+  background-size: 42px 42px,42px 42px,100% 100%;
+}
+#bridge[open] { display: grid; align-items: safe center; justify-items: center }
+#bridge-body {
+  width: min(100%,1520px,calc(188dvh - 50px));
+  display: grid; align-items: start; gap: 16px 20px;
+  grid-template-columns: minmax(0,1fr) clamp(334px,28vw,414px);
+}
+#bridge-head { grid-column: 1/-1; display: flex; align-items: center; gap: 14px; color: #fff6df }
+#bridge-head > div:first-child { flex: 1; min-width: 0 }
+#bridge-head small { display: block; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #ffce7f; font-size: 12px }
+#bridge-title { margin-top: 3px; font-size: clamp(23px,2.3vw,34px) }
+#bridge-mix { position: relative }
+#bridge-mix #mixer { width: min(278px,100vw - 86px) }
+#bridge-chart, #helm {
+  box-shadow: 0 12px 24px #001c2833; border: 1px solid #87aaa1; border-radius: 14px;
+  overflow: hidden; min-width: 0; background: var(--paper);
+}
+#bridge-chart .charthead { padding: 9px 15px; flex-wrap: nowrap; background: #0a3741 }
+#bridge-chart #bridge-toggle { display: none }
+#bridge-chart .chartfoot { padding-block: 8px }
+#bridge-seek .timeline { margin-block: 3px }
+#helm {
+  padding: 18px; max-height: calc(100dvh - 123px); overflow-y: auto; overscroll-behavior: contain;
+  line-height: 1.43; font-size: 14px; scrollbar-width: thin; border-color: #ffefc2;
+  background: linear-gradient(145deg,#fffdf6 50%,#f4efdc);
+}
+#helm h3 { margin: 0; font: bold 25px/1.2 var(--serif) }
+#bridge-brief, #review-summary { margin: 5px 0 12px; color: #3a5659 }
+#bridge-fleet { padding: 0; flex-direction: column; gap: 6px }
+#bridge-fleet button, #review-events > div {
+  display: grid; align-items: center; grid-template-columns: 48px 1fr;
+  padding: 6px 10px; gap: 1px 9px; text-align: left;
+}
+#bridge-fleet b { font-size: 14px }
+#bridge-fleet small { font-size: 13px }
+#helm svg:not(.icon) { grid-row: 1/3; background: #d9eade; border-radius: 50%; padding: 2px }
+#bridge-fleet [aria-pressed=true] svg { background: #fff1ca }
+#bridge-plot .course { padding: 12px 0 8px; display: block }
+#bridge-plot #course-note { min-height: 2.8em; color: #14494e; margin-bottom: 10px }
+#bridge-plot #undo span { display: block }
+#bridge-plot #undo .icon { display: block }
+#bridge-plot #wait, #bridge-plot #undo { flex: 1 }
+#bridge-play, #bridge-result { display: flex; gap: 7px; flex-wrap: wrap }
+#bridge-play button { flex: 1; padding-inline: 4px }
+#bridge-play #map-run { display: inline-flex; flex: 2; order: -1; letter-spacing: .03em }
+#bridge-result button { flex: 1; padding-inline: 6px }
+#bridge-result #bridge-restart { flex-basis: 100% }
+#bridge-zoom { display: none }
+@media (max-width: 650px) and (orientation: portrait), (max-width: 559px) {
+  #bridge-zoom { display: block; float: right; margin: 3px 8px 0 }
+  #bridge-seek .timeline { margin: 0; padding: 3px 9px; gap: 6px }
+  #bridge-seek #seek-time { min-width: 4.6em }
+  #bridge-chart #zoom { margin-block: 0 }
+  #review-bar { gap: 7px; padding-inline: 9px }
+}
+#bridge-score { flex: 1 0 100%; font-size: 14px; color: #833517; margin: 0 0 5px }
+#bridge-pilot #pilot { margin: 12px 0 0 }
+#bridge-pilot #pilot-toggle span { display: none }
+#bridge-pilot #pilot-routes > div { gap: 5px }
+#bridge-pilot #pilot-routes button { padding-inline: 6px; max-width: 100px }
+#bridge-plan, #review-return { width: 100%; margin-top: 10px; background: transparent }
+#bridge-alert:not(:empty) { margin-top: 12px; color: #833517 }
+#review-bar { display: flex; gap: 12px; align-items: center; padding: 8px 12px }
+#review-bar button { color: #fff; background: #15595d; border-color: #145257; width: 44px }
+#review-seek { min-width: 0; flex: 1; height: 44px; accent-color: var(--teal); cursor: pointer }
+#review-time { font-variant-numeric: tabular-nums; font-weight: 650; font-size: 14px }
+#review-events > div { border-top: 1px dashed #c9c2a9; padding: 10px 0; font-size: 13px }
+#review-events b { font-size: 15px }
+#review-events [data-event=delivery], #review-events [data-event=transfer] { color: #075b56; font-weight: 650 }
+#review-events [data-event=blocked] { color: #94361e }
+#review-problem { margin-top: 8px; border-radius: 9px; padding: 12px; background: #ffebca; color: #7b301c }
+#review-problem p { margin-top: 5px }
+#review-clue summary { padding-block: 12px; font-weight: 700; min-height: 44px }
+#review-edit { margin-top: 10px; width: 100% }
+@media (prefers-reduced-motion: no-preference) {
+  #bridge-body, #review-report { animation: unfold .16s ease-out }
+}
+@media (max-width: 1020px), (max-height: 630px) {
+  #bridge { padding: max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+    max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)) }
+  #bridge-body { width: 100%; grid-template-columns: minmax(0,1fr) clamp(255px,33vw,335px); gap: 8px }
+  #bridge-head { gap: 8px }
+  #bridge-title { font-size: 21px }
+  #bridge-head small { font-size: 10px }
+  #bridge-mix .mix { gap: 4px }
+  #bridge-mix .mix > button { width: 44px; padding: 4px }
+  #bridge-mix button span, #bridge-chart .charthead strong, #bridge-chart #tide-period { display: none }
+  #bridge-chart .charthead { padding: 7px 12px; justify-content: space-between }
+  #bridge-chart .chartfoot { gap: 5px 9px; padding: 7px 10px; font-size: 11px }
+  #helm { max-height: calc(100dvh - 80px); padding: 12px; font-size: 13px }
+  #helm h3 { font-size: 21px }
+  #bridge-plot .course { font-size: 13px; padding-top: 9px }
+  #bridge-plot #undo, #bridge-plot #wait { padding-inline: 4px }
+  #bridge-plot #undo span { display: none }
+  #bridge-fleet button { padding: 3px 6px; grid-template-columns: 38px 1fr }
+  #bridge-fleet svg { width: 37px; height: 37px }
+  #bridge-fleet b, #bridge-fleet small { font-size: 12px }
+}
+@media (max-width: 820px) and (orientation: portrait), (max-width: 559px) {
+  #bridge-body { grid-template-columns: minmax(0,1fr); max-width: 690px }
+  #bridge-title { font-size: clamp(16px,4.7vw,23px) }
+  #helm { max-height: none; padding: 10px }
+  #bridge-orders h3, #bridge-brief, #bridge-chart .chartfoot > span:not(#pan), #bridge-mix .mix > #ambient { display: none }
+  #bridge-chart .chartfoot { padding: 0; position: relative }
+  #bridge-chart #pan { padding-top: 6px }
+  #bridge-fleet { flex-direction: row; flex-wrap: wrap; gap: 4px }
+  #bridge-fleet button { grid-template-columns: 35px 1fr; gap: 0 4px; padding: 4px; justify-content: center }
+  #bridge-fleet button:only-child { grid-template-columns: 42px max-content max-content; gap: 10px }
+  #bridge-fleet button:only-child svg { grid-row: 1 }
+  #bridge-plot .course { padding-top: 7px; padding-bottom: 6px }
+  #bridge-plot #course-note { margin-bottom: 6px }
+  #bridge-plot #undo span { display: block }
+  #bridge-pilot #pilot, #bridge-plan { margin-top: 7px }
+  #bridge-fleet:has(> :nth-child(3)) button { display: flex; text-align: center; flex-direction: column; gap: 1px }
+  #bridge-fleet:has(> :nth-child(3)) small { font-size: 11px }
+  #bridge-fleet:has(> :nth-child(3)) svg { height: 30px; width: 30px }
+}
+@media (max-width: 365px) {
+  #bridge-mix .mix > #sound { display: none }
+  #bridge-plot #undo span { display: none }
+  #bridge-fleet button { padding-inline: 1px; grid-template-columns: 1fr; text-align: center }
+  #bridge-fleet button:not(:only-child) svg { display: none }
+  #bridge-fleet button:only-child { gap: 4px }
+  #bridge-head { gap: 5px }
+  #bridge-chart .charthead { padding: 6px 8px }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  #bridge-body { grid-template-columns: minmax(0,1fr) clamp(224px,34vw,310px); gap: 5px }
+  #bridge-head small, #bridge-chart .chartfoot, #bridge-orders h3, #bridge-brief { display: none }
+  #bridge-title { font-size: 17px; margin: 0 }
+  #helm { padding: 8px; max-height: calc(100dvh - 67px) }
+  #bridge-fleet { gap: 4px; flex-direction: row }
+  #bridge-fleet:has(> :nth-child(2)) button { display: flex; text-align: center; padding: 3px 1px }
+  #bridge-fleet:has(> :nth-child(2)) b, #bridge-fleet:has(> :nth-child(2)) small { font-size: 11px }
+  #bridge-fleet:has(> :nth-child(2)) svg { display: none }
+  #bridge-fleet button { grid-template-columns: 33px 1fr; gap: 0 4px; padding: 2px 4px }
+  #bridge-fleet svg { width: 32px; height: 32px }
+  #bridge-fleet b, #bridge-fleet small { font-size: 12px }
+  #bridge-chart .charthead { padding: 3px 10px }
+  #bridge-chart #map svg { width: 100%; max-height: calc(100dvh - 158px) }
+  #bridge #map.large { overflow-x: hidden }
+  #review-bar { padding-block: 3px }
+  #bridge-plot .course { padding-block: 4px }
+  #bridge-plot #course-note { font-size: 12px; margin-bottom: 4px }
+}

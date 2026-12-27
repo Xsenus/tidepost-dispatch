@@ -1,3 +1,4 @@
+import { rigging, shipSymbols, vessel, wakeFrames } from "./chart-boats.ts";
 import { coursePreview, flagInk, pennant, previewInk } from "./chart-preview.ts";
 import { shoreEffects } from "./chart-weather.ts";
 import { crossing, underway, type Sample } from "./chart-motion.ts";
@@ -44,54 +45,15 @@ function lanes(level: Level, map: Layout, tick: number, fleet: BoatPose[], legs:
     arrows(level, map, fleet, legs) + gates.join("");
 }
 
-const paint: Record<string, [string, string]> = {
-  A: ["#e04a2e", "#962d21"], B: ["#ec9b28", "#914720"], C: ["#5588cc", "#254b86"],
-};
-
 function boats(level: Level, frame: Frame, fleet: BoatPose[], map: Layout, active?: string, problem?: Problem) {
   return fleet.map(pose => {
-    const { hull, x, y, reverse } = pose;
-    const [color, shadow] = paint[hull.id] ?? paint.A;
+    const { hull, x, y } = pose;
     const scale = Math.max(1, map.size);
     const selected = hull.id === active;
     const highlight = problem?.boats.includes(hull.id) ? "#ff774d" : "#ffdc74";
-    const flag = hull.id === "A" ? "M-1-31h-11l3 3-3 3h11" :
-      hull.id === "B" ? "M-1-31h-10v6h10" : "M-1-31l-12 3 12 3";
     return `<g data-boat="${hull.id}"><g transform="translate(${x} ${y})">
       <g transform="scale(${scale})">
-        <ellipse cy="6" rx="16" ry="3.4" fill="#0a4855" opacity=".61"/>
-        ${selected || problem?.boats.includes(hull.id) ? `<ellipse cy="5" rx="17" ry="5.4" fill="none" stroke="${highlight}" stroke-width="1.7"/>` : ""}
-        <g data-prow="" opacity="0" stroke-linejoin="round">
-          <path fill="#fff2c0" stroke="#654637" d="M0-28Q-9-22-9-3H9Q8-21 0-28Z"/>
-          <path d="M0-31V0" stroke="#814733" stroke-width="1.6"/>
-          <path fill="${color}" stroke="#123442" stroke-width="1.2" d="M-10-2L0-5 10-2 6 5 0 8-6 5Z"/>
-          <path fill="${shadow}" d="M0-4L9-2 5 5 0 7Z"/>
-          <path fill="none" stroke="#fff6c5" stroke-width="1.5" d="M-10-1L0-4 10-1M0-3V7"/>
-        </g>
-        <g data-bearing="" transform="scale(${reverse ? -1 : 1} 1)" stroke-linejoin="round">
-          <g data-wake="" opacity="0">
-            <path fill="#97fff4" opacity=".56" d="M-8 6l-27-5 6 4-8 3 9 1-6 4 22-5Z"/>
-            <path fill="none" stroke="#ebfff5" stroke-width="1.45" stroke-linecap="round"
-              d="M-34 2q9 5 21 2m-18 6q12 2 20-4m-14 7h4m-16-4h1m3-3h2M-43 2h2m3 11h4M12 6l5-3m-3 5h4"/>
-          </g>
-          <path d="M-1 0v-32" stroke="#482c2c" stroke-width="1.7"/>
-          <path d="${flag}" fill="${color}" stroke="#fff0c4" stroke-width=".8"/>
-          <g data-sails="">
-            <path d="M-3-24Q-16-15-15-3L-3-5Z" fill="#ffefbc" stroke="#654637" stroke-width=".85"/>
-            <path d="M-4-22Q-15-15-14-4L-4-6Z" fill="#ebb071"/>
-            <path d="M-3-24Q-11-15-11-5L-3-7Z" fill="#fff9d7"/>
-            <path d="M0-25Q14-18 14-4L0-2Z" fill="#fffbee" stroke="#654637" stroke-width=".8"/>
-            <path d="M3-21Q12-11 10-4L0-3Z" fill="#ffdf9c"/>
-            <path d="M3-22Q13-15 13-5L10-4Q11-12 3-22Z" fill="${color}"/>
-            <path d="M0-25l16 22" fill="none" stroke="#694435" stroke-width=".65"/>
-          </g>
-          <path d="M-15-3Q0 0 17-4L10 6H-10Z" fill="${shadow}" stroke="#153543" stroke-width="1.3"/>
-          <path d="M-14-2Q0 0 15-3L11 3-10 4Z" fill="${color}"/>
-          <path d="M-15-2Q0 1 16-3" fill="none" stroke="#fff4ca" stroke-width="1.8"/>
-          <path d="M-10 1l2 4m18-5-2 5M14 0l3-4" stroke="#ffd57b" stroke-width="1.4"/>
-          <path d="M-5 1.7h.1m4.9.2h.1m4.9-.5h.1" stroke="#32283b" stroke-width="2.1" stroke-linecap="round"/>
-          <path d="M-16 6l6 1 4-1 7 1 6-1 6 1 4-2" fill="none" stroke="#cbfff3" stroke-width="1.3"/>
-        </g>
+        ${vessel(pose, map, fleet, selected || problem?.boats.includes(hull.id) ? highlight : undefined)}
         <circle cy="-11" r="8.3" fill="#123442" stroke="${selected ? highlight : "#fff4cd"}" stroke-width="1.3"/>
         <text y="-6.8" text-anchor="middle" font-size="12" font-weight="800" fill="white">${hull.id}</text>
         ${marker(pose, cargo(level, frame, hull), map)}
@@ -118,6 +80,7 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
       [data-port][data-pointed] [data-marker] { fill: #ffcd5e }
     </style>
     ${mailSymbols}
+    ${shipSymbols(level.boats.map(b => b.id))}
     ${ocean(Number(series), sparse, map)}
     ${shoals}
     ${map.title === undefined ? "" : `<g>
@@ -304,13 +267,16 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
           { offset: .84, transform: "scale(1)", opacity: .87 }, { transform: "scale(1.16)", opacity: 0 },
         ], duration * 1.16);
       }
-      animate(scene, boat.querySelector("[data-wake]"), [
-        { opacity: 0 }, { opacity: 0, transform: "scaleX(.48)", offset: source ? .34 : .05 },
-        { opacity: .92, transform: "scaleX(1)" }, { opacity: 0, transform: "scaleX(1.06)" },
-      ], duration);
-      if (duration >= 300) animate(scene, boat.querySelector("[data-sails]"), [
-        { transform: "scaleX(1)" }, { transform: "scaleX(1.09)" }, { transform: "scaleX(1)" },
-      ], { duration, easing: "ease-in-out" });
+      animate(scene, boat.querySelector("[data-wake]"), wakeFrames(samples, Math.max(1, map.size)), duration);
+      if (hull.port) animate(scene, boat.querySelector("[data-moor]"), [
+        { opacity: 0 }, { opacity: 0, offset: .83 }, { opacity: 1 },
+      ], duration * 1.12);
+      if (duration >= 300) {
+        const cloth = rigging(start, pose, !!source);
+        animate(scene, boat.querySelector("[data-sails]"), cloth.sails, duration);
+        animate(scene, boat.querySelector("[data-burgee]"), cloth.flag, duration);
+        animate(scene, boat.querySelector("[data-spray]"), cloth.spray, duration);
+      }
     }
     if (source || delivery) {
       const letter = boat.querySelector("[data-letter]")!;

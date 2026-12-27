@@ -116,6 +116,9 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m17 7-3 7-7 3 3-7zM10 10l4 4"/></svg>
               <span>Карта фарватеров</span>
             </strong>
+            <button id="bridge-toggle" aria-haspopup="dialog" aria-controls="bridge" title="Открыть мостик">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>Мостик
+            </button>
             <span id="clock"></span>
             <div id="tides" aria-hidden="true"></div>
           </div>
@@ -137,9 +140,12 @@
             <div class="course-buttons">
               <button id="map-run" class="primary">Пуск</button>
               <button id="wait">Ждать</button>
-              <button id="undo">
+              <button id="undo" aria-label="Отменить" title="Отменить">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6m-6-6h11q7 0 7 8"/></svg>
-                Отменить
+                <span>Отменить</span>
+              </button>
+              <button id="redo" aria-label="Вернуть отменённый ход" title="Вернуть отменённый ход">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6m6-6H10q-7 0-7 8"/></svg>
               </button>
             </div>
           </div>
@@ -237,6 +243,7 @@
             <button id="speed" title="Скорость воспроизведения">1×</button>
           </div>
           <div id="result" role="status" aria-live="polite" tabindex="-1"></div>
+          <button id="review" hidden aria-haspopup="dialog" aria-controls="bridge">Разбор рейса</button>
           <button id="stamp-receipt" hidden aria-haspopup="dialog" aria-controls="album"></button>
           <button id="race-next" hidden></button>
           <div id="result-actions" class="result-actions" hidden>
@@ -250,6 +257,74 @@
       <footer>
         <span id="atlas"></span><span id="series-footer"></span><span id="save-state" role="status"></span>
       </footer>
+      <dialog id="bridge" aria-labelledby="bridge-title">
+        <div id="bridge-body">
+          <header id="bridge-head">
+            <div>
+              <small id="bridge-number"></small>
+              <h2 id="bridge-title"></h2>
+            </div>
+            <div id="bridge-mix"></div>
+            <button id="bridge-close" aria-label="Закрыть мостик" title="Закрыть мостик">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+            </button>
+          </header>
+          <div id="bridge-chart">
+            <div id="bridge-water"></div>
+            <div id="bridge-zoom"></div>
+            <div id="bridge-seek"></div>
+            <div id="review-bar" hidden>
+              <button id="review-prev" aria-label="Предыдущий такт">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+              </button>
+              <input id="review-seek" type="range" aria-label="Такт разбора" min="0" step="1"/>
+              <output for="review-seek" id="review-time"></output>
+              <button id="review-next" aria-label="Следующий такт">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+          <section id="helm" aria-label="Управление рейсом">
+            <div id="bridge-orders">
+              <h3>Флот</h3>
+              <p id="bridge-brief"></p>
+              <div id="bridge-fleet" class="fleet" role="group" aria-label="Выберите лодку"></div>
+              <div id="bridge-plot"></div>
+              <div id="bridge-play">
+                <button id="bridge-back" aria-label="В начало" title="В начало">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 8 12l11 7z"/></svg>
+                </button>
+                <button id="bridge-step">Шаг</button>
+                <button id="bridge-speed" title="Скорость воспроизведения">1×</button>
+              </div>
+              <div id="bridge-result" hidden>
+                <strong id="bridge-score"></strong>
+                <button id="bridge-review">Разбор рейса</button>
+                <button id="bridge-continue" class="primary"></button>
+                <button id="bridge-restart">В начало</button>
+              </div>
+              <div id="bridge-pilot"></div>
+              <button id="bridge-plan">К расписанию</button>
+              <p id="bridge-alert" role="status"></p>
+            </div>
+            <div id="review-report" hidden>
+              <h3>Разбор рейса</h3>
+              <p id="review-summary"></p>
+              <div id="review-events" aria-live="polite"></div>
+              <section id="review-problem" hidden>
+                <strong id="review-title"></strong>
+                <p id="review-reason"></p>
+                <details id="review-clue">
+                  <summary>Как исправить</summary>
+                  <p id="review-advice"></p>
+                  <button id="review-edit" class="primary"></button>
+                </details>
+              </section>
+              <button id="review-return">К итогу</button>
+            </div>
+          </section>
+        </div>
+      </dialog>
       <dialog id="album" aria-labelledby="album-name">
         <div class="album-head">
           <h2 id="album-name">Почта маяков</h2>
