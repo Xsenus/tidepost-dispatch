@@ -4,7 +4,7 @@ const durationMs = {
   delivery: 490, win: 735, error: 205, rewind: 180,
   wait: 148, plot: 164, hint: 298, pause: 132, speed: 168, contract: 310,
   collision: 312, tide: 400, chapter: 988,
-  expedition: 469, seal: 856,
+  expedition: 469, seal: 856, radio: 620, rescue: 940, erase: 157,
   swell: 11300, bay: 11900, fjord: 8300, rain: 7900, moon: 9100,
 };
 export const scenes = [
@@ -82,8 +82,8 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       wash(0, 180, 0.29, 0.86, 0.14, [0, 1, 0.3, 0.62, 0.15, 0]);
       break;
     case "wait":
-      ring(0, 75, 580, 0.084, 402);
-      ring(84, 62, 390, 0.095, 285);
+      ring(0, 75, 580, 0.115, 402);
+      ring(84, 62, 390, 0.129, 285);
       break;
     case "plot":
       // Short pencil stroke, then the wooden tip lifting off.
@@ -125,21 +125,62 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       ring(212, 605, 874, .032);
       wash(264, 526, .05, .39, .057, [0, .24, 1, .65, .39, 0]);
       break;
+    case "radio":
+      // Receiver squelch opening, three short keyed bursts and a relay click.
+      wash(0, 615, .18, .72, .128, [0, 1, .2, .12, .21, .1, .19, .17, .11, .16, .7, 0]);
+      ring(2, 68, 488, .102, 273);
+      for (const at of [108, 238, 368]) {
+        ring(at, 109, 886, .098, 870);
+        ring(at, 66, 1772, .025, 1740);
+        wash(at, 42, .29, .74, .068, [0, 1, .5, 0]);
+      }
+      ring(541, 77, 319, .086, 198);
+      break;
+    case "rescue":
+      // Return transmission dies away into the strike of a ship's bell.
+      wash(0, 215, .16, .69, .121, [0, .83, .32, .52, 1, 0]);
+      ring(31, 168, 886, .077, 870);
+      ring(189, 193, 218, .15, 107);
+      wash(222, 391, .055, .45, .114, [0, 1, .29, .62, .27, 0]);
+      bell(321, 616, 697);
+      ring(321, 598, 705, .041);
+      ring(327, 390, 1047, .029);
+      break;
+    case "erase":
+      // Rub in both directions, with a soft rubber squeak on the return.
+      wash(0, 85, .15, .65, .135, [0, .54, 1, .59, .91, .24, 0]);
+      wash(66, 90, .2, .72, .119, [0, 1, .67, .82, .46, 0]);
+      ring(82, 68, 532, .058, 311);
+      break;
     case "start":
-      bell(0, 380, 458);
-      wash(15, 290, 0.07, 0.35, 0.09, [0, 1, 0.7, 0.3, 0]);
+      // A taut rope slips off a bollard. Bell, wake, and a recoil knock.
+      ring(0, 107, 304, .12, 154);
+      ring(11, 77, 540, .055, 869);
+      bell(52, 330, 458);
+      wash(40, 338, .043, .35, .13, [0, 1, .54, .69, .36, .41, 0]);
+      ring(156, 136, 220, .082, 134);
       break;
     case "step":
-      wash(0, 230, 0.05, 0.26, 0.10, [0, 1, 0.38, 0.45, 0]);
-      ring(39, 90, 360, 0.043, 720);
+      // Oar bite, wash off the blade, then two droplets.
+      ring(0, 126, 229, .101, 125);
+      wash(0, 231, .047, .32, .146, [0, 1, .49, .66, .3, .52, 0]);
+      wash(55, 141, .24, .72, .056, [0, .4, 1, .18, .38, 0]);
+      ring(51, 112, 348, .059, 750);
+      ring(133, 92, 499, .046, 1131);
       break;
     case "exchange":
-      wash(0, 140, 0.31, 0.76, 0.14, [0, 0.6, 1, 0.3, 0]);
-      bell(76, 280, 663);
+      ring(0, 90, 375, .096, 251);
+      wash(0, 142, .31, .76, .15, [0, .65, 1, .27, .75, 0]);
+      wash(93, 201, .18, .64, .124, [0, .79, .45, 1, .27, 0]);
+      bell(104, 252, 663);
+      ring(171, 143, 279, .081, 176);
       break;
     case "delivery":
-      ring(0, 108, 300, 0.098, 205);
-      bell(24, 460, 845);
+      ring(0, 122, 300, .138, 186);
+      wash(17, 263, .046, .36, .131, [0, 1, .28, .51, .21, 0]);
+      ring(66, 103, 466, .083, 313);
+      bell(99, 387, 845);
+      ring(100, 346, 855, .04);
       break;
     case "chapter":
       // A larger press, a second mechanical click and a long resonating bell.

@@ -3,8 +3,7 @@ import { departures } from "./planning.ts";
 
 // Jump to the first open departure after the latest order in a valid prefix.
 // Don't wait beyond the first conflict, manufacture commands, or skip a filled cell.
-export function fleetForecast(level: Level, draft: Plan) {
-  const { frames, problem } = simulate(level, draft);
+export function fleetForecast(level: Level, draft: Plan, { frames, problem } = simulate(level, draft)) {
   return level.boats.map((boat, i) => {
     const id = boat.id;
     const arrival = frames.at(-1)!.hulls[i].arrived;

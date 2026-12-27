@@ -55,6 +55,35 @@ def check_motion(page):
         else:
             assert info["middle"] == info["end"], info
         assert "win" in page.locator("#result").get_attribute("class"), info
+        if duration:
+            # Press step again while the first crossing is only 37% complete.
+            # The second arc must begin at the visible hull, not the next island.
+            continuity = page.evaluate("""() => {
+                const map = document.querySelector('#map svg');
+                const hull = () => map.querySelector('[data-boat="A"]');
+                const keel = () => {
+                    const p = new DOMPoint(0, 0);
+                    // The victory panel can scroll a narrow viewport.
+                    return p.matrixTransform(hull().firstElementChild.getScreenCTM())
+                            .matrixTransform(map.getScreenCTM().inverse());
+                };
+                document.querySelector('#rewind').click();
+                document.querySelector('#step').click();
+                const first = hull().getAnimations()[0];
+                first.pause();
+                first.currentTime = first.effect.getTiming().duration * .37;
+                const old = keel();
+                document.querySelector('#step').click();
+                const next = hull().getAnimations()[0];
+                next.pause();
+                next.currentTime = 0;
+                const start = keel();
+                const landing = map.querySelector('[data-port="D"] [data-landing]').getAnimations();
+                return {gap: Math.hypot(old.x-start.x, old.y-start.y), landing: landing.length,
+                        duration: next.effect.getTiming().duration};
+            }""")
+            assert continuity["gap"] < .1 and continuity["duration"] == duration, continuity
+            assert continuity["landing"] == 1, continuity
     # Trigger each pause synchronously, while the step's animations are active.
     # Check both a normal pause and the document lifecycle handlers.
     for event in ("pause", "visibilitychange", "pagehide"):
@@ -118,6 +147,11 @@ def check_mail(page):
             }
             const from = letter.getAttribute('data-transfer');
             const marking = badge.getAnimations().length;
+            const bearing = b().querySelector('[data-bearing]').getAnimations();
+            const prow = b().querySelector('[data-prow]').getAnimations();
+            const turned = bearing.length === 1 && prow.length === 1 &&
+                new DOMMatrix(bearing[0].effect.getKeyframes()[0].transform).a < 0 &&
+                new DOMMatrix(bearing[0].effect.getKeyframes().at(-1).transform).a > 0;
             document.querySelector('#rewind').click();
             const cancelled = map.getAnimations({subtree: true}).length === 0;
             const seek = document.querySelector('#seek');
@@ -125,13 +159,14 @@ def check_mail(page):
                 seek.value = tick;
                 seek.dispatchEvent(new Event('input'));
             }
-            return {states, from, marking, duration, moving, boats: boatAnimations.length,
+            return {states, from, marking, duration, moving, turned, boats: boatAnimations.length,
                     cancelled, projection: cargo(), fake: !!map.querySelector('[data-transfer]')};
         }""")
         animated = motion != "reduce"
         assert info["states"] == ["waiting", "waiting", "ready", "delivered"], info
         assert info["from"] == ("A" if animated else None), info
         assert info["boats"] == info["marking"] == int(animated), info
+        assert info["turned"] == animated, info
         assert info["moving"] == animated and info["duration"] == (320 / speed if animated else 0), info
         assert info["cancelled"] and info["projection"] == "delivered" and not info["fake"], info
     print("PASS TP-0005: letter, transfer, postmark, reduced motion, 1×, 2×, rewind and preview")

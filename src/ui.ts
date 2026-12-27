@@ -2,6 +2,10 @@ import "./style.css";
 import "./atlas.css";
 import "./awards.css";
 import "./expedition.css";
+import "./radio.css";
+import { mountRadio } from "./radio.ts";
+import { mountOrders, commands } from "./orders.ts";
+import { passageSound } from "./position.ts";
 import { mountTrips } from "./expedition-view.ts";
 import { mountAwards } from "./awards.ts";
 import { mountTides } from "./tide-table.ts";
@@ -10,7 +14,7 @@ import { mountAtlas } from "./atlas.ts";
 import { fleetForecast } from "./fleet.ts";
 import { lessons } from "./training.ts";
 import { mountSound } from "./sound-controls.ts";
-import { canSail, forecast } from "./planning.ts";
+import { canSail, forecast, atTick } from "./planning.ts";
 import { guide, challenge } from "./guide.ts";
 import { simulate, type Problem, type Run } from "./core.ts";
 import { levels, boatName, chapter, study } from "./levels.ts";
@@ -260,13 +264,59 @@ const tideTable = mountTides(at => {
   draw();
 });
 
-function updateFleet() {
+const radio = mountRadio(sound, store, pause, () => (Number(chapter(level.id).number) - 1) % 4, reason);
+const gridCommand = $<HTMLSelectElement>("grid-command");
+const grid = mountOrders($("all-orders"), cell => {
+  resetPreview();
+  active = cell.boat;
+  cursor = cell.tick;
+  sound.play("select");
+  render();
+});
+let gridLevel: typeof level | undefined;
+function showGrid(full: Run, at: number) {
+  if ($("order-panel").hidden) return;
+  if (level !== gridLevel) {
+    commands(level, gridCommand);
+    gridLevel = level;
+  }
+  const t = Math.min(started ? at : cursor, level.horizon - 1);
+  grid.paint(level, plan(), full, { boat: active, tick: t }, undefined, true);
+  $("grid-caption").textContent = boatName(active) + " · такт " + t;
+  gridCommand.value = plan()[active][t];
+  gridCommand.disabled = started;
+  $("erase-order").toggleAttribute("disabled", gridCommand.disabled || !gridCommand.value);
+}
+$("show-orders").onclick = () => {
+  const panel = $("order-panel");
+  panel.hidden = !panel.hidden;
+  $("show-orders").setAttribute("aria-expanded", String(!panel.hidden));
+  sound.play("paper");
+  if (!panel.hidden) showGrid(simulation(), tick);
+};
+function editGrid(destination: string) {
+  edit(Math.min(cursor, level.horizon - 1), destination, false, false, true);
+}
+gridCommand.onchange = () => editGrid(gridCommand.value);
+$("erase-order").onclick = () => {
+  editGrid("");
+  gridCommand.focus({preventScroll: true});
+};
+let replay: { level: typeof level; draft: ReturnType<typeof plan>; run: Run } | undefined;
+function simulation() {
+  const draft = plan();
+  if (!replay || replay.draft !== draft || replay.level !== level)
+    replay = { level, draft, run: simulate(level, draft) };
+  return replay.run;
+}
+
+function updateFleet(full: Run) {
   const strip = $("fleet");
   strip.hidden = level.boats.length === 1;
   if (strip.hidden) return;
   if (lastDraft !== plan()) {
     lastDraft = plan();
-    fleet = fleetForecast(level, lastDraft);
+    fleet = fleetForecast(level, lastDraft, full);
     strip.replaceChildren(...fleet.map(({ id, tick: at, arrival }, i) => {
       const b = level.boats[i];
       const button = document.createElement("button");
@@ -295,9 +345,10 @@ function updateFleet() {
     control.setAttribute("aria-pressed", String(fleet[i].id === active));
 }
 function draw(focusTerminal = false, advanced = false) {
-  const r = simulate(level, plan(), tick);
+  const full = simulation();
+  const r = atTick(full, tick);
   // Browsing a plan is a projection. Only playback can earn a stamp.
-  const projection = !started ? forecast(level, plan(), cursor, active) : undefined;
+  const projection = !started ? forecast(level, plan(), cursor, active, full) : undefined;
   const f = projection?.frame ?? r.frames.at(-1)!;
   options = projection?.options ?? new Map();
   preview = r.status;
@@ -313,7 +364,8 @@ function draw(focusTerminal = false, advanced = false) {
   drawChart($("map"), level, f, problem ?? projection?.problem, active,
     advanced ? Math.round(320 / speed) : 200, [...options.keys()], started ? undefined : plan());
   $("course-key").hidden = started || !$("map").querySelector("[data-course]");
-  updateFleet();
+  updateFleet(full);
+  showGrid(full, f.tick);
   awards.update();
   tideTable(level, f.tick);
   const seek = $<HTMLInputElement>("seek");
@@ -321,6 +373,7 @@ function draw(focusTerminal = false, advanced = false) {
   seek.value = String(f.tick);
   seek.setAttribute("aria-valuetext", "Такт " + f.tick + " из " + level.horizon + ", фаза " + f.tick % level.period);
   $("seek-time").textContent = f.tick + " из " + level.horizon;
+  const position = advanced ? passageSound(level, r.frames, f.tick) : undefined;
   const victory = advanced && r.status === "won";
   const lastStop = victory && trips.last();
   const chapterWin = victory && finishesChapter();
@@ -330,7 +383,7 @@ function draw(focusTerminal = false, advanced = false) {
     );
     sound.play(problem?.code === "collision" ? "collision" : problem?.code === "phase" ? "tide"
       : problem ? "error" : handedOff ? "exchange"
-      : f.hulls.some(h => h.arrived === f.tick) ? "delivery" : "step");
+      : f.hulls.some(h => h.arrived === f.tick) ? "delivery" : "step", position);
   }
   for (let t = 0; t < level.horizon; t++) {
     const row = $("row-" + t);
@@ -413,7 +466,7 @@ function draw(focusTerminal = false, advanced = false) {
     }
     const writable = canWrite && !historicDrafts.has(level.id);
     const saved = advanced ? awards.record(writable) : true;
-    if (victory) sound.play(lastStop && !trips.remaining() ? "seal" : chapterWin ? "chapter" : "win");
+    if (victory) sound.play(lastStop && !trips.remaining() ? "seal" : chapterWin ? "chapter" : "win", position);
     const score = document.createElement("strong");
     score.className = "challenge";
     const early = goals(level).fastest;
@@ -456,10 +509,10 @@ function updateProgress() {
   }));
 }
 
-function edit(t: number, after: string, fromChart = false, undo = false) {
+function edit(t: number, after: string, fromChart = false, undo = false, stay = false) {
   const entry = state.entries[level.id];
   const before = entry.plan[active][t];
-  const next = undo ? t : fromChart ? (options.get(after) ?? t + 1) : 0;
+  const next = undo || stay ? t : fromChart ? (options.get(after) ?? t + 1) : 0;
   resetPreview();
   let conflict = false;
   if (before !== after) {
@@ -480,7 +533,9 @@ function edit(t: number, after: string, fromChart = false, undo = false) {
       if (history.length > 64) history.shift();
     }
   }
-  sound.play(undo ? "rewind" : fromChart ? (after ? "plot" : "wait") : "paper");
+  const x = level.ports.find(p => p.id === (after || before))?.xy[0];
+  sound.play(undo ? "rewind" : before && !after ? "erase" :
+    fromChart ? (after ? "plot" : "wait") : "paper", x === undefined ? undefined : { x, boat: active });
   if (!$("hints").hidden) setHint(true);
   draw();
 }
@@ -843,11 +898,13 @@ function resumeSound() {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     pause();
+    radio.pause();
     sound.silence();
   } else resumeSound();
 });
 window.addEventListener("pagehide", () => {
   pause();
+  radio.pause();
   sound.silence();
 });
 window.addEventListener("pageshow", resumeSound);
@@ -873,7 +930,7 @@ if (store && typeof window.requestIdleCallback === "function") {
 export const portalPreview = {
   running: () => running,
   stop: () => { pause(); sound.silence(); },
-  silence: () => { atlas.close(); settleChart($("map")); sound.silence(); },
+  silence: () => { radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
   resumeSound,
   resume: () => { if (!running && preview === "planned") $("run").click(); },
 };

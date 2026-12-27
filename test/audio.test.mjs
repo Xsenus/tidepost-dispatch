@@ -9,7 +9,7 @@ function device(t, permission = () => Promise.resolve()) {
     if (original === undefined) delete globalThis.AudioContext;
     else globalThis.AudioContext = original;
   });
-  const live = new Set(), buffers = [], gains = [];
+  const live = new Set(), buffers = [], gains = [], panners = [];
   let now = 0;
   const stats = { contexts: 0, resumes: 0, suspends: 0 };
   globalThis.AudioContext = class {
@@ -41,6 +41,15 @@ function device(t, permission = () => Promise.resolve()) {
       gains.push(gain);
       return { gain, connect() {} };
     }
+    createStereoPanner() {
+      const pan = {
+        cancelScheduledValues() { this.ramp = undefined; },
+        setValueAtTime(value) { this.value = value; },
+        linearRampToValueAtTime(to, at) { this.ramp = { from: this.value, to, at }; },
+      };
+      panners.push(pan);
+      return { pan, connect(bus) { assert.equal(bus.gain, gains[0]); } };
+    }
     createBuffer(channels, length, rate) {
       const samples = Array.from({length: channels}, () => new Float32Array(length));
       buffers.push(...samples);
@@ -49,7 +58,7 @@ function device(t, permission = () => Promise.resolve()) {
     createBufferSource() {
       return {
         playbackRate: { value: 1 },
-        connect() { this.connected = true; },
+        connect(route) { this.connected = true; this.route = route; },
         disconnect() { this.connected = false; },
         start(at, offset) {
           this.offset = offset;
@@ -76,7 +85,7 @@ function device(t, permission = () => Promise.resolve()) {
     for (const source of [...live])
       if (source.stopsAt <= now) source.end();
   }
-  return { live, stats, buffers, gains, advance,
+  return { live, stats, buffers, gains, panners, advance,
     loops: () => [...live].filter(s => s.loop) };
 }
 
@@ -155,21 +164,25 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   const effects = new Set();
   for (const cue of ["select", "paper", "start", "step", "exchange",
                      "delivery", "win", "error", "rewind", "pause", "hint", "wait",
-                     "plot", "speed", "contract", "tide", "collision", "chapter", "expedition", "seal"]) {
+                     "plot", "speed", "contract", "tide", "collision", "chapter", "expedition", "seal",
+                     "radio", "rescue", "erase"]) {
     sound.play(cue);
     const effect = [...live].find(s => !s.loop);
-    effects.add(effect.buffer.pcm);
+    const pcm = effect.buffer.pcm;
+    effects.add(pcm);
+    const rmsDb = 10 * Math.log10(pcm.reduce((sum, x) => sum + x * x, 0) / pcm.length);
+    assert.ok(rmsDb >= -35 && rmsDb <= -28, cue + " " + rmsDb + " dBFS");
     effect.end();
   }
-  assert.equal(effects.size, 20);
-  assert.equal(buffers.length, 23);
-  assert.ok(buffers.reduce((n, pcm) => n + pcm.byteLength, 0) < 2_400_000);
+  assert.equal(effects.size, 23);
+  assert.equal(buffers.length, 26);
+  assert.ok(buffers.reduce((n, pcm) => n + pcm.byteLength, 0) < 2_550_000);
   for (let chapter = 1; chapter <= 8; chapter++) {
     sound.scene(chapter % 4);
     advance(.7);
   }
-  assert.equal(buffers.length, 29);
-  assert.ok(buffers.reduce((n, pcm) => n + pcm.byteLength, 0) < 4_800_000);
+  assert.equal(buffers.length, 32);
+  assert.ok(buffers.reduce((n, pcm) => n + pcm.byteLength, 0) < 5_000_000);
   function peak(pcm) {
     assert.equal(pcm[0], 0);
     assert.equal(pcm.at(-1), 0);
@@ -185,7 +198,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   assert.equal(loops().length, 2);
   sound.play("win");
   assert.equal(live.size, 3);
-  assert.equal(buffers.length, 29);
+  assert.equal(buffers.length, 32);
 });
 
 test("failure to resume leaves the board usable and silent", async t => {
@@ -297,4 +310,64 @@ test("a common swell continues across scenes, only the latest weather change que
   await sound.setVolume("sea", 0);
   advance(1);
   assert.equal(loops().length, 0);
+});
+
+test("boat sounds traverse the map, respect polyphony and recycle their own stereo routes", async t => {
+  const { live, panners, buffers, advance } = device(t);
+  const sound = new Signal(true);
+  sound.play("step", { x: 100 });
+  assert.equal(panners.length, 0);
+  await sound.unlock();
+  sound.play("step", { fromX: -2, x: 104, boat: "A" });
+  sound.play("delivery", { fromX: 90, x: 10, boat: "B" });
+  sound.play("exchange", { x: 50, boat: "C" });
+  sound.play("erase", { x: 50 });
+  const [a, b, c] = live;
+  assert.equal(panners.length, 4);
+  assert.equal(a.route.pan.ramp.from, -.68);
+  assert.equal(a.route.pan.ramp.to, .68);
+  assert.ok(a.route.pan.ramp.at > 0 && a.route.pan.ramp.at < a.buffer.duration);
+  assert.ok(b.route.pan.ramp.from > 0 && b.route.pan.ramp.to < 0);
+  assert.equal(c.route.pan.value, 0);
+  assert.ok(b.playbackRate.value < a.playbackRate.value && a.playbackRate.value < c.playbackRate.value);
+  a.end();
+  for (let i = 0; i < 50; i++) {
+    advance(.25);
+    sound.play("step", { x: 25, boat: "B" });
+    const step = [...live].at(-1);
+    assert.equal(step.route.pan, panners[0]);
+    assert.equal(step.route.pan.ramp, undefined);
+    assert.equal(step.route.pan.value, -.34);
+    assert.equal(step.buffer, a.buffer);
+    step.end();
+  }
+  assert.equal(buffers.length, 4);
+  sound.play("start", { x: 5 });
+  sound.play("rescue", { x: 95 });
+  assert.equal(live.size, 1);
+  assert.ok([...live][0].route.pan.value > 0);
+  assert.equal(panners.length, 4);
+  sound.silence();
+  await sound.resume();
+  sound.play("radio");
+  assert.equal(live.size, 1);
+  assert.equal(panners.length, 4);
+});
+
+test("pending boat cues retain their position, unsupported panning falls back to mono", async t => {
+  const { live, panners, gains } = device(t);
+  const sound = new Signal(true);
+  const activation = sound.unlock();
+  sound.play("step", { x: 0 });
+  await activation;
+  assert.equal(panners[0].value, -.68);
+  sound.silence();
+  delete AudioContext.prototype.createStereoPanner;
+  const legacy = new Signal(true);
+  await legacy.unlock();
+  legacy.play("step", { fromX: 50, x: 99 });
+  legacy.play("rescue", { x: NaN });
+  assert.equal(live.size, 2);
+  for (const source of live) assert.equal(source.route.gain, gains[2]);
+  assert.equal(panners.length, 1);
 });

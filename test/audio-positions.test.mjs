@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import catalog from "../qa/catalog.json" with { type: "json" };
+import { levels } from "../src/levels.ts";
+import { simulate } from "../src/core.ts";
+import { passageSound } from "../src/position.ts";
+
+test("map sounds follow the active hull on every contract, including handoffs and long crossings", () => {
+  const plans = new Map(catalog.levels.map(({ id, replay }) => [id, replay]));
+  let passages = 0, holds = 0, handoffs = 0, crossings = 0;
+  for (const level of levels) {
+    const plan = plans.get(level.id);
+    const { frames } = simulate(level, plan);
+    const ports = new Map(level.ports.map(({ id, xy }) => [id, xy[0]]));
+    assert.equal(passageSound(level, frames, 0), undefined);
+    for (const { tick, hulls } of frames.slice(1)) {
+      const name = level.id + "/" + tick;
+      const before = frames[tick - 1].hulls;
+      const point = passageSound(level, frames, tick);
+      const movers = hulls.filter((h, i) => !h.port || h.port !== before[i].port);
+      if (!movers.length) {
+        assert.equal(point, undefined, name);
+        holds++;
+        continue;
+      }
+      passages++;
+      assert.ok(movers.some(h => h.id === point.boat), name);
+      const receivers = level.boats.filter(b => b.from && plan[b.id].findIndex(Boolean) === tick - 1);
+      if (receivers.length) {
+        assert.ok(receivers.some(b => b.id === point.boat), name);
+        handoffs++;
+      } else if (hulls.some(h => h.arrived === tick)) {
+        assert.ok(hulls.some(h => h.id === point.boat && h.arrived === tick), name);
+      }
+      // Derive the expected horizontal position from the actual frames at
+      // departure and arrival, independently of the lane interpolation code.
+      for (const [t, x] of [[tick - 1, point.fromX], [tick, point.x]]) {
+        assert.ok(x >= 0 && x <= 100, name);
+        const port = n => frames[n].hulls.find(h => h.id === point.boat).port;
+        if (port(t)) assert.equal(x, ports.get(port(t)), name);
+        else {
+          let from = t - 1, to = t + 1;
+          while (!port(from)) from--;
+          while (!port(to)) to++;
+          const a = ports.get(port(from)), b = ports.get(port(to));
+          assert.ok(Math.abs(x - (a + (b - a) * (t - from) / (to - from))) < 1e-6, name);
+          crossings++;
+        }
+      }
+    }
+  }
+  assert.ok(passages > 0 && holds > 0 && handoffs > 0 && crossings > 0);
+});

@@ -149,14 +149,20 @@ const tower = `<use href="#rocks" x="12" y="1"/>
   <path fill="#933d35" opacity=".42" d="M2-24H6L9 2H4Z"/>
   <path fill="#42393b" d="M-1 2v-5h4v5M0-8v-3h2v3M-6-25H9v2H-6Z"/>
   <path fill="#ffe57e" stroke="#713c2a" d="M-3-25v-7H6v7Z"/>
+  <path d="M-6-24v-4H9v4m-12-4v4m3-4v4m3-4v4m3-4v4" fill="none" stroke="#5d4535" stroke-width=".65"/>
   <path fill="#e9472e" stroke="#813525" d="M-5-32l6-5 7 5Z"/>
+  <path fill="#ffae5c" d="M-4-32l5-4-1 4Z"/><circle cx="1" cy="-30" r="1.6" fill="#fffee4"/>
   <path data-beacon="" fill="#fff4a0" opacity=".13" d="M-4-29l-31-6v12L-4-27ZM7-29l31-6v12L7-27Z"/>
   <path d="M-9-25l-8 2m9-7-9-1m28 5 9 2m-9-6 8-2" stroke="#fbe899" stroke-width="1.3" stroke-linecap="round"/>`;
 
 const post = `<use href="#cottage" x="-1" y="0"/>
   <path fill="#fff2cd" stroke="#a8452e" stroke-width=".9" d="M-10-12H2v8H-10ZM-10-12l6 5 6-5" />
   <path d="M-7-18v-11" stroke="#653923" stroke-width="1.3"/>
-  <path d="M-7-29H4l-3 3 3 3H-7Z" fill="#ef5538"/>`;
+  <path d="M-7-29H4l-3 3 3 3H-7Z" fill="#ef5538"/>
+  <path fill="#bc3f24" d="M-4-5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 1 0 0 3"/>
+  <path d="M-5-29v6" stroke="#fff1b6"/><path d="M2 2h13M3 0h11" stroke="#854330"/>
+  <path fill="#fff6cc" stroke="#753c21" stroke-width=".6" d="M4 0v-5h4v5ZM9 0v-4h5v4Z"/>
+  <path d="M6 0v-5M11 0v-4" stroke="#db703c"/>`;
 
 const mill = `<path fill="#f7dc9e" stroke="#815339" d="M-7 1l4-17h10l3 17Z"/>
   <path d="M-7-16l9-9 8 9Z" fill="#d95530"/>
@@ -177,7 +183,39 @@ const fort = `<path fill="#e8c280" stroke="#846044" d="M-14 2v-24h4v4h3v-4h4v9h6
   <path fill="#6e4433" d="M-4 2v-6Q0-10 4-4v6ZM-10-14h2v4h-2ZM8-14h2v4H8Z"/>
   <path d="M-14-5h6M7-2h6M-11-8h8M3-8h4" stroke="#b28757"/>`;
 
+// Landmarks use differences in silhouette, so busy waterfronts can be
+// recognised at a glance even when their roof colours are similar.
+const quay = `<path fill="#aa5632" stroke="#58322e" d="M-11 2v-13L0-19l12 9V2Z"/>
+  <path fill="#498299" stroke="#173f53" d="M-15-9L0-22 15-9H8L0-16-9-9Z"/>
+  <path fill="#ffedbe" d="M-10-10L0-18l10 8V2H-10Z"/>
+  <path fill="#663b30" d="M-6 2v-8Q0-12 6-6v8Z"/>
+  <path d="M-11-10L0-19l11 9m-20-1V1m18 0v-12" fill="none" stroke="#924229" stroke-width="1.8"/>
+  <circle cy="-12" r="2.5" fill="#367284" stroke="#5f3426"/>
+  <path d="M-4 1l3-5h4l2 5Z" stroke="#6b3332" stroke-width=".9" fill="#e07535"/>
+  <path fill="#50afba" d="M-5 1H5L8 8H-9Z"/>
+  <path d="M-7 4h6m1 2h7" stroke="#fff4c1"/>`;
+
+const warehouse = `<path fill="#da9350" stroke="#6c392e" d="M-14 2v-15l7-6H7l7 6V2Z"/>
+  <path fill="#fff2bd" d="M-13 2v-15l6-5 7 5V2Z"/>
+  <path fill="#287278" stroke="#24424b" d="M-16-11l9-10H6l10 10H0l-7-7-6 7Z"/>
+  <path fill="#589581" d="M-6-20H5l6 5H0Z"/>
+  <path d="M-12 2V-8h10V2ZM1-10h13M3-8v5m4-5v5m4-5v5" stroke="#78432f" stroke-width="2"/>
+  <path d="M-11 1l8-8m-8 0 8 8" stroke="#d2a96a" stroke-width="1.4"/>
+  <path fill="#e2b765" stroke="#683f29" d="M4 3v-5h6v5ZM10 3v-6h6v6ZM7-2v-5h5v5Z"/>
+  <path d="M7 3v-5m6 5v-6m-4 1v-5" stroke="#985231"/>`;
+
+const bell = `<path d="M-12 3l5-5H7l5 5Z" fill="#82583d"/>
+  <path fill="#f8daa0" stroke="#804530" d="M-7 0v-21H7V0Z"/>
+  <path fill="#704232" d="M-4-11v-6q4-6 8 0v6ZM-2 0v-6q2-3 4 0v6Z"/>
+  <path fill="#ffb530" d="M-4-12l2-4v-2h4v2l2 4Z"/>
+  <path fill="#45777c" stroke="#234556" d="M-10-20l7-9h6l7 9ZM-10-10H10L8-8H-8Z"/>
+  <path d="M0-29v-5l7 1-7 2" stroke="#80432c" fill="#f4a138"/>
+  <path d="M-7-21l5-7h2l-3 7Z" fill="#6bb297"/>`;
+
 function landmark(name: string, index: number) {
+  if (["Амбар", "База", "Склад"].includes(name)) return warehouse;
+  if (["Якорь", "Гавань", "Причал"].includes(name)) return quay;
+  if (["Яр", "Коса", "Пик"].includes(name)) return bell;
   if (["Шлюз", "Вход", "Выход", "Мост"].includes(name)) return lock;
   if (["Крепость", "Каменный", "Рейд"].includes(name)) return fort;
   if (["Маяк", "Бакен", "Вышка", "Створ"].includes(name)) return tower;
@@ -209,6 +247,10 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
       <g transform="scale(${size})">
         <ellipse rx="33" ry="12" cy="5" fill="#13435a" opacity=".36"/>
         <path data-tip="" d="M-31 6q24 21 62 0" fill="none" stroke="#ffdc75" stroke-width="2.5" stroke-linecap="round"/>
+        <g data-landing="" opacity="0" fill="none" stroke="#fffcd4" stroke-linecap="round">
+          <path d="M-35 0q0 9 15 13m7 2 7 1m17 0q19-3 22-13" stroke-width="2"/>
+          <path d="M-41 3q1 4 5 7m-3 3 9 4m57-2 6-2m3-3 4-6M-36-4l-3-4m73 5 3-5"/>
+        </g>
         <use href="#shore"/>
         ${(series - 1) % themes.length === 1 ? '<path d="M-28-1l8-7 13-2 18-2 10 4 5 7-9 2h-24l-9 4-8-2Z" fill="#ebfaff"/>' : ""}
         <use href="#pine" x="${variant === 0 ? 14 : -14}" y="${variant - 4}"/>

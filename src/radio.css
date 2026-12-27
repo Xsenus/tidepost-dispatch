@@ -1,0 +1,222 @@
+#sos {
+  font-size: 14px;
+  font-weight: 750;
+  color: #9f361d;
+  background: #fff2d9;
+  border-color: #bb7850;
+}
+#sos:hover { background: #ffe2b7 }
+.chapter-progress { gap: 6px }
+.chapter-progress button { padding-inline: 9px }
+#chapter-score { white-space: nowrap }
+@media (max-width: 1180px) {
+  .chapter-progress { display:grid; grid-template-columns: 1fr 1.45fr 1fr }
+  .chapter-progress #stamps { grid-column: span 2 }
+  #chapter-score { justify-self: end }
+  #open-trips { min-width: 0 }
+}
+@media (max-width: 410px) {
+  .chapter-progress { grid-template-columns: .94fr 1.32fr .86fr }
+  .chapter-progress button { padding-inline: 3px; gap: 3px }
+  #sos, .chapter-progress #open-log, .chapter-progress #open-trips { font-size: 13px }
+  #open-trips .icon { display: none }
+}
+#show-orders {
+  display: flex;
+  width: calc(100% - 32px);
+  margin: 0 16px 10px;
+  padding: 8px 12px;
+  color: var(--teal);
+  border-color: #b9cbbc;
+  gap: 8px;
+  background: #f4f5e9;
+}
+#show-orders::after { content: "+"; font: bold 19px system-ui; margin-left:auto }
+#show-orders[aria-expanded=true]::after { content: "−" }
+#show-orders:hover { background: #dfeadb }
+#order-panel { margin: 0 16px 12px }
+.chart:has(#order-panel:not([hidden])) { position: static }
+.order-grid {
+  max-height: 305px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #c0c9b7;
+  border-radius: 9px;
+  background: #f1eedf;
+  scroll-padding-block: 45px 4px;
+}
+.order-grid table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 3px;
+  font: 650 13px system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.order-grid thead {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: #e2ecdf;
+  color: var(--ink);
+  box-shadow: 0 -5px 0 4px #e2ecdf;
+}
+.order-grid thead th { height: 34px; padding-block: 4px; overflow-wrap: anywhere }
+.order-grid th:first-child { width: 38px; color: var(--muted) }
+.order-grid td { padding: 0 }
+.order-grid button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 6px 2px;
+  border: 1px solid transparent;
+  color: #4f6b72;
+  border-radius: 6px;
+  background: #fcf9ef;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.order-grid [data-kind=order] { color: #104f51; border-color: #b2cdbd; background: #d3ebdc }
+.order-grid [data-kind=moving] {
+  background: repeating-linear-gradient(-45deg, #dde7e5, #dde7e5 3px, #eff2e8 3px, #eff2e8 7px);
+  color: #254e51;
+}
+.order-grid [data-kind=done] { color: #176543 }
+.order-grid [data-error] { color: #8f2f13; border-color: #c15024; background: #ffdfc6 }
+.order-grid [data-error]::after { content: " !"; font-weight: 900 }
+.order-grid [data-fixed] { border-color: #ba691c; background: #ffedb9 }
+.order-grid [aria-pressed=true] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.order-grid button:focus-visible { outline-offset: -6px }
+.radio-edit {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 6px 9px;
+  margin: 12px 0 6px;
+}
+.radio-edit label { grid-column: span 2; color: var(--teal); font-size: 14px; font-weight: 700 }
+.radio-edit select { font-size: 16px }
+.order-key, #radio-change { font-size: 13px; color: var(--muted); line-height: 1.48 }
+html:has(#radio-room[open]) { overflow: hidden }
+#radio-room {
+  padding: 0;
+  width: min(1136px,96vw);
+  max-width: 100%;
+  max-height: 96dvh;
+  border: 1px solid #728782;
+  border-radius: 16px;
+  color: var(--ink);
+  background: #f6f0df;
+  box-shadow: 0 24px 72px #001e258a;
+  overscroll-behavior: contain;
+}
+#radio-room[open] { display: flex; flex-direction: column; overflow: hidden }
+#radio-room::backdrop { background: #072e3ad6 }
+.radio-mast, .radio-nav, .radio-actions, .radio-chart > div:first-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.radio-mast {
+  background: var(--ink);
+  padding: 10px 24px 14px;
+  position: relative;
+  color: #fff7d9;
+}
+.radio-mast::after {
+  position: absolute;
+  content: "";
+  inset: auto 0 0;
+  height: 4px;
+  background: repeating-linear-gradient(-55deg,#b84b2b 0 12px,#f8dfaf 12px 20px,#267174 20px 32px,#f8dfaf 32px 40px);
+}
+#radio-label { font: bold 29px var(--serif); white-space: nowrap }
+#radio-label b { color: #ffc77d }
+#rescued { margin-left: auto; font-size: 14px; color: #ffda91; font-weight: 650; white-space: nowrap }
+#radio-close, .radio-nav button { width: 44px; flex: none; font-size: 20px; line-height: 1 }
+#radio-close { background: transparent; color: #fff5d8; border-color: #719591; font-size: 26px }
+#radio-close:focus-visible { outline-color: #fcd08b }
+#radio-inside { overflow: auto; padding: 16px 24px 24px; overscroll-behavior: contain }
+.radio-nav { margin-bottom: 14px }
+#radio-list { text-align: center; font: bold 22px var(--serif); min-width: 0 }
+.radio-layout { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(385px,1fr); gap: 21px; align-items: start }
+.radio-deck, .radio-desk { min-width: 0 }
+.telegram {
+  background: repeating-linear-gradient(#8d60380b 0 1px, transparent 1px 23px), #ffecc4;
+  border-radius: 9px;
+  border: 1px dashed #bc8b50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 120px;
+  padding: 8px 16px;
+}
+#wireless { width: 130px; flex: none }
+#radio-series { font-size: 13px; color: var(--rust); letter-spacing: .03em }
+#radio-letter { font: 600 19px/1.23 var(--serif); margin-top: 6px; text-wrap: pretty }
+.radio-chart { margin-block: 13px; border-radius: 12px; overflow: hidden; background: var(--ink) }
+.radio-chart > div:first-child { justify-content: space-between; color: var(--paper); padding: 10px 14px; font-size: 14px }
+#radio-weather { color: #ffda91 }
+#radio-map svg { display: block; width: 100% }
+#radio-missions p { font-size: 14px; line-height: 1.4; margin-top: 5px }
+#radio-missions b { color: var(--teal); display: inline-block; min-width: 92px }
+.radio-desk {
+  padding: 15px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.radio-desk h3 { font: bold 24px var(--serif); margin: 0 }
+.radio-rule { font-size: 14px; line-height: 1.42; margin: 6px 0 12px }
+.radio-actions { margin-top: 12px; gap: 6px }
+.radio-actions button { flex: 1 }
+#radio-feedback { font-size: 14px; line-height: 1.4; margin-top: 12px; color: var(--muted) }
+#radio-feedback.win, #radio-feedback.bad { border-radius: 7px; padding: 10px; font-weight: 650 }
+#radio-feedback.win, #radio-next { color: #0f5140; background: #d9eedb }
+#radio-feedback.bad { color: #92331e; background: #ffebd3 }
+#radio-next { margin-top: 6px; width: 100%; border-color: #7fae9b }
+#radio-follow { width: 100%; min-height: 44px; border-radius: 0; background: #fff2d9; color: var(--ink) }
+@media (min-width: 841px) { #radio-follow { display: none } }
+@media (max-width: 840px) {
+  #radio-room { width: min(96vw,650px) }
+  .radio-layout { display: block }
+  .radio-desk { margin-top: 14px }
+  #radio-inside { padding: 12px }
+  .radio-mast { padding-inline: 12px }
+  #radio-label { font-size: 23px }
+  #radio-list { font-size: 17px }
+  #radio-letter { font-size: 17px }
+  #wireless { width: 98px }
+  .telegram { padding: 10px; min-height: 88px; gap: 6px }
+}
+@media (max-width: 520px) {
+  #radio-label { font-size: clamp(16px,5vw,22px) }
+  .radio-mast, .radio-nav { gap: 5px }
+  .radio-mast { padding: 6px 9px 10px }
+  #radio-inside { padding: 9px }
+  .radio-nav { margin-bottom: 9px }
+  #radio-list { font: 650 14px system-ui; padding-inline: 3px }
+  #radio-series, #rescued { font-size: 12px }
+  #wireless { width: 68px }
+  #radio-letter { font-size: 16px }
+  #radio-missions p, .radio-chart > div:first-child { font-size: 12px }
+  #radio-missions b { min-width: 76px }
+  .radio-chart { margin: 9px 0 }
+  .radio-chart > div:first-child { padding-inline: 8px }
+  .radio-desk { padding: 12px 8px }
+  .radio-desk h3 { font-size: 21px }
+  .radio-rule { font-size: 13px }
+  #order-panel { margin-inline: 10px }
+  .order-grid table { font-size: 11px; border-spacing: 2px }
+  .order-grid th:first-child { width: 30px }
+  .order-grid button { font-size: 12px; padding-inline: 1px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #radio-room[open] { animation: unfold .15s ease-out }
+  #radio-room[open] #wireless g:last-of-type { animation: transmit .52s ease-out 2 }
+  @keyframes transmit { from { opacity: .15 } to { opacity: 1 } }
+}
+@media (forced-colors: active) {
+  .order-grid [aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -4px }
+}

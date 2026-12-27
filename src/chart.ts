@@ -1,8 +1,9 @@
-import { cargo, sender, marker, mailDescription, mailSymbols, letterFlight, stamping } from "./chart-mail.ts";
+import { crossing, underway, type Sample } from "./chart-motion.ts";
+import { cargo, sender, marker, mailOffset, mailDescription, mailSymbols, letterFlight, stamping } from "./chart-mail.ts";
 import { canSail } from "./planning.ts";
 import { chapter } from "./levels.ts";
 import { ocean, scenery } from "./chart-art.ts";
-import { layout, poses, type BoatPose, type Layout, type Point } from "./chart-layout.ts";
+import { layout, poses, type BoatPose, type Layout } from "./chart-layout.ts";
 import { arrows, chartLabel, itinerary, type Leg } from "./chart-route.ts";
 import type { Level, Frame, Plan, Problem } from "./core.ts";
 
@@ -57,7 +58,14 @@ function boats(level: Level, frame: Frame, fleet: BoatPose[], map: Layout, activ
       <g transform="scale(${scale})">
         <ellipse cy="6" rx="16" ry="3.4" fill="#0a4855" opacity=".61"/>
         ${selected || problem?.boats.includes(hull.id) ? `<ellipse cy="5" rx="17" ry="5.4" fill="none" stroke="${highlight}" stroke-width="1.7"/>` : ""}
-        <g transform="scale(${reverse ? -1 : 1} 1)" stroke-linejoin="round">
+        <g data-prow="" opacity="0" stroke-linejoin="round">
+          <path fill="#fff2c0" stroke="#654637" d="M0-28Q-9-22-9-3H9Q8-21 0-28Z"/>
+          <path d="M0-31V0" stroke="#814733" stroke-width="1.6"/>
+          <path fill="${color}" stroke="#123442" stroke-width="1.2" d="M-10-2L0-5 10-2 6 5 0 8-6 5Z"/>
+          <path fill="${shadow}" d="M0-4L9-2 5 5 0 7Z"/>
+          <path fill="none" stroke="#fff6c5" stroke-width="1.5" d="M-10-1L0-4 10-1M0-3V7"/>
+        </g>
+        <g data-bearing="" transform="scale(${reverse ? -1 : 1} 1)" stroke-linejoin="round">
           <g data-wake="" opacity="0">
             <path fill="#97fff4" opacity=".56" d="M-8 6l-27-5 6 4-8 3 9 1-6 4 22-5Z"/>
             <path fill="none" stroke="#ebfff5" stroke-width="1.45" stroke-linecap="round"
@@ -128,6 +136,7 @@ interface Scene {
   fleet: BoatPose[];
   svg: SVGSVGElement;
   animations: Animation[];
+  motion: Map<string, { samples: Sample[]; animation: Animation; duration: number }>;
 }
 
 const scenes = new WeakMap<HTMLElement, Scene>();
@@ -181,6 +190,8 @@ function breeze(scene: Scene, duration: number) {
 function sail(scene: Scene, before: BoatPose[], duration: number) {
   const { map, level, fleet, svg } = scene;
   const previous = before.map(pose => pose.hull);
+  const waiting = fleet.filter(p => p.hull.port &&
+    before.some(old => old.hull.id === p.hull.id && old.hull.port === p.hull.port));
   // Rings follow actual changes to navigability, including long crossings.
   // Keep the final tide symbol legible throughout.
   if (duration >= 300) for (const ring of svg.querySelectorAll("[data-tide-turn]")) {
@@ -190,6 +201,7 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
       { transform: "scale(1.36)", opacity: 0 },
     ], { duration, direction: opening ? "normal" : "reverse" });
   }
+  const docking = new Set<string>();
   for (const pose of fleet) {
     const { hull, x, y } = pose;
     const start = before.find(b => b.hull.id === hull.id)!;
@@ -197,40 +209,41 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
     const source = transfer ? before.find(p => p.hull.id === transfer) : undefined;
     const delivery = hull.arrived === scene.tick;
     if (!delivery && !source && start.x === x && start.y === y) continue;
-    const from = start.hull;
-    const lane = from.lane >= 0 ? from.lane : hull.lane >= 0 ? hull.lane :
-      level.lanes.findIndex(({ a, b }) =>
-        (from.port === a && hull.port === b) || (from.port === b && hull.port === a),
-      );
-    const key = ([u, v]: Point, roll = 0) => ({
-      transform: `translate(${u - x}px, ${v - y}px) rotate(${roll}deg)`,
+    const { samples, lane } = crossing(level, map, start, pose, scene.tick, waiting, !!source);
+    const frames: Keyframe[] = samples.map(p => ({
+      offset: p.offset, transform: `translate(${p.x - x}px, ${p.y - y}px) rotate(${p.roll}deg)`,
       transformOrigin: `${x}px ${y}px`,
-    });
-    const frames: Keyframe[] = [key([start.x, start.y])];
-    if (source) frames.push({ ...frames[0], offset: .34 });
-    if (lane !== -1) {
-      const { a, length } = level.lanes[lane];
-      const end = hull.port || hull.dest;
-      const arrival = hull.port ? 1 : 1 - (hull.eta - scene.tick) / length;
-      const along = (progress: number) => {
-        const t = arrival - (1 - progress) / length;
-        return map.tracks[lane].at(a === end ? 1 - t : t);
-      };
-      const [u, v] = along(0), [p, q] = along(1);
-      // Ease the difference between the channel centre and the berth over
-      // the whole crossing. Short routes otherwise overshoot on arrival.
-      for (let j = 1; j < 8; j++) {
-        const t = j / 8, [cx, cy] = along(t);
-        frames.push(key([
-          cx + (start.x - u) * (1 - t) + (x - p) * t,
-          cy + (start.y - v) * (1 - t) + (y - q) * t - Math.sin(Math.PI * t) * 2,
-        ], Math.sin(2 * Math.PI * t) * 3));
-      }
-    }
-    frames.push(key([x, y]));
+    }));
     const boat = svg.querySelector(`[data-boat="${hull.id}"]`)!;
-    animate(scene, boat, frames, { duration, easing: source ? "linear" : "cubic-bezier(.37,0,.26,1)" });
+    const animation = boat.animate(frames, duration);
+    scene.animations.push(animation);
+    scene.motion.set(hull.id, { samples, animation, duration });
+    const turning = start.reverse !== pose.reverse;
+    const turnTime = duration * (source ? .34 : .38);
+    if (turning) {
+      const direction = pose.reverse ? -1 : 1;
+      // Show the bow end-on while the side changes. Mast lettering stays upright.
+      animate(scene, boat.querySelector("[data-bearing]"), [
+        { transform: `scaleX(${-direction})` }, { transform: `scaleX(${direction})` },
+      ], { duration: turnTime, easing: "ease-in-out" });
+      animate(scene, boat.querySelector("[data-prow]"), [
+        { opacity: 0 }, { opacity: 1, offset: .38 }, { opacity: 1, offset: .62 }, { opacity: 0 },
+      ], turnTime);
+    }
+    if (!source) {
+      const [u, v] = mailOffset(start, map), [p, q] = mailOffset(pose, map);
+      if (u !== p || v !== q) animate(scene, boat.querySelector("[data-cargo]"), [
+        { transform: `translate(${u}px,${v}px)` }, { transform: `translate(${p}px,${q}px)` },
+      ], { duration: turnTime, easing: "ease-in-out" });
+    }
     if (lane !== -1) {
+      if (hull.port && !docking.has(hull.port)) {
+        docking.add(hull.port);
+        animate(scene, svg.querySelector(`[data-port="${hull.port}"] [data-landing]`), [
+          { opacity: 0 }, { offset: .68, transform: "scale(.85)", opacity: 0 },
+          { offset: .84, transform: "scale(1)", opacity: .87 }, { transform: "scale(1.16)", opacity: 0 },
+        ], duration * 1.16);
+      }
       animate(scene, boat.querySelector("[data-wake]"), [
         { opacity: 0 }, { opacity: 0, transform: "scaleX(.48)", offset: source ? .34 : .05 },
         { opacity: .92, transform: "scaleX(1)" }, { opacity: 0, transform: "scaleX(1.06)" },
@@ -257,6 +270,7 @@ export function settleChart(container: HTMLElement) {
   // after changing a control can force synchronous style and layout work.
   for (const animation of scene.animations) animation.cancel();
   scene.animations.length = 0;
+  scene.motion.clear();
 }
 
 /** Keep the expensive stationary art and geometry mounted across ticks. */
@@ -272,7 +286,7 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     const fleet = poses(level, map, frame);
     container.innerHTML = sheet(level, map, frame, fleet, legs, problem, active);
     const svg = container.querySelector("svg")!;
-    scene = { level, map, fleet, tick: frame.tick, svg, animations: [] };
+    scene = { level, map, fleet, tick: frame.tick, svg, animations: [], motion: new Map() };
     scenes.set(container, scene);
     if (motion) {
       animate(scene, svg, [{ opacity: 0.65 }, { opacity: 1 }], { duration: 125 });
@@ -280,16 +294,25 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     }
   } else {
     const { map, svg, fleet, tick } = scene;
-    if (!motion || frame.tick !== tick) settleChart(container);
-    scene.tick = frame.tick;
-    scene.fleet = poses(level, map, frame);
     // Scrubbing a draft, even by one tick, never acts out a handoff.
     const advancing = !draft && frame.tick === tick + 1;
+    const current = scene.motion;
+    const starts = advancing && motion && current.size ? fleet.map(p => {
+      const last = current.get(p.hull.id);
+      if (!last) return p;
+      const t = Number(last.animation.currentTime) / last.duration;
+      if (!(t > 0 && t < 1)) return p;
+      const [x, y] = underway(last.samples, t);
+      return { ...p, x, y };
+    }) : fleet;
+    if (!motion || frame.tick !== tick) settleChart(container);
+    scene.tick = frame.tick;
+    scene.fleet = poses(level, map, frame, advancing || (!draft && frame.tick === tick) ? fleet : []);
     if (advancing || frame.tick === tick) {
       for (const pose of scene.fleet) {
         const start = fleet.find(b => b.hull.id === pose.hull.id)!;
         if (advancing && (start.hull.port !== pose.hull.port || !pose.hull.port)) {
-          if (start.x !== pose.x) pose.reverse = start.x > pose.x;
+          pose.reverse = Math.abs(start.x - pose.x) > 3 ? start.x > pose.x : start.reverse;
         } else if (start.x === pose.x && start.y === pose.y) {
           pose.reverse = start.reverse;
         }
@@ -299,7 +322,7 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     svg.querySelector("[data-routes]")!.innerHTML = lanes(level, map, frame.tick, scene.fleet, legs, problem);
     svg.querySelector("[data-fleet]")!.innerHTML = boats(level, frame, scene.fleet, map, active, problem);
     if (motion && advancing) {
-      sail(scene, fleet, duration);
+      sail(scene, starts, duration);
       breeze(scene, Math.round(duration * 1.25));
     }
   }

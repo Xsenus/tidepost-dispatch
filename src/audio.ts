@@ -10,6 +10,14 @@ function stop(sources: Set<AudioBufferSourceNode>) {
   sources.clear();
 }
 
+/** Horizontal coordinates use the same 0–100 scale as the port map. */
+export interface SoundPosition { x: number; fromX?: number; boat?: string }
+
+function pan(x: number) {
+  // Keep both ears in the mix even for a port at the edge of the screen.
+  return .68 * Math.max(-1, Math.min(1, (x - 50) / 50));
+}
+
 export type Channel = "effects" | "sea";
 export type Volumes = Record<Channel, number>;
 export const defaults: Volumes = { effects: 88, sea: 75 };
@@ -25,9 +33,10 @@ export class Signal {
   private ready = false;
   private generation = 0;
   private starting?: Promise<void>;
-  private pending?: { cue: Cue; at: number };
+  private pending?: { cue: Cue; at: number; position?: SoundPosition };
   private samples = new Map<Sample, AudioBuffer>();
   private effects = new Set<AudioBufferSourceNode>();
+  private panners: { node: StereoPannerNode; busy: boolean }[] = [];
   private waves = new Set<AudioBufferSourceNode>();
   private last = new Map<Cue, { at: number; variant: number }>();
   private seaTime = 0;
@@ -94,7 +103,7 @@ export class Signal {
       }
       const pending = this.pending;
       this.pending = undefined;
-      if (pending && performance.now() - pending.at < 250) this.play(pending.cue);
+      if (pending && performance.now() - pending.at < 250) this.play(pending.cue, pending.position);
     } catch {
       if (generation === this.generation) this.unavailable();
     }
@@ -131,6 +140,7 @@ export class Signal {
     this.pending = undefined;
     this.last.clear();
     stop(this.effects);
+    for (const slot of this.panners) slot.busy = false;
   }
 
   /** Rendering may call this repeatedly. A silent game allocates nothing. */
@@ -214,7 +224,31 @@ export class Signal {
     return this.activate();
   }
 
-  private start(ctx: AudioContext, name: Sample, loop: boolean, bus: GainNode, rate = 1) {
+  // At most one panner per live voice. Never move a previous sound when
+  // scheduling a new one, including a second boat in mid-crossing.
+  private spatial(ctx: AudioContext, point: SoundPosition, duration: number) {
+    if (!Number.isFinite(point.x) || !ctx.createStereoPanner) return;
+    try {
+      let slot = this.panners.find(p => !p.busy);
+      if (!slot) {
+        slot = { node: ctx.createStereoPanner(), busy: false };
+        slot.node.connect(this.buses!.effects);
+        this.panners.push(slot);
+      }
+      const now = ctx.currentTime, param = slot.node.pan;
+      const from = Number.isFinite(point.fromX) ? point.fromX! : point.x;
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(pan(from), now);
+      if (from !== point.x) param.linearRampToValueAtTime(pan(point.x), now + Math.min(.24, duration * .68));
+      slot.busy = true;
+      return slot;
+    } catch {
+      // Older WebViews can support AudioBufferSource but lack stereo panning.
+      return;
+    }
+  }
+
+  private start(ctx: AudioContext, name: Sample, loop: boolean, bus: GainNode, rate = 1, point?: SoundPosition) {
     let buffer = this.samples.get(name);
     if (!buffer) {
       buffer = synthesize(ctx, name);
@@ -225,8 +259,10 @@ export class Signal {
     source.buffer = buffer;
     source.loop = loop;
     source.playbackRate.value = rate;
-    source.connect(bus);
+    const slot = point && this.spatial(ctx, point, buffer.duration / rate);
+    source.connect(slot?.node ?? bus);
     source.onended = () => {
+      if (slot) slot.busy = false;
       sources.delete(source);
       source.disconnect();
     };
@@ -236,24 +272,27 @@ export class Signal {
     return source;
   }
 
-  play(cue: Cue) {
+  play(cue: Cue, position?: SoundPosition) {
     if (!this.enabled || this.hidden) return;
     if (!this.ready || this.ctx?.state !== "running") {
       // One short grace period for the first gesture, never a backlog after pause.
-      if (this.starting) this.pending = { cue, at: performance.now() };
+      if (this.starting) this.pending = { cue, at: performance.now(), position };
       return;
     }
     const at = this.ctx.currentTime;
     const last = this.last.get(cue);
     if (last && at - last.at < .045) return;
     if (this.effects.size >= 4) {
-      if (!["win", "chapter", "seal", "error", "collision", "tide"].includes(cue)) return;
-      stop(this.effects);
+      if (!["win", "chapter", "seal", "radio", "rescue", "error", "collision", "tide"].includes(cue)) return;
+      this.stopEffects();
     }
     try {
       const variant = last ? (last.variant + 1) % 4 : 0;
       this.last.set(cue, { at, variant });
-      this.start(this.ctx, cue, false, this.buses!.effects, [1, .949, 1.044, .978][variant]);
+      // A lower, heavier hull for B and a lighter one for C. Reuse PCM.
+      const hull = position?.boat === "B" ? .885 : position?.boat === "C" ? 1.125 : 1;
+      const rate = hull * [1, .949, 1.044, .978][variant];
+      this.start(this.ctx, cue, false, this.buses!.effects, rate, position);
     } catch {
       // A broken audio device must never interrupt stamping or saving.
       this.unavailable();

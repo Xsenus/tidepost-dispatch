@@ -1,4 +1,4 @@
-"""Run after npm run build. Verify the game's 20 event sounds in headless Chromium."""
+"""Run after npm run build. Verify the game's 23 event sounds in headless Chromium."""
 import argparse
 import json
 import os
@@ -17,15 +17,21 @@ MILLISECONDS = {
     "delivery": 490, "win": 735, "error": 205, "rewind": 180,
     "wait": 148, "plot": 164, "hint": 298, "pause": 132, "speed": 168,
     "contract": 310, "collision": 312, "tide": 400, "chapter": 988,
-    "expedition": 469, "seal": 856,
+    "expedition": 469, "seal": 856, "radio": 620, "rescue": 940, "erase": 157,
 }
 CLIPS = """
 (() => {
   const proto = AudioBufferSourceNode.prototype;
-  const start = proto.start;
+  const {start, connect} = proto;
+  const routes = new WeakMap();
+  proto.connect = function(node, ...args) {
+    if (node instanceof StereoPannerNode) routes.set(this, node.pan);
+    return connect.call(this, node, ...args);
+  };
   const clips = window.audioProbe.clips = [];
   proto.start = function(...args) {
     if (!this.loop) {
+      window.audioProbe.pan = routes.get(this);
       const samples = this.buffer.getChannelData(0);
       if (!samples.some(s => Math.abs(s) > .01)) throw Error("Silent cue");
       clips.push(Math.round(1000 * this.buffer.duration));
@@ -66,15 +72,17 @@ def check(page, base):
     seen = set()
 
     def check_action(action, *expected):
-        if action.startswith("TP-"):
+        if isinstance(action, tuple):
+            page.locator(action[0]).select_option(action[1])
+        elif action.startswith("TP-"):
             open_contract(page, action)
         elif action == "run-pause":
             # Use a single task so no timer tick can intervene.
             page.locator("#run").evaluate("button => { button.click(); button.click(); }")
         else:
             page.locator(action).click()
-        page.wait_for_function("audioProbe.clips.length > 0 && audioProbe.active === 0",
-                               timeout=10000)
+        page.wait_for_function("n => audioProbe.clips.length >= n && audioProbe.active === 0",
+                               arg=len(expected), timeout=10000)
         actual = page.evaluate("audioProbe.clips.splice(0)")
         assert actual == [MILLISECONDS[name] for name in expected], (action, expected, actual)
         seen.update(expected)
@@ -87,9 +95,15 @@ def check(page, base):
     check_action("#undo", "rewind")
     for port in ("H", "D"):
         check_action(f"#map [data-open][data-port={port}]", "plot")
+    check_action(("#move-1", ""), "erase")
+    check_action("#undo", "rewind")
     check_action("run-pause", "start", "pause")
     check_action("#step", "step")
+    # The first crossing ends in the middle of the chart. The second
+    # reaches the lighthouse on the right.
+    assert page.evaluate("Math.abs(audioProbe.pan.value) < .1")
     check_action("#step", "chapter")
+    assert page.evaluate("audioProbe.pan.value > .25")
     for level, sounds in (
         ("TP-0002", ("step", "tide")),
         ("TP-0003", ("step", "step", "error")),
@@ -106,7 +120,13 @@ def check(page, base):
     for name in ("step", "step", "step", "step", "seal"):
         check_action("#step", name)
     assert page.locator("#trip-finish").is_visible()
-    assert seen == set(MILLISECONDS) and len(set(MILLISECONDS.values())) == 20
+    check_action("#sos", "radio")
+    # SOS 1 contains a repeated order on tick 1 of the trip to Yar.
+    page.locator('#radio-orders [data-boat="A"][data-tick="1"]').click()
+    check_action(("#radio-command", ""), "erase")
+    check_action("#radio-run", "start", "step", "step", "rescue")
+    assert page.locator("#radio-next").is_visible()
+    assert seen == set(MILLISECONDS) and len(set(MILLISECONDS.values())) == 23
     assert page.evaluate("audioProbe.devices === 1 && !audioProbe.loops && !audioProbe.active")
     assert not errors, errors
 
@@ -120,4 +140,4 @@ if __name__ == "__main__":
     handler = partial(Handler, directory=args.dist.resolve())
     with sandbox_resources(handler, args.channel) as (origin, browser, context):
         check(context.new_page(), origin)
-        print(f"PASS Chromium {browser.version}: 20 distinct cues, no live sources at the end")
+        print(f"PASS Chromium {browser.version}: 23 distinct cues, no live sources at the end")

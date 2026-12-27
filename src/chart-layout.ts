@@ -157,19 +157,27 @@ export interface BoatPose {
   reverse: boolean;
 }
 
-export function poses(level: Level, map: Layout, frame: Frame): BoatPose[] {
+export function poses(level: Level, map: Layout, frame: Frame, previous: BoatPose[] = []): BoatPose[] {
   const fleet: BoatPose[] = [];
   const scale = Math.max(1, map.size);
-  // Reserve docks before placing moving boats, regardless of play order.
+  // A berth remains reserved while its occupant is waiting. In particular,
+  // delivering to a relay must not send an idle boat sliding across the island.
+  const spacing = (level.boats.length === 3 ? 32 : 26) * scale;
   for (const hull of frame.hulls) {
-    if (!hull.port) continue;
+    const docked = previous.find(p => p.hull.id === hull.id && hull.port && p.hull.port === hull.port);
+    if (docked) fleet.push({ ...docked, hull });
+  }
+  for (const hull of frame.hulls) {
+    if (!hull.port || fleet.some(p => p.hull === hull)) continue;
     const [x, y] = map.point(hull.port);
-    const neighbors = frame.hulls.filter(h => h.port === hull.port);
-    const side = neighbors.length === 1 ? (x < 250 ? -1 : 1)
-      : neighbors.length === 2 ? (neighbors[0] === hull ? -1 : 1)
-      : neighbors.indexOf(hull) - 1;
-    const offset = neighbors.length === 3 ? 32 : 26;
-    fleet.push({ hull, x: x + side * offset * scale, y: y + (side ? 2 : -6), reverse: side > 0 });
+    const from = previous.find(p => p.hull.id === hull.id);
+    const receiver = level.boats.find(b => b.id === hull.id)!.from;
+    const prefer = from ? (from.x < x ? -1 : 1) : receiver || x >= 250 ? 1 : -1;
+    const free = [prefer, -prefer, 0].filter(n =>
+      !fleet.some(p => p.hull.port === hull.port && p.x === x + n * spacing));
+    const side = free.find(n => !fleet.some(p =>
+      Math.abs(p.x - x - n * spacing) < 30 * scale && Math.abs(p.y - y) < 32 * scale)) ?? free[0];
+    fleet.push({ hull, x: x + side * spacing, y: y + (side ? 2 : -6), reverse: side > 0 });
   }
   // Independent lanes may cross on exactly the same tick (TP-0217). Prefer
   // nearby positions along this same lane before separating the hulls sideways.

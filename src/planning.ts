@@ -1,4 +1,4 @@
-import { simulate, type Level, type Frame, type Plan, type Lane } from "./core.ts";
+import { simulate, type Level, type Frame, type Plan, type Lane, type Run } from "./core.ts";
 
 export function canSail(lane: Lane, period: number, tick: number) {
   for (let j = 0; j < lane.length; j++)
@@ -32,9 +32,18 @@ export function departures(level: Level, plan: Plan, frame: Frame, boat: string)
   return result;
 }
 
+// A partial simulation stops just before departures at the requested tick.
+// A missed deadline and a completed delivery are already known at arrival.
+export function atTick(full: Run, cursor: number): Run {
+  const last = full.frames.length - 1;
+  const tick = Math.max(0, Math.floor(cursor));
+  if (tick > last || (tick === last && (!full.problem || full.problem.code === "late"))) return full;
+  return { status: "planned", frames: full.frames.slice(0, tick + 1) };
+}
+
 /** A map edit previews the next decision without awarding a completion stamp. */
-export function forecast(level: Level, plan: Plan, cursor: number, boat: string) {
-  const run = simulate(level, plan, cursor);
+export function forecast(level: Level, plan: Plan, cursor: number, boat: string, full?: Run) {
+  const run = full ? atTick(full, cursor) : simulate(level, plan, cursor);
   const frame = run.frames.at(-1)!;
   const options = run.status === "planned" ? departures(level, plan, frame, boat) : new Map<string, number>();
   return { frame, options, problem: run.problem, ready: run.status === "won" };
