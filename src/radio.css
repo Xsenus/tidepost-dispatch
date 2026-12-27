@@ -220,3 +220,45 @@ html:has(#radio-room[open]) { overflow: hidden }
 @media (forced-colors: active) {
   .order-grid [aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -4px }
 }
+
+/* A pocket watch and punched dispatch slips for the captain's shift. */
+#shift-open { color: #6a3018; background: #ffdfa1; border-color: #dbab63 }
+#shift-open:hover { background: #ffce72 }
+#shift-clock { display: none; width: 31%; max-width: 135px; flex: none }
+#radio-room[data-shift] #wireless { display: none }
+#radio-room[data-shift] #shift-clock { display: block }
+#radio-room[data-shift] #radio-label { white-space: normal }
+#radio-room[data-shift] .radio-mast { background: #523029 }
+#radio-room[data-shift] .telegram {
+  background: repeating-linear-gradient(0deg,#864f230d 0 1px,transparent 1px 19px),#ffedc4;
+  border-color: #c78843;
+}
+#radio-room[data-shift] .order-grid [data-slip]:not([data-error]) {
+  background: #ffedb9;
+  border-color: #b86d1a;
+  color: #733c16;
+}
+#shift-cards { display: grid; gap: 6px; margin: 12px 0 }
+#shift-cards label {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(96px,34%); align-items: center;
+  gap: 6px; padding: 3px 4px 3px 13px; border-radius: 6px;
+  background: radial-gradient(circle at left center,#b77a3a 0 5px,transparent 5.5px),#ffe9b6;
+  border: 1px dashed #b77a3a; font-size: 14px; font-weight: 650;
+  color: #633419; overflow-wrap: anywhere;
+}
+#shift-cards label[data-set] {
+  background: radial-gradient(circle at left center,#15655f 0 5px,transparent 5.5px),#e0f2e9;
+  color: #144945; border-color: #498b7d; border-style: solid;
+}
+#shift-cards select { min-width: 0; padding-inline: 6px; font-size: 16px; min-height: 44px; width: 100% }
+#shift-hand { transform-origin: 0 0; transform-box: view-box }
+@media (prefers-reduced-motion: no-preference) {
+  #shift-hand { transition: transform .26s cubic-bezier(.25,.76,.38,1.24) }
+  #shift-cards label { animation: unfold .17s ease-out }
+}
+@media (max-width: 715px) {
+  .log-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .log-tabs button { min-width: 0; padding-inline: 4px; overflow-wrap: anywhere }
+  #shift-open { grid-column: span 2 }
+  #shift-clock { width: 25% }
+}

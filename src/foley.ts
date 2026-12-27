@@ -514,6 +514,10 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       ring(167, 627, 793, .047);
       ring(165, 348, 1857, .027);
       wash(231, 543, .12, .44, .061, [0, .47, 1, .37, .56, 0]);
+      // The pennant catches twice in the wind. Its shackle taps the mast.
+      wash(392, 263, .14, .57, .058, [0, .43, .91, .25, .48, .11, 0]);
+      wash(556, 173, .27, .75, .052, [0, 1, .34, .59, .17, 0]);
+      ring(638, 128, 314, .047, 182);
       break;
     case "win":
       // The thud of the postmark, paper and a brass counter bell.
@@ -530,6 +534,10 @@ export function synthesize(ctx: AudioContext, name: Sample) {
     case "tide":
       wash(0, 389, .13, .5, .109, [0, .4, 1, .8, .4, 0]);
       ring(35, 279, 461, .087, 207);
+      // A buoy nudges the boom, then a drop falls from the chain.
+      ring(174, 174, 193, .048, 113);
+      wash(186, 134, .072, .39, .043, [0, 1, .32, .58, 0]);
+      ring(271, 117, 389, .036, 968);
       break;
     case "error":
       ring(0, 125, 237, 0.135, 155);

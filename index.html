@@ -595,7 +595,7 @@
       </dialog>
       <dialog id="radio-room" aria-labelledby="radio-label">
         <div class="radio-mast">
-          <h2 id="radio-label">Радиограммы <b>SOS</b></h2>
+          <h2 id="radio-label"><span>Радиограммы <b>SOS</b></span><span hidden>Капитанская <b>смена</b></span></h2>
           <span id="rescued"></span>
           <button id="radio-close" aria-label="Вернуться в кампанию">×</button>
         </div>
@@ -612,6 +612,23 @@
                   <b id="radio-series"></b>
                   <p id="radio-letter"></p>
                 </div>
+                <svg id="shift-clock" viewBox="0 0 154 116" aria-hidden="true">
+                  <path d="m26 94 105 1 7 8H17Z" fill="#874427" opacity=".23"/>
+                  <g transform="rotate(-9 65 58)">
+                    <rect x="8" y="21" width="101" height="73" rx="5" fill="#ae5039"/>
+                    <rect x="12" y="18" width="99" height="71" rx="4" fill="#fff9dc" stroke="#c28a55" stroke-width="2"/>
+                    <path d="m14 23 46 36 48-36" fill="#f9cc80" stroke="#bd753b" stroke-width="2"/>
+                    <circle cx="59" cy="54" r="12" fill="#bd462a"/><path d="m53 53 5 5 7-9" stroke="#fff5bd" fill="none" stroke-width="3"/>
+                  </g>
+                  <g transform="translate(101 61)">
+                    <circle cy="-37" r="10" fill="none" stroke="#8e4b30" stroke-width="5"/>
+                    <circle r="39" cy="3" fill="#803f28"/><circle r="37" fill="#fcc766" stroke="#ad632a" stroke-width="3"/>
+                    <circle r="30" fill="#113e4b"/><circle r="26" fill="none" stroke="#ffe19c" stroke-width="3" stroke-dasharray="2 11.61"/>
+                    <g id="shift-hand" stroke="#fff0c9" stroke-width="4" stroke-linecap="round"><path d="M0 0v-19"/></g>
+                    <path d="M0 0l12 5" stroke="#ffb452" stroke-width="5" stroke-linecap="round"/>
+                    <circle r="4" fill="#ef7643" stroke="#ffdc86"/>
+                  </g>
+                </svg>
                 <svg id="wireless" viewBox="0 0 150 116" aria-hidden="true">
                   <path fill="#735435" opacity=".2" d="M18 103q51-13 128-2l-43 9H28Z"/>
                   <g stroke="#253f41" stroke-width="2.5" stroke-linejoin="round">
@@ -642,10 +659,14 @@
               <div id="radio-missions"></div>
             </div>
             <div class="radio-desk">
-              <h3>Исправьте один приказ</h3>
-              <p class="radio-rule">Выберите ячейку и измените порт или назначьте постой. Новая правка заменит предыдущую.</p>
+              <h3 id="shift-title" hidden>Верните время отправления</h3>
+              <p id="shift-rule" class="radio-rule" hidden>Укажите такт на каждой карточке. Если две карточки одной лодки претендуют на один такт, они обменяются местами.</p>
+              <h3 id="sos-title">Исправьте один приказ</h3>
+              <p id="sos-rule" class="radio-rule">Выберите ячейку и измените порт или назначьте постой. Новая правка заменит предыдущую.</p>
+              <div id="shift-cards" hidden></div>
               <div id="radio-orders" class="order-grid" role="group" aria-label="Переданное расписание"></div>
               <div class="radio-edit">
+                <button id="shift-undo" hidden>Отменить</button>
                 <label for="radio-command" id="radio-caption"></label>
                 <select id="radio-command"></select>
                 <button id="radio-reset">Сброс</button>
@@ -672,6 +693,7 @@
           <button id="school" aria-pressed="false">Школа штурмана</button>
           <button id="trips" aria-pressed="false">Экспедиции</button>
           <button id="unison" aria-pressed="false">В один такт</button>
+          <button id="shift-open" aria-haspopup="dialog" aria-controls="radio-room">Капитанская смена</button>
         </div>
         <section id="race-page" hidden aria-label="В один такт">
           <div class="race-hero">

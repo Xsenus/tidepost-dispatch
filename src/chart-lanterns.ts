@@ -82,6 +82,9 @@ export function lanternAtPort(id: keyof typeof windows, [x, y]: Point, scale: nu
   return `<g data-windows="${id}" transform="translate(${x} ${y}) scale(${scale})" fill="#fff996">
     <ellipse cy="-8" rx="18" ry="14" fill="url(#oil-light)" opacity=".63"/>
     ${windows[id]}
+    <circle cx="-26" cy="-5" r="8" fill="url(#oil-light)"/>
+    <path d="M-27-6h2v2h-2Z" fill="#fffce2"/>
+    <path d="M-30 11h7m-5 2h3" fill="none" stroke="#ffdc68" stroke-width="1.3" stroke-linecap="round"/>
     <use href="#quay-lamp" x="21" y="-1"/>
     <path fill="#ffcc55" d="M16 8L25 7 22 9 13 10ZM18 11h7l-6 1Z"/>
   </g>`;

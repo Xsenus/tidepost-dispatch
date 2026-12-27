@@ -67,6 +67,17 @@ function definitions(region: number, storm: boolean) {
       <path fill="#4c6263" d="M-9 1l4-5 4 2 4-5 5 2 2 5-6 2Z"/>
       <path fill="#b9b49a" d="M-9 1l4-5 3 2-4 3M-1-2l4-5 5 2-4 1-2 4-4 1Z"/>
     </g>
+    <g id="pier-light" stroke-linejoin="round">
+      <path d="M-30 5h7l3 2h-9Z" fill="#482f35" opacity=".6"/>
+      <path d="M-28 5l.6-8h2.8l.6 8Z" stroke="#522f2c" fill="#fff3be"/>
+      <path d="M-27.6 0l3-2v2l-3 2ZM-28 4l3.5-2v2l-2 1H-28Z" fill="#d0442b"/>
+      <path d="M-28-3v-4h4v4Zm-1-4 3-3 3 3Z" fill="#713935" stroke="#402936" stroke-width=".8"/>
+      <path d="M-27.5-6.5h3v3h-3Z" fill="#ffcf52"/><path d="M-27-6v2" stroke="#fff9d8"/>
+    </g>
+    <g id="landing-crest">
+      <path d="M31 11Q36 8 34 1L37 5 40 2Q40 9 31 11Z" fill="#94f6ef" stroke="none"/>
+      <path d="M32 10Q38 8 39 5M34-3l-1-2M38 0l1-2M29 12h2" stroke-width="1.7"/>
+    </g>
     <g id="port-halo" fill="none" stroke-linecap="round">
       <path d="M-35-4Q-41 6-24 13M24 13Q41 6 35-4M-28-11Q-23-15-12-16M12-16Q23-15 28-11" stroke="#673711" stroke-width="4.2" opacity=".7"/>
       <path d="M-35-4Q-41 6-24 13M24 13Q41 6 35-4M-28-11Q-23-15-12-16M12-16Q23-15 28-11" stroke-width="2.2"/>
@@ -307,6 +318,7 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
         <g data-landing="" opacity="0" fill="none" stroke="#fffcd4" stroke-linecap="round">
           <path d="M-35 0q0 9 15 13m7 2 7 1m17 0q19-3 22-13" stroke-width="2"/>
           <path d="M-41 3q1 4 5 7m-3 3 9 4m57-2 6-2m3-3 4-6M-36-4l-3-4m73 5 3-5"/>
+          <use href="#landing-crest"/><use href="#landing-crest" transform="scale(-1 1)"/>
         </g>
         <use href="#shore"/>
         ${coast(variant)}
@@ -315,6 +327,7 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
         <use href="#pine" transform="translate(${variant === 0 ? -14 : -20},0) scale(.72)"/>
         <use href="#rocks" transform="translate(-17,4) scale(.64)"/>
         ${buildings[building]}
+        <use href="#pier-light"/>
         <path d="M-21 5h3m7 3h4m-15-1h1m25 1h3" stroke="#fffbd1" stroke-linecap="round"/>
       </g>
       <g transform="translate(0,${labels[i].y - y})">

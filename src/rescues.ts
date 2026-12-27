@@ -8,7 +8,7 @@ export interface Rescue {
 
 // Only the damaged transmissions ship in the game. Each row is one boat
 // (A, B, C), one character per tick. A dash is an empty timetable cell.
-function radio(number: number, message: string, ...rows: string[]): Rescue {
+export function radio(number: number, message: string, ...rows: string[]): Rescue {
   const plan = Object.fromEntries(rows.map((row, i) => [
     "ABC"[i], Array.from(row, ch => ch === "-" ? "" : ch),
   ]));

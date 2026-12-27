@@ -75,7 +75,10 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
   const sparse = level.ports.length <= 3 && level.ports.every(p => map.point(p.id)[1] < 137);
   const { shoals, ports } = scenery(level, map, Number(series), day);
   const closed = map.barrier ? ". " + map.barrier.label : "";
-  return `<svg${map.barrier ? ` data-storm="${map.barrier.lane}"` : homeward ? ' data-homeward=""' : ""} viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) + closed}" font-family="system-ui,sans-serif">
+  // Seed the first redraw with the exact strings used for the initial SVG.
+  const routeInk = lanes(level, map, frame.tick, fleet, legs, problem);
+  const vesselInk = boats(level, frame, fleet, map, active, problem);
+  const markup = `<svg${map.barrier ? ` data-storm="${map.barrier.lane}"` : homeward ? ' data-homeward=""' : ""} viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) + closed}" font-family="system-ui,sans-serif">
     <style>
       [data-port]:not([data-open]) [data-tip] { display: none }
       [data-port][data-goal] rect { fill: #852f29; stroke: #ffde95; stroke-width: 1.4 }
@@ -99,18 +102,19 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
     ${map.stamp === undefined || sparse || map.barrier ? "" : `<text x="${map.stamp}" y="242" text-anchor="end" fill="#dbf4e7" font-size="10">АРХ. ${series}</text>`}
     ${map.barrier ? barrierInk(map.barrier) : ""}
     <g data-approach="" pointer-events="none" stroke-linecap="round"></g>
-    <g data-routes="" fill="none" stroke-linecap="round">${lanes(level, map, frame.tick, fleet, legs, problem)}</g>
+    <g data-routes="" fill="none" stroke-linecap="round">${routeInk}</g>
     ${ports}
-    <g data-fleet="" pointer-events="none">${boats(level, frame, fleet, map, active, problem)}</g>
+    <g data-fleet="" pointer-events="none">${vesselInk}</g>
     <g data-time="" pointer-events="none"></g>
   </svg>`;
+  return { markup, routeInk, vesselInk };
 }
 
 export function chart(level: Level, frame: Frame, problem?: Problem, active?: string, draft?: Plan,
   storm?: StormChart, homeward = false): string {
   const map = chartLayout(level, storm);
   const day = storm ? undefined : lighting(map, Number(chapter(level.id).number), level.horizon, frame.tick, homeward);
-  return sheet(level, map, frame, poses(level, map, frame), itinerary(level, draft, active), problem, active, day);
+  return sheet(level, map, frame, poses(level, map, frame), itinerary(level, draft, active), problem, active, day).markup;
 }
 
 interface Scene {
@@ -331,10 +335,11 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     const map = chartLayout(level, storm);
     const fleet = poses(level, map, frame);
     const day = storm ? undefined : lighting(map, Number(chapter(level.id).number), level.horizon, frame.tick, homeward);
-    container.innerHTML = sheet(level, map, frame, fleet, legs, problem, active, day);
+    const { markup, routeInk, vesselInk } = sheet(level, map, frame, fleet, legs, problem, active, day);
+    container.innerHTML = markup;
     const svg = container.querySelector("svg")!;
     scene = {
-      level, storm, homeward, map, fleet, tick: frame.tick, svg, animations: [], motion: new Map(),
+      level, storm, homeward, map, fleet, tick: frame.tick, svg, routeInk, vesselInk, animations: [], motion: new Map(),
       light: day && lightCycle(svg, day),
       fauna: svg.querySelector("[data-fauna]"),
       routes: svg.querySelector("[data-routes]")!, vessels: svg.querySelector("[data-fleet]")!,
