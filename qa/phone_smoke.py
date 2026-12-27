@@ -77,18 +77,25 @@ def rotate(page, w, h):
     overflow = page.evaluate("""async () => {
       const items = [document.documentElement, ...document.querySelectorAll(
         'dialog[open],dialog[open] #helm,dialog[open] .departures, .deck-links')];
-      const metric = e => [e.id || e.className || e.tagName, e.clientWidth, e.scrollWidth];
+      const metric = e => [e.id || e.className || e.tagName, e.clientWidth, e.scrollWidth,
+        Math.round(e.getBoundingClientRect().right)];
       const overflowing = e => e.scrollWidth > e.clientWidth + 1;
       for (let i = 0; i < 8 && items.some(overflowing); ++i)
         await new Promise(resolve => requestAnimationFrame(resolve));
       const issues = items.filter(overflowing);
       return issues.map(e => {
-        const right = e === document.documentElement ? innerWidth : e.getBoundingClientRect().right;
+        const right = e === document.documentElement ? e.clientWidth : e.getBoundingClientRect().right;
         return [metric(e), ...Array.from(e.querySelectorAll('*')).filter(n =>
-          n instanceof HTMLElement && n.getBoundingClientRect().right > right + 1).slice(0, 8).map(metric)];
+          n instanceof HTMLElement && n.clientWidth &&
+          (n.getBoundingClientRect().right > right + 1 || n.scrollWidth > n.clientWidth + 1)
+        ).slice(0, 24).map(metric)];
       });
     }""")
-    assert not overflow, (w, h, overflow)
+    if overflow:
+        details = page.evaluate("""() => [innerWidth, innerHeight, visualViewport.width, visualViewport.scale,
+          ...Array.from(document.querySelectorAll('body,.wrap,.top,.workbench,.right-deck,dialog[open]'),
+            e => [e.id || e.className || e.tagName,e.clientWidth,e.scrollWidth,e.getBoundingClientRect().right])]""")
+        raise AssertionError((w, h, overflow, details))
 
 
 def touch(browser, url, captures, offline=None):
