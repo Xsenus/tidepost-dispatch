@@ -244,7 +244,11 @@
             </section>
           </div>
           <label class="timeline" id="timeline">
-            <span>Прогноз</span><input id="seek" aria-label="Такт прогноза" type="range" min="0" step="1" value="0"/>
+            <span>Прогноз</span>
+            <span class="signal-track">
+              <span id="course-band" class="signal-band" aria-hidden="true"></span>
+              <input id="seek" aria-label="Такт прогноза" type="range" min="0" step="1" value="0"/>
+            </span>
             <span id="seek-time"></span>
           </label>
           <button id="show-orders" aria-controls="order-panel" aria-expanded="false">
@@ -504,8 +508,12 @@
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg>
               </button>
             </div>
+            <div id="watch-crews"></div>
             <div id="storm-map"></div>
-            <div id="beacon-band" role="group" aria-label="Сигналы маяков по тактам" hidden></div>
+            <div class="signal-track">
+              <div id="beacon-band" class="signal-band" aria-hidden="true"></div>
+              <input id="storm-seek" aria-label="Такт прогноза" type="range" min="0" step="1" value="0"/>
+            </div>
             <div class="storm-controls">
               <button id="storm-run" class="primary">Пуск</button>
               <button id="storm-step">Шаг</button>
@@ -518,6 +526,14 @@
               <button id="storm-next" hidden>Следующий рейс</button>
               <button id="storm-fix" hidden>К приказу</button>
             </div>
+            <button id="storm-record" type="button" hidden aria-pressed="false">
+              <svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none">
+                <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="2" stroke-dasharray="2 1"/>
+                <circle cx="18" cy="18" r="13" stroke="currentColor"/>
+                <path d="M12 12h12v10H12zM12 12l6 6 6-6M3 26q5-4 10 0t10 0 10 0" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+              <span><strong>Первая победа</strong><small></small></span><b>Смотреть</b>
+            </button>
             <details id="storm-tides">
               <summary>Окна прилива и движение лодок</summary>
               <label for="storm-channel">Пролив</label>
@@ -533,7 +549,7 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V3l15 2-5 5 5 5-15-2"/></svg>
               <div><strong id="storm-pass"></strong><p id="storm-cause"></p></div>
             </div>
-            <div id="storm-fleet" role="group" aria-label="Выбрать лодку"></div>
+            <div id="desk-crews"><div id="storm-fleet" role="group" aria-label="Выбрать лодку"></div></div>
             <div class="relays" id="storm-relays" hidden role="group" aria-label="Передачи писем"></div>
             <div id="storm-guide">
               <button id="storm-tip" aria-expanded="false" aria-controls="storm-hint">Подсказка</button>

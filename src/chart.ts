@@ -6,6 +6,7 @@ import { coursePreview, flagInk, pennant, previewInk } from "./chart-preview.ts"
 import { shoreEffects } from "./chart-weather.ts";
 import { crossing, underway, type Sample } from "./chart-motion.ts";
 import { cargo, sender, marker, mailOffset, placeMail, mailDescription, mailSymbols, letterFlight, stamping } from "./chart-mail.ts";
+import { salute, lightSignals } from "./chart-signals.ts";
 import { lanes, traffic } from "./chart-gates.ts";
 import { chapter } from "./levels.ts";
 import { ocean, scenery } from "./chart-art.ts";
@@ -44,6 +45,7 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
   // Seed the first redraw with the exact strings used for the initial SVG.
   const vesselInk = boats(level, frame, fleet, map, active, problem);
   const { routeInk, signs } = lanes(level, map, frame.tick, fleet, legs, problem);
+  const signalInk = salute(frame, map, fleet);
   const markup = `<svg${map.barrier ? ` data-storm="${map.barrier.lane}"` : homeward ? ' data-homeward=""' : ""} viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) + traffic(level, frame) + closed}" font-family="system-ui,sans-serif">
     <style>
       [data-port]:not([data-open]) [data-tip] { display: none }
@@ -61,6 +63,7 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
     ${ocean(Number(series), sparse, map, day)}
     ${map.pool ? wildlife((Number(series) - 1) % 8, map.pool, fleet.some(p => nearby(map.pool!, Math.max(1, map.size), p))) : ""}
     ${shoals}
+    <g data-sky-signals="">${signalInk}</g>
     ${map.title === undefined ? "" : `<g>
       <path transform="translate(${map.title},15)" d="M-7 4l4-4h133l4 4v11l-4 4H-3l-4-4Z" fill="#113746" stroke="#f9dfa2" opacity=".92"/>
       <text x="${map.title}" y="29" fill="#fff6cf" font-size="10" letter-spacing="2">${map.barrier ? "ШТОРМОВАЯ ВАХТА" : homeward ? "ОБРАТНАЯ ПОЧТА" : "ПОРТОВАЯ СЛУЖБА"}</text>
@@ -73,7 +76,7 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
     <g data-fleet="" pointer-events="none">${vesselInk}</g>
     <g data-time="" pointer-events="none"></g>
   </svg>`;
-  return { markup, routeInk, vesselInk, signs };
+  return { markup, routeInk, vesselInk, signs, signalInk };
 }
 
 export function chart(level: Level, frame: Frame, problem?: Problem, active?: string, draft?: Plan,
@@ -107,6 +110,7 @@ interface Scene {
     layers: Element[];
     animations: Animation[];
   };
+  signalInk: string;
   routeInk?: string;
   vesselInk?: string;
   breeze?: ReturnType<typeof shoreEffects>;
@@ -213,6 +217,7 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
       { transform: fast ? "scale(1.16)" : "scale(1.5)", opacity: 0 },
     ], { duration, direction: opening ? "normal" : "reverse" });
   }
+  if (scene.signalInk) lightSignals(svg.querySelector("[data-sky-signals]")!, duration, scene.animations);
   const docking = new Set<string>();
   for (const pose of fleet) {
     const { hull, x, y } = pose;
@@ -290,6 +295,7 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
   storm?: StormChart, homeward = false) {
   const legs = itinerary(level, draft, active, full);
   let scene = scenes.get(container);
+  let pulse = false;
   if (scene?.pointing) clearPoint(scene);
   const motion = duration > 0 && !document.hidden && !container.closest("[inert]") && !!container.animate &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -299,11 +305,11 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     const map = chartLayout(level, storm);
     const fleet = poses(level, map, frame);
     const day = storm ? undefined : lighting(map, Number(chapter(level.id).number), level.horizon, frame.tick, homeward);
-    const { markup, routeInk, vesselInk, signs } = sheet(level, map, frame, fleet, legs, problem, active, day);
+    const { markup, routeInk, vesselInk, signs, signalInk } = sheet(level, map, frame, fleet, legs, problem, active, day);
     container.innerHTML = markup;
     const svg = container.querySelector("svg")!;
     scene = {
-      level, storm, homeward, map, signs, fleet, tick: frame.tick, svg, routeInk, vesselInk, animations: [], motion: new Map(),
+      level, storm, homeward, map, signs, fleet, tick: frame.tick, svg, signalInk, routeInk, vesselInk, animations: [], motion: new Map(),
       light: day && lightCycle(svg, day),
       fauna: svg.querySelector("[data-fauna]"),
       routes: svg.querySelector("[data-routes]")!, vessels: svg.querySelector("[data-fleet]")!,
@@ -348,6 +354,11 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     const vesselInk = boats(level, frame, scene.fleet, map, active, problem);
     const { routeInk, signs } = lanes(level, map, frame.tick, scene.fleet, legs, problem);
     scene.signs = signs;
+    const signalInk = salute(frame, map, scene.fleet);
+    if (signalInk !== scene.signalInk) {
+      svg.querySelector("[data-sky-signals]")!.innerHTML = signalInk;
+      scene.signalInk = signalInk;
+    }
     if (routeInk !== scene.routeInk) scene.routes.innerHTML = routeInk;
     if (vesselInk !== scene.vesselInk) scene.vessels.innerHTML = vesselInk;
     scene.routeInk = routeInk;
@@ -357,7 +368,8 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
     const s = Math.max(1, map.size);
     const hidden = map.pool && scene.fleet.some(p => nearby(map.pool!, s, p));
     scene.fauna?.setAttribute("opacity", hidden ? "0" : "1");
-    if (motion && advancing) {
+    pulse = motion && advancing;
+    if (pulse) {
       sail(scene, starts, duration);
       if (map.pool && !scene.fleet.some(p => !scene!.motion.has(p.hull.id) && nearby(map.pool!, s, p))) {
         const fade = dive(map.pool, s, scene.motion.values());
@@ -383,8 +395,13 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
       port.querySelector("[data-pennant]")!.innerHTML = id === goal && flag
         ? flagInk({ ...flag, x: flag.x - x, y: flag.y - y }) : "";
     }
-    if (level.exact)
-      port.toggleAttribute("data-signal", level.boats.some(b => b.goal === id && b.due === frame.tick));
+    if (level.exact) {
+      const due = level.boats.some(b => b.goal === id && b.due === frame.tick);
+      port.toggleAttribute("data-signal", due);
+      if (due && pulse) animate(scene, port.querySelector("[data-flare]"), [
+        { opacity: .25 }, { opacity: 1 }, { opacity: .6 }, { opacity: 1 },
+      ], duration * 1.12);
+    }
     port.toggleAttribute("data-goal", id === goal);
     port.toggleAttribute("data-open", destinations.includes(id));
   }

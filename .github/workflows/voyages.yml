@@ -46,8 +46,10 @@ jobs:
           echo "$RUNNER_TEMP/browser/bin" >> "$GITHUB_PATH"
       - name: Inspect tides, traffic and sound on every campaign channel
         run: python -u qa/tide_table_smoke.py --dist "$SITE" --all --captures "$RUNNER_TEMP/screens"
-      - name: Test all 32 signal schedules with touch and reduced motion
+      - name: Test all 40 signal schedules with touch and reduced motion
         run: python -u qa/beacon_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
+      - name: Seek and replay all 104 saved voyages without changing drafts
+        run: python -u qa/record_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
       - name: Play all 16 captain's logs and verify saved progress
         run: python -u qa/shift_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
       - name: Check animations, wildlife, signals and offline music
@@ -62,7 +64,7 @@ jobs:
         run: |
           python -u qa/sounding_edits.py --dist "$SITE"
           python -u qa/storm_smoke.py --dist "$SITE"
-      - name: Solve and play 1,096 maps through the pilot
+      - name: Solve and play 1,104 maps through the pilot
         run: python -u qa/sounding_smoke.py --dist "$SITE"
       - name: Replay 1,000 contracts and inspect motion on the bridge
         run: python -u qa/chart_replays.py --bridge --dist "$SITE"

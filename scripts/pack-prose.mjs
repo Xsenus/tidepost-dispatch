@@ -101,19 +101,21 @@ function packPairs(rows) {
 }
 
 export function packProse(code, tree) {
-  const batches = [], notes = [], counts = new Map(), arrays = new Map();
+  const batches = [], notes = [], counts = new Map(), dictionaries = [];
   for (const statement of tree.body) {
     const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
-    if (decl?.type === "VariableDeclaration") for (const {id, init} of decl.declarations) {
-      if (init?.type === "ArrayExpression" || init?.type === "ObjectExpression") collect(init, batches, notes);
-      // These short strings are not individually eligible as notes.
+    if (decl?.type === "VariableDeclaration") for (const {init} of decl.declarations) {
+      // Port names and chapter titles can share the word dictionary. Encode
+      // each flat list as one string instead of emitting one lookup per item.
       if (init?.type === "ArrayExpression" && init.elements.length &&
-          init.elements.every(f => typeof f?.value === "string" && /^[А-Яа-яЁё]{1,11}$/.test(f.value)))
-        arrays.set(id.name, init);
+          init.elements.every(f => typeof f?.value === "string" && /^[А-Яа-яЁё ]+$/.test(f.value))) {
+        dictionaries.push(init);
+      } else if (init?.type === "ArrayExpression" || init?.type === "ObjectExpression") {
+        collect(init, batches, notes);
+      }
     }
   }
   if (!batches.length) return;
-  const dictionaries = new Set(batches.map(b => arrays.get(b.names)).filter(Boolean));
   const word = /[А-Яа-яЁё]+/g;
   function count(text) {
     for (const w of text.match(word) ?? []) counts.set(w, (counts.get(w) ?? 0) + 1);

@@ -10,6 +10,7 @@ import { mountRelays } from "./relay.ts";
 import { fleetForecast } from "./fleet.ts";
 import { guide, crossingLabel } from "./guide.ts";
 import { debrief } from "./debrief.ts";
+import { mountBand } from "./signal-band.ts";
 import { mountTides } from "./tide-table.ts";
 import { forecast } from "./planning.ts";
 import { crossings } from "./records.ts";
@@ -40,9 +41,18 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
   const voyages = [
     { tasks: storms, charts: storms.map(stormLevel), names: watchNames, total: "watch-total", entry: "storm-open", last: -1 },
     { tasks: returns, charts: returns.map(returnLevel), names: homeNames, total: "return-total", entry: "return-open", last: -1 },
-    { tasks: beacons, charts: beacons, names: ["Первый сигнал", "Эстафета огней", "Парные огни", "Узкие воды"], total: "beacon-total", entry: "beacon-open", last: -1 },
+    { tasks: beacons, charts: beacons, names: ["Первый сигнал", "Эстафета огней", "Парные огни", "Узкие воды", "Тройной сигнал"], total: "beacon-total", entry: "beacon-open", last: -1 },
   ];
-  const band = $("beacon-band");
+  const seek = $<HTMLInputElement>("storm-seek");
+  const paintBand = mountBand(seek, $("beacon-band"));
+  const record = $("storm-record");
+  const fleet = $("storm-fleet");
+  const narrow = window.matchMedia("(max-width: 840px)");
+  function placeFleet() {
+    const host = $(narrow.matches && fleet.childElementCount > 1 ? "watch-crews" : "desk-crews");
+    if (host !== fleet.parentElement) host.append(fleet);
+  }
+  narrow.addEventListener("change", placeFleet);
   let collection = voyages[0], charts = collection.charts;
   let homeward = false;
   const parked = document.createDocumentFragment();
@@ -53,6 +63,8 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
   let phase: "plan" | "running" | "paused" | "result" = "plan";
   let level = charts[0], draft: Plan, full: Run, cell: Cell;
   let log: ReturnType<typeof book.open>;
+  // Present only while playing the first verified win on the shared chart.
+  let heldDraft: { plan: Plan; cell: Cell } | undefined;
   let calls: ReturnType<typeof fleetForecast>;
   let flags: boolean[], options = new Map<string, number>();
   const port = (id: string) => level.ports.find(p => p.id === id)!.name;
@@ -93,11 +105,12 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
 
   function controls() {
     const live = phase === "running";
+    $("storm-sounding").toggleAttribute("disabled", !!heldDraft);
     $("storm-run").textContent = live ? "Пауза" : phase === "paused" ? "Дальше" : phase === "result" ? "Повтор" : "Пуск";
     $("storm-step").toggleAttribute("disabled", phase === "result");
-    $("storm-undo").toggleAttribute("disabled", live || !past.length);
-    $("storm-redo").toggleAttribute("disabled", live || !future.length);
-    $("storm-tip").toggleAttribute("disabled", live);
+    $("storm-undo").toggleAttribute("disabled", !!heldDraft || live || !past.length);
+    $("storm-redo").toggleAttribute("disabled", !!heldDraft || live || !future.length);
+    $("storm-tip").toggleAttribute("disabled", live || !!heldDraft);
     $("storm-save").textContent = log.local() ? "Изменения остаются только в этой вкладке." : "";
     select.disabled = phase !== "plan" || cell.tick >= level.horizon;
   }
@@ -114,6 +127,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
   function close() {
     if (!room.open) return;
     pause();
+    leaveRecord();
     map.replaceChildren();
     main.append(parked);
     marker.replaceWith(mix);
@@ -138,15 +152,10 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     const task = collection.tasks[current];
     options = preview?.options ?? new Map();
     const blocked = phase === "result" ? full.problem : preview?.problem;
-    drawChart(map, level, f, blocked, cell.boat, advance ? 320 / speed : 160,
+    drawChart(map, level, f, blocked, cell.boat, advance ? 320 / speed : heldDraft ? 0 : 160,
       [...options.keys()], edit ? draft : undefined, full,
       "lane" in task ? { original: levels[task.index], lane: task.lane } : undefined, homeward);
-    if (level.exact) {
-      for (const [i, lamp] of Array.from(band.children).entries()) {
-        lamp.toggleAttribute("data-now", i === f.tick);
-        lamp.toggleAttribute("data-elapsed", i < f.tick);
-      }
-    }
+    paintBand(level, full, f.tick);
     const at = edit ? cell : { boat: cell.boat, tick: f.tick };
     showRelays(level, draft, full, f, edit);
     tides.paint(level, draft, full, cell.boat, at.tick, edit);
@@ -156,7 +165,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     $("storm-caption").textContent = boatName(cell.boat) + " · такт " + Math.min(at.tick, level.horizon - 1);
     select.value = draft[cell.boat][Math.min(at.tick, level.horizon - 1)];
     for (const [i, b] of level.boats.entries()) {
-      const btn = $("storm-fleet").children[i];
+      const btn = fleet.children[i];
       btn.setAttribute("aria-pressed", String(b.id === cell.boat));
       btn.toggleAttribute("data-delivered", f.hulls[i].arrived !== null);
     }
@@ -179,6 +188,10 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
           ? "Выдача письма с такта " + (f.tick + 1) + "." :
         level.exact ? "Цель доступна только по сигналу. Проверьте время выхода или подождите." :
         "Сейчас нет выхода. Проверьте прилив, срок и другие лодки.");
+    } else if (heldDraft) {
+      const label = phase === "result" ? "Конец записи" : "Первая победа";
+      record.querySelector("strong")!.textContent = label;
+      message("");
     } else if (phase !== "result") {
       message("Доставлено " + f.hulls.filter(h => h.arrived !== null).length + " из " + f.hulls.length);
     }
@@ -187,7 +200,10 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
 
   function choose(next: Cell) {
     pause();
-    phase = "plan";
+    if (heldDraft) {
+      tick = Math.min(next.tick, full.frames.length - 1);
+      phase = tick === full.frames.length - 1 ? "result" : "paused";
+    } else phase = "plan";
     cell = next;
     hideHint();
     paint();
@@ -222,7 +238,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     sound.play(guided ? "passage" : after ? "plot" : before ? "erase" : "wait", target ? { x: target.xy[0], boat: cell.boat } : undefined);
   }
   function undo(redo: boolean) {
-    if (phase === "running") return;
+    if (heldDraft || phase === "running") return;
     const entry = (redo ? future : past).pop();
     if (!entry) return;
     (redo ? past : future).push(entry);
@@ -242,8 +258,55 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     panel.open = false;
     select.focus();
   });
+  function leaveRecord() {
+    if (!heldDraft) return;
+    heldDraft = undefined;
+    room.removeAttribute("data-record");
+    record.setAttribute("aria-pressed", "false");
+    record.querySelector("b")!.textContent = "Смотреть";
+    record.querySelector("strong")!.textContent = "Первая победа";
+    seek.setAttribute("aria-label", "Такт прогноза");
+  }
+
+  function showRecord() {
+    const proof = book.replay(collection.tasks[current]);
+    record.hidden = !proof;
+    if (!proof) return;
+    const finish = simulate(level, proof).frames.at(-1)!.tick;
+    record.querySelector("small")!.textContent = "Такт " + finish + " · " + crossingLabel(crossings(proof, finish));
+    record.onclick = () => {
+      pause();
+      panel.open = false;
+      if (heldDraft) {
+        const held = heldDraft;
+        leaveRecord();
+        recalculate(held.plan);
+        choose(held.cell);
+      } else {
+        // Use the same chart, controls and sound clock. The draft and undo
+        // stacks stay untouched until the visitor returns to planning.
+        heldDraft = { plan: draft, cell };
+        room.setAttribute("data-record", "");
+        record.setAttribute("aria-pressed", "true");
+        record.querySelector("b")!.textContent = "К плану";
+        seek.setAttribute("aria-label", "Такт первой победы");
+        recalculate(proof);
+        phase = "result";
+        $("storm-run").click();
+      }
+      map.scrollIntoView({ block: "nearest", behavior: "instant" });
+    };
+  }
+
+  seek.oninput = () => {
+    const at = Math.min(seek.valueAsNumber, full.frames.length - 1);
+    choose({ boat: cell.boat, tick: at });
+    sound.play("scrub", passageSound(level, full.frames, at));
+  };
+
   function load(i: number, open = false) {
     pause();
+    leaveRecord();
     current = collection.last = i;
     route();
     zoom(false);
@@ -258,21 +321,9 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     } else {
       $("storm-pass").textContent = "Доставка точно по сигналу";
       sound.scene((Number(chapter(level.id).number) - 1) % 8);
-      band.replaceChildren(...Array.from({length: level.horizon + 1}, (_, t) => {
-        const lamp = document.createElement("span");
-        const due = level.boats.filter(b => b.due === t);
-        const names = due.map(b => b.id).join("");
-        if (names) {
-          lamp.dataset.ships = names;
-          lamp.title = due.map(b => boatName(b.id) + " → " + port(b.goal)).join(", ");
-        }
-        lamp.textContent = String(t);
-        lamp.setAttribute("aria-label", "Такт " + t + (names ? " · " + lamp.title : ""));
-        return lamp;
-      }));
     }
     $("storm-cause").textContent = "cause" in task ? task.cause : task.brief;
-    $("storm-fleet").replaceChildren(...level.boats.map(b => {
+    fleet.replaceChildren(...level.boats.map(b => {
       const btn = document.createElement("button");
       btn.innerHTML = boatMiniature(b.id);
       const name = document.createElement("b");
@@ -280,15 +331,21 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
       name.textContent = b.id + " · " + boatName(b.id);
       itinerary.textContent = port(b.start) + " → " + port(b.goal) + (level.exact ? " · ровно в " : " · до ") + b.due +
         (b.from ? " · от " + b.from : "");
-      btn.append(name, itinerary);
+      const goal = document.createElement("small");
+      goal.textContent = b.id + " · " + port(b.goal);
+      btn.title = itinerary.textContent;
+      btn.setAttribute("aria-label", name.textContent + " · " + itinerary.textContent);
+      btn.append(name, itinerary, goal);
       btn.onclick = () => {
         const target = calls.find(c => c.id === b.id)!;
-        choose({ boat: b.id, tick: target.tick });
+        choose({ boat: b.id, tick: heldDraft ? tick : target.tick });
         sound.play("select");
       };
       return btn;
     }));
+    placeFleet();
     log = book.open(task);
+    showRecord();
     recalculate(log.plan);
     past.length = future.length = 0;
     commands(level, select);
@@ -320,9 +377,16 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
       if (phase === "running") timer = window.setTimeout(advance, 430 / speed);
       return;
     }
+    if (heldDraft) {
+      // A replay must not write storage, change the tally, or advance to
+      // another voyage. Stay on the exact last frame until explicitly closed.
+      sound.play("win", point);
+      return;
+    }
     if (full.status === "won") {
       const fresh = !flags[current];
       book.award(collection.tasks[current], draft);
+      if (fresh) showRecord();
       progress();
       route();
       const all = flags.every(Boolean);
@@ -441,7 +505,6 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     charts = next.charts;
     homeward = next.tasks === returns;
     const exact = next.tasks === beacons;
-    band.hidden = !exact;
     room.toggleAttribute("data-beacons", exact);
     room.toggleAttribute("data-homeward", homeward);
     $("storm-title").textContent = exact ? "Огни маяков" : homeward ? "Обратная почта" : "Штормовая вахта";

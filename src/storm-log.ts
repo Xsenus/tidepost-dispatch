@@ -37,7 +37,7 @@ function read(level: Level, raw: string | null) {
 // a beacon, and a subsequent draft can never overwrite that proof.
 export function stormLog(store?: StorageIO) {
   const drafts = new Map<string, Plan>();
-  const lit = new Set<string>();
+  const lit = new Map<string, Plan>();
   const sessionOnly = new Set<string>();
 
   function saved(task: Task) {
@@ -48,20 +48,21 @@ export function stormLog(store?: StorageIO) {
       if (!raw) return false;
       const level = levelOf(task);
       const proof = read(level, raw);
-      if (proof && simulate(level, proof).status === "won") lit.add(key);
+      if (proof && simulate(level, proof).status === "won") lit.set(key, proof);
     } catch { /* Storage can be blocked. */ }
     return lit.has(key);
   }
 
   function award(task: Task, plan: Plan) {
     const level = levelOf(task);
-    if (!normalize(level, plan) || simulate(level, plan).status !== "won") return false;
+    const proof = normalize(level, plan);
+    if (!proof || simulate(level, proof).status !== "won") return false;
     const key = keyOf(task, true);
     if (saved(task)) return !sessionOnly.has(key);
-    lit.add(key);
+    lit.set(key, proof);
     try {
       if (store && store.getItem(key) === null) {
-        const raw = JSON.stringify(plan);
+        const raw = JSON.stringify(proof);
         store.setItem(key, raw);
         if (store.getItem(key) === raw) return true;
       }
@@ -109,5 +110,10 @@ export function stormLog(store?: StorageIO) {
       },
     };
   }
-  return { open, saved, award };
+  function replay(task: Task) {
+    // A visitor can watch the first win after editing or losing a later
+    // draft. Never lend the journal's own arrays to the editor.
+    return saved(task) ? normalize(levelOf(task), lit.get(keyOf(task, true))) : null;
+  }
+  return { open, saved, award, replay };
 }

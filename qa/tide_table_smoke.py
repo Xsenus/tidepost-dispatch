@@ -131,7 +131,7 @@ def traffic(page, base, width, captures):
         get("#storm-tides .lane-view").evaluate('el => el.scrollIntoView({block:"center"})')
         page.wait_for_timeout(450)
         page.screenshot(path=captures / f"traffic-{width}.png")
-    expect(get("#storm-score")).to_have_text("0 / 32")
+    expect(get("#storm-score")).to_have_text("0 / 40")
     assert not errors, errors
     print("PASS", width, "buoy tap, keyboard, both sounds, mute, bridge and occupied beacon lane")
 

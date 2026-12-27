@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Signal } from "../src/audio.ts";
-import { scenes } from "../src/foley.ts";
+import { scenes, synthesize } from "../src/foley.ts";
 import { levels } from "../src/levels.ts";
 import { simulate } from "../src/core.ts";
 import { passageSound } from "../src/position.ts";
@@ -54,9 +54,12 @@ function device(t, permission = () => Promise.resolve()) {
     }
     createStereoPanner() {
       const pan = {
-        cancelScheduledValues() { this.ramp = undefined; },
+        cancelScheduledValues() { this.ramp = undefined; this.path = []; },
         setValueAtTime(value) { this.value = value; },
-        linearRampToValueAtTime(to, at) { this.ramp = { from: this.value, to, at }; },
+        linearRampToValueAtTime(to, at) {
+          this.ramp = { from: this.value, to, at };
+          this.path.push(this.ramp);
+        },
       };
       panners.push(pan);
       return {
@@ -590,6 +593,99 @@ test("a simultaneous delivery gives each boat its own wake and places one impact
   assert.equal(panners.length, 4);
 });
 
+test("paired and triple salutes fit every reward in mono without masking the original stamp", t => {
+  device(t);
+  const ctx = new AudioContext();
+  const leads = { welcome: 97, homecoming: 97, souvenir: 159, rescue: 189 };
+  for (const cue of ["win", "chapter", "seal", "unison", "beacon", "allClear", ...Object.keys(leads)]) {
+    const contact = leads[cue] ?? 0;
+    const base = synthesize(ctx, cue);
+    for (const count of [2, 3]) {
+      const { pcm, rate } = synthesize(ctx, cue, count);
+      assert.equal(pcm.length, base.pcm.length, cue);
+      assert.equal(pcm.at(-1), 0, cue);
+      assert.ok(pcm.every(v => Math.abs(v) < .218), cue);
+      const stamp = (contact + 80) * rate / 1000;
+      assert.deepEqual(pcm.slice(0, stamp), base.pcm.slice(0, stamp), cue);
+      const power = samples => samples.reduce((s, v) => s + v * v, 0) / samples.length;
+      const db = 10 * Math.log10(power(pcm));
+      assert.ok(db >= -35 && db <= -28, cue);
+      // Each whistle remains audible above the decay of the original
+      // reward. In a paired arrival there must be no third answer.
+      for (const [i, ms] of [230, 390, 550].entries()) {
+        const a = (contact + ms) * rate / 1000;
+        const mean = power(pcm.slice(a, a + 78 * rate / 1000));
+        assert.ok(i < count ? mean > .001 : mean < .0004, cue);
+      }
+    }
+  }
+});
+
+test("a shared reward cache slot follows actual arrivals and cancels the remaining whistles", async t => {
+  const { live, advance, buffers, panners } = device(t);
+  const sound = new Signal(true);
+  await sound.unlock();
+  const point = departures(160);
+  point.motion.finished = point.motion.arriving = true;
+  for (const other of point.motion.together) other.arriving = true;
+  const play = () => {
+    sound.play("beacon", point);
+    const stamp = [...live].at(-1);
+    assert.equal(stamp.buffer.duration, .809);
+    assert.equal(live.size, 4);
+    return stamp;
+  };
+  const triple = play();
+  assert.equal(triple.route.pan.path.length, 8);
+  advance(.42);
+  sound.play("start");
+  assert.ok(!live.has(triple));
+  sound.stopVoyage();
+  const total = buffers.length;
+  for (let i = 0; i < 20; i++) {
+    assert.equal(play().buffer, triple.buffer);
+    sound.stopVoyage();
+  }
+  assert.equal(buffers.length, total);
+  point.motion.finished = false;
+  const intermediate = play();
+  assert.equal(intermediate.route.pan.path.length, 0);
+  assert.notEqual(intermediate.buffer, triple.buffer);
+  sound.stopVoyage();
+  point.motion.finished = true;
+  point.motion.together.pop();
+  sound.play("beacon", point);
+  const pair = [...live].at(-1);
+  assert.equal(pair.route.pan.path.length, 6);
+  assert.notDeepEqual(pair.buffer.pcm, triple.buffer.pcm);
+  sound.silence();
+  await sound.resume();
+  assert.equal(live.size, 0);
+  assert.equal(panners.length, 4);
+  assert.equal(buffers.length, total + 2);
+});
+
+test("reduced motion keeps the triple response centred and mute cancels it", async t => {
+  const { live } = device(t);
+  const old = globalThis.matchMedia;
+  t.after(() => {
+    if (old) globalThis.matchMedia = old;
+    else delete globalThis.matchMedia;
+  });
+  globalThis.matchMedia = () => ({ matches: true });
+  const sound = new Signal(true);
+  await sound.unlock();
+  sound.play("unison", departures(160));
+  assert.equal(live.size, 1);
+  const [s] = live;
+  assert.equal(s.at, 0);
+  assert.equal(s.route.pan.value, 0);
+  assert.equal(s.route.pan.path.length, 0);
+  assert.ok(s.buffer.pcm.slice(550 * 18, 628 * 18).some(x => Math.abs(x) > .06));
+  await sound.setVolume("effects", 0);
+  assert.equal(live.size, 0);
+});
+
 test("pausing a crossing cancels future strikes but preserves control feedback and the sea", async t => {
   const { live, loops, advance } = device(t);
   const sound = new Signal(true, true);
@@ -796,6 +892,7 @@ test("all campaign, storm, return and beacon hulls stay audible at both speeds u
         assert.equal([...live].filter(s => s.playbackRate.ramp).length, movers.length, name);
         assert.ok(live.size <= 4, name);
         const arrivals = hulls.filter(h => h.arrived === tick);
+        assert.equal(point.motion.finished, tick === frames.length - 1, name);
         if (!arrivals.length) continue;
         const strikes = [...live].filter(s => !s.playbackRate.ramp && s.at >= now);
         assert.equal(strikes.length, point.motion.pickup ? 2 : 1, name);
@@ -803,6 +900,20 @@ test("all campaign, storm, return and beacon hulls stay audible at both speeds u
           sum + level.ports.find(p => p.id === h.port).xy[0], 0) / arrivals.length;
         const pan = x => .68 * (x - 50) / 50;
         assert.ok(Math.abs(strikes.at(-1).route.pan.value - pan(centre)) < 1e-6, name);
+        const mark = strikes.at(-1);
+        const path = mark.route.pan.path;
+        if (arrivals.length > 1 && tick === frames.length - 1) {
+          const rate = mark.playbackRate.value;
+          const hit = now + .98 * .32 / speed;
+          assert.equal(path.length, arrivals.length * 2 + 2, name);
+          assert.equal(path.at(-1).to, mark.route.pan.value, name);
+          for (const [i, h] of arrivals.entries()) {
+            const x = level.ports.find(p => p.id === h.port).xy[0];
+            const reply = path[1 + 2 * i];
+            assert.ok(Math.abs(reply.to - pan(x)) < 1e-6, name);
+            assert.ok(Math.abs((reply.at - hit) * rate - (.22 + i * .16)) < 1e-6, name);
+          }
+        } else assert.equal(path.length, 0, name);
         if (point.motion.pickup) {
           const [clasp] = strikes;
           assert.equal(clasp.buffer.duration, .36, name);

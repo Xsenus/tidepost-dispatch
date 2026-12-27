@@ -20,10 +20,11 @@ test("the optimized offline catalog preserves every level, difficulty and side m
   assert.equal(output.length, 1);
   const data = Buffer.from(output[0].code).toString("base64");
   const game = await import("data:text/javascript;base64," + data);
-  const { levels, study, ...content } = original;
+  const { levels, study, chapter, ...content } = original;
   assert.deepEqual(game.levels, levels);
   for (const [key, data] of Object.entries(content)) assert.deepEqual(game[key], data, key);
   for (const { id } of levels) {
+    assert.deepEqual(game.chapter(id), chapter(id), id);
     const metadata = game.study.get(id);
     assert.equal(metadata.tier, study.get(id).tier, id);
     if (+id.slice(3) > 5) {

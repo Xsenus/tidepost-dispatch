@@ -1,4 +1,4 @@
-import { scenes, synthesize, type Cue, type Sample } from "./foley.ts";
+import { impactMs, saluteMs, scenes, synthesize, type Cue, type Sample } from "./foley.ts";
 import type { Crossing } from "./position.ts";
 export type { Cue } from "./foley.ts";
 
@@ -14,16 +14,12 @@ function stop(sources: Set<AudioBufferSourceNode>) {
 /** Horizontal coordinates use the same 0–100 scale as the port map. */
 export interface SoundPosition { x: number; fromX?: number; boat?: string; motion?: Crossing }
 
-interface Timing { at: number; hit?: number; travel?: number; progress?: number }
+interface Timing { at: number; hit?: number; salute?: number[]; travel?: number; progress?: number }
 const awards = new Set<Cue>(["chapter", "seal", "souvenir", "rescue", "unison",
   "beacon", "allClear", "welcome", "homecoming"]);
 const voyage = new Set<Cue>(["start", "step", "delivery", "exchange", "collision", "tide", "error",
   "win", ...awards]);
 const priority = new Set<Cue>(["win", "radio", "error", "collision", "tide", ...awards]);
-// Start the paper or radio noise slightly early so the impact lands on time.
-const impact: Partial<Record<Sample, number>> = {
-  exchange: .042, souvenir: .159, rescue: .189, welcome: .097, homecoming: .097,
-};
 // Holding an arrow key in a picker should not fill all four voices before
 // the next departure. Allow at most two overlapping turns of the same page.
 const repeatDelay: Partial<Record<Cue, number>> = {
@@ -62,7 +58,7 @@ export class Signal {
   private generation = 0;
   private starting?: Promise<void>;
   private pending?: { cue: Cue; at: number; position?: SoundPosition };
-  private samples = new Map<Sample, AudioBuffer>();
+  private samples = new Map<Sample, { buffer: AudioBuffer; arrivals: number }>();
   private weatherCache = new Set<Sample>();
   private awardCache = new Set<Sample>();
   private effects = new Set<AudioBufferSourceNode>();
@@ -178,11 +174,12 @@ export class Signal {
     for (const slot of this.panners) slot.busy = false;
   }
 
-  // Cancel future strikes before a second manual step. Let an already
-  // audible bell decay across the next automatic tick.
+  // A new voyage cancels the whistles still to come. Ordinary bells
+  // that have already struck can decay across the next automatic tick.
   private cancelCrossing(nextTick?: number) {
     for (const [source, { timing, release }] of this.sailing) {
-      if (nextTick !== undefined && timing.travel === undefined && (timing.hit ?? timing.at) <= nextTick) continue;
+      if (nextTick !== undefined && !timing.salute && timing.travel === undefined &&
+          (timing.hit ?? timing.at) <= nextTick) continue;
       release();
       source.stop();
     }
@@ -278,7 +275,7 @@ export class Signal {
 
   // At most one panner per live voice. Never move a previous sound when
   // scheduling a new one, including a second boat in mid-crossing.
-  private spatial(ctx: AudioContext, point: SoundPosition, bus: GainNode, duration: number, timing?: Timing) {
+  private spatial(ctx: AudioContext, point: SoundPosition, bus: GainNode, duration: number, rate: number, timing?: Timing) {
     if (!Number.isFinite(point.x) || !ctx.createStereoPanner) return;
     try {
       let slot = this.panners.find(p => !p.busy && p.bus === bus) ?? this.panners.find(p => !p.busy);
@@ -303,6 +300,18 @@ export class Signal {
         param.linearRampToValueAtTime(value(u + .25 * (1 - u)), timing.at + timing.travel * .25);
         param.linearRampToValueAtTime(value(u + .75 * (1 - u)), timing.at + timing.travel * .75);
         param.linearRampToValueAtTime(b, timing.at + timing.travel);
+      } else if (timing?.salute && !this.reduced?.matches) {
+        // The common strike stays centred between the piers. Each launch
+        // then answers from its own berth, travelling only in the gaps.
+        const hit = timing.hit ?? timing.at, seconds = 1 / (1000 * rate);
+        param.setValueAtTime(pan(point.x), now);
+        param.linearRampToValueAtTime(pan(point.x), hit + 135 * seconds);
+        timing.salute.forEach((x, i) => {
+          const at = hit + saluteMs(i) * seconds;
+          param.linearRampToValueAtTime(pan(x), at);
+          param.linearRampToValueAtTime(pan(x), at + 100 * seconds);
+        });
+        param.linearRampToValueAtTime(pan(point.x), hit + saluteMs(timing.salute.length) * seconds);
       } else {
         param.setValueAtTime(pan(from), now);
         if (from !== point.x) param.linearRampToValueAtTime(pan(point.x), now + Math.min(.24, duration * .68));
@@ -344,11 +353,15 @@ export class Signal {
   private start(ctx: AudioContext, name: Sample, loop: boolean, bus: GainNode, rate = 1,
                 point?: SoundPosition, timing?: Timing) {
     if (loop && name !== "swell") this.retain(this.weatherCache, name, 3);
-    let buffer = this.samples.get(name);
-    if (!buffer) {
-      buffer = synthesize(ctx, name);
-      this.samples.set(name, buffer);
+    // A joint finish replaces the solo version in the same cache slot.
+    // A source already playing still owns its original immutable buffer.
+    const arrivals = timing?.salute?.length ?? 0;
+    let sample = this.samples.get(name);
+    if (sample?.arrivals !== arrivals) {
+      sample = { buffer: synthesize(ctx, name, arrivals), arrivals };
+      this.samples.set(name, sample);
     }
+    const { buffer } = sample;
     const sources = loop ? this.waves : this.effects;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
@@ -368,11 +381,11 @@ export class Signal {
       if (timing?.hit !== undefined) {
         // Trim only the paper lead-in when a short tick or a slow frame
         // would move the clasp or stamp past its visible contact.
-        const skip = (impact[name] ?? 0) - (timing.hit - timing.at) * rate;
+        const skip = (impactMs[name] ?? 0) / 1000 - (timing.hit - timing.at) * rate;
         if (skip > .001) offset = this.offset(buffer, skip / buffer.duration);
       }
     }
-    const slot = point && this.spatial(ctx, point, bus, buffer.duration / rate, timing);
+    const slot = point && this.spatial(ctx, point, bus, buffer.duration / rate, rate, timing);
     source.connect(slot?.node ?? bus);
     const release = () => {
       source.onended = null;
@@ -460,10 +473,10 @@ export class Signal {
       }
     }
     if (!strike) return;
-    const contact = (name: Cue, x: number, time: number, speed: number) => {
+    const contact = (name: Cue, x: number, time: number, speed: number, salute?: number[]) => {
       const hit = Math.max(now, time);
-      const at = Math.max(now, hit - (impact[name] ?? 0) / speed);
-      this.start(ctx, name, false, bus, speed, { x }, { at, hit });
+      const at = Math.max(now, hit - (impactMs[name] ?? 0) / 1000 / speed);
+      this.start(ctx, name, false, bus, speed, { x }, { at, hit, salute });
     };
     if (!finish || (both && this.effects.size < 3))
       contact("exchange", point.fromX ?? point.x, pickup, rate);
@@ -471,7 +484,11 @@ export class Signal {
       const x = piers?.length ? piers.reduce((sum, p) => sum + p.x, 0) / piers.length : point.x;
       const speed = piers?.length === 1 && piers[0] !== lead
         ? rate * hullRate(piers[0].boat) / hullRate(point.boat) : rate;
-      contact(finish, x, start + span * .98, speed);
+      // Exact-time charts also ring for intermediate arrivals. Reserve
+      // the salute for a finish. Chartbook deliveries have no reward.
+      const salute = piers && piers.length > 1 && (cue === "unison" ||
+        (motion.finished && (cue === "win" || awards.has(cue)))) ? piers.map(p => p.x) : undefined;
+      contact(finish, x, start + span * .98, speed, salute);
     }
   }
 

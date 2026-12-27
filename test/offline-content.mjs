@@ -1,6 +1,6 @@
 // Shared entry for the source vs. bundled comparison. Include the campaign
 // so the production text dictionary is actually emitted.
-export { levels, study } from "../src/levels.ts";
+export { levels, study, chapter } from "../src/levels.ts";
 export { bearings, watches } from "../src/unison.ts";
 export { lessons } from "../src/training.ts";
 export { commissions } from "../src/commissions.ts";

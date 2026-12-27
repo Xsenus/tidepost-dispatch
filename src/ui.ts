@@ -19,6 +19,7 @@ import { mountOrders, commands } from "./orders.ts";
 import { passageSound } from "./position.ts";
 import { mountTrips } from "./expedition-view.ts";
 import { mountAwards } from "./awards.ts";
+import { mountBand } from "./signal-band.ts";
 import { mountTides } from "./tide-table.ts";
 import { goals } from "./goals.ts";
 import { mountAtlas } from "./atlas.ts";
@@ -276,6 +277,7 @@ const trips = mountTrips({
   sound: () => sound.play("paper"),
 });
 trips.restore(level.id);
+const paintBand = mountBand($<HTMLInputElement>("seek"), $("course-band"));
 const tideTable = mountTides($<HTMLDetailsElement>("passages"), $("map"), sound, at => {
   resetPreview();
   cursor = at;
@@ -430,10 +432,7 @@ function draw(focusTerminal = false, advanced = false) {
   showGrid(full, f.tick);
   awards.update();
   tideTable.paint(level, plan(), full, active, started ? f.tick : cursor, !started);
-  const seek = $<HTMLInputElement>("seek");
-  seek.max = String(level.horizon);
-  seek.value = String(f.tick);
-  seek.setAttribute("aria-valuetext", "Такт " + f.tick + " из " + level.horizon + ", фаза " + f.tick % level.period);
+  paintBand(level, full, f.tick);
   $("seek-time").textContent = f.tick + " из " + level.horizon;
   const victory = advanced && r.status === "won";
   const lastStop = victory && trips.last();

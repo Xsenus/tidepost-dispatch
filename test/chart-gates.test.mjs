@@ -10,7 +10,7 @@ import { lanes, traffic } from "../src/chart-gates.ts";
 
 test("Tide signs and occupants stay independent on every reference voyage", t => {
   const rows = referenceVoyages();
-  assert.equal(rows.length, 1096);
+  assert.equal(rows.length, 1104);
   let gates = 0, last = 0, busy = 0, busyClosed = 0;
   for (const [level, plan, storm] of rows) {
     const map = chartLayout(level, storm), s = Math.max(1, map.size);

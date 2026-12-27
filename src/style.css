@@ -424,7 +424,6 @@ footer { flex-wrap: wrap; border-top: 1px solid var(--line); gap: 8px 16px; marg
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-#seek { min-width: 0; flex: 1; height: 44px; margin: 0; cursor: pointer; accent-color: var(--teal) }
 #seek-time { min-width: 5.5em; text-align: right }
 #course-key { color: #923f1d; font-weight: 650 }
 @media (max-width: 590px) {
@@ -519,4 +518,86 @@ footer { flex-wrap: wrap; border-top: 1px solid var(--line); gap: 8px 16px; marg
 @media (prefers-reduced-motion: no-preference) {
   .crossing-boat { transition: left 155ms ease-in-out }
   .lookout .lamp { transition: fill 160ms }
+}
+
+/* Place the markers on the same scale as the native slider's thumb. */
+.signal-track {
+  --water: #b2c9c4;
+  --path: #207572;
+  --dot: #7b9b98;
+  --now: #135b5f;
+  --face: #fff6d7;
+  --glint: #ffdb84;
+  --half: 19px;
+  position: relative;
+  display: block;
+  height: 48px;
+  flex: 1;
+  min-width: 0;
+  font: 650 12px/1.2 system-ui;
+  font-variant-numeric: tabular-nums;
+  color: #31595b;
+}
+.signal-track input {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  touch-action: pan-y;
+}
+.signal-track input::-webkit-slider-thumb { appearance: none; width: calc(2 * var(--half)); height: 44px }
+.signal-track input::-moz-range-thumb { width: calc(2 * var(--half)); height: 44px; border: 0 }
+.signal-track:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 7px }
+.signal-band {
+  position: absolute;
+  top: 15px;
+  left: var(--half);
+  right: var(--half);
+  height: 2px;
+  background: linear-gradient(to right,var(--path) var(--sailed),var(--water) var(--sailed));
+}
+.signal-band span {
+  position: absolute;
+  top: -12px;
+  transform: translateX(-50%);
+  text-align: center;
+  min-width: 18px;
+  white-space: nowrap;
+  border-radius: 10px;
+  padding-bottom: 2px;
+}
+.signal-band span::before {
+  content: "";
+  display: grid;
+  place-items: center;
+  margin: 3px auto 4px;
+  height: 20px;
+  border-radius: 12px;
+  background: radial-gradient(circle,var(--dot) 3px,transparent 3.5px);
+}
+.signal-band [data-now] { background: var(--now); color: var(--face); box-shadow: 0 0 0 2px var(--now) }
+.signal-band [data-now]::before { background: radial-gradient(circle,#fffbe6 3px,#ffbc4d 4px,#ffbf5940 7px,transparent 10px) }
+.signal-band [data-ships]::before, .signal-band [data-mark=stop]::before {
+  content: attr(data-ships);
+  padding: 0 4px;
+  background: var(--glint);
+  color: #4a2e0c;
+  font: 750 11px/1 system-ui;
+  box-shadow: inset 0 0 0 1px #4a2e0c52;
+}
+.signal-band [data-mark=landed]::before { background: #abe9d2; color: #024b45; box-shadow: inset 0 0 0 1px #16816d }
+.signal-band [data-mark=partial]::before { background: linear-gradient(145deg,#abe9d2 50%,var(--glint) 50%) }
+.signal-band [data-mark=stop]::before { content: "!"; color: white; background: #bc3e26 }
+@media (max-width: 590px) {
+  .timeline { gap: 4px }
+  .timeline > span:first-child, .timeline #seek-time { display: none }
+}
+@media (forced-colors: active) {
+  .signal-track input { opacity: 1; appearance: auto }
+  .signal-band { display: none }
 }

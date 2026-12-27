@@ -273,37 +273,6 @@ html:has(#storm-room[open]) { overflow: hidden }
 }
 [data-beacons] #storm-notice { background: #ebe4f6; color: #3e3357 }
 [data-beacons] #storm-notice .icon { fill: #b87cbb }
-#beacon-band {
-  background: #192b45;
-  display: flex;
-  padding: 4px 10px 7px;
-  font-size: 13px;
-  color: #d8e1f6;
-  font-variant-numeric: tabular-nums;
-}
-#beacon-band span { position: relative; flex: 1; text-align: center; font-weight: 600 }
-#beacon-band span::before {
-  content: "";
-  display: grid;
-  place-items: center;
-  height: 23px;
-  background: radial-gradient(circle,#9eafc6 3px,transparent 3.5px), linear-gradient(#506782,#506782) center/100% 2px no-repeat;
-}
-#beacon-band [data-now] { background-color: #395174; border-radius: 6px; color: #fff8e3 }
-#beacon-band [data-now]::before { background: radial-gradient(circle,#fff5c8 4px,#f1aa4690 5px,transparent 12px) }
-#beacon-band [data-ships]::before {
-  content: attr(data-ships);
-  background: #fbe2a0;
-  width: fit-content;
-  min-width: 23px;
-  padding-inline: 3px;
-  margin: auto;
-  font: bold 12px/1 system-ui;
-  border-radius: 12px;
-  color: #302642;
-}
-#beacon-band [data-elapsed]::before { opacity: .63 }
-#beacon-band [data-now][data-ships]::before { background: #fffdce; box-shadow: 0 0 9px 2px #f9b44c }
 [data-port] :is([data-flash],[data-flare]) { opacity: 0; pointer-events: none }
 [data-port][data-signal] :is([data-flash],[data-flare]) { opacity: 1 }
 [data-port][data-signal] [data-corona] { display: block; stroke: #ffef95; stroke-width: 3 }
@@ -315,7 +284,61 @@ html:has(#storm-room[open]) { overflow: hidden }
   #beacon-open > svg { z-index: -2 }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-signal] [data-flare] { animation: beacon .36s ease-out }
   #beacon-open:is(:hover,:focus-visible) .beacon-ray { animation: beacon 1.25s ease-in-out }
-  #beacon-band [data-now][data-ships]::before { animation: tide .23s ease-out }
+}
+
+.storm-sea .signal-track {
+  --water: #57738d;
+  --path: #81d8cf;
+  --dot: #a6bcd5;
+  --now: #425e82;
+  --half: 24px;
+  color: #e5edff;
+  background: #192b45;
+}
+#storm-record {
+  display: flex;
+  text-align: left;
+  gap: 10px;
+  font-size: 14px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  border-top: 1px dashed #bd9a62;
+  border-radius: 0;
+  background: repeating-linear-gradient(115deg,#f8ebc8 0 6px,#f9edcc 6px 12px);
+  color: #753c24;
+}
+#storm-record svg { flex: none; transform: rotate(-11deg) }
+#storm-record small { display: block; font-weight: 550; margin-top: 2px }
+#storm-record b { margin-left: auto; text-decoration: underline; text-underline-offset: 3px }
+#storm-record:is(:hover,[aria-pressed=true]) { background: #f8d482 }
+#storm-record:focus-visible { outline-offset: -3px }
+#storm-room[data-record] :is(#storm-guide,#storm-command,#storm-caption,#storm-sounding,#storm-tides) { display: none }
+#storm-room[data-record] #storm-orders { max-height: min(440px,46vh) }
+#storm-room[data-record] .storm-report { display: none }
+#desk-crews:empty, #watch-crews:empty, #desk-crews small { display: none }
+#watch-crews #storm-fleet { display: flex; background: #152c46; padding: 0 6px 6px; gap: 4px }
+#watch-crews #storm-fleet button {
+  display: grid;
+  grid-template-columns: 30px minmax(0,1fr);
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  min-width: 0;
+  flex: 1;
+  background: #233f5b;
+  border-color: #627e99;
+  color: #eff6f9;
+}
+#watch-crews #storm-fleet [aria-pressed=true] { color: #173249; background: #ffe09b; border-color: #ffd574; box-shadow: none }
+#watch-crews #storm-fleet svg { width: 30px; height: 30px }
+#watch-crews #storm-fleet b, #watch-crews #storm-fleet span { display: none }
+#watch-crews small { font: bold 12px/1.25 system-ui; overflow-wrap: anywhere }
+#watch-crews [data-delivered] small::after { content: " ✓" }
+@media (max-width: 415px) {
+  #watch-crews #storm-fleet button { grid-template-columns: 1fr; padding: 1px 2px; text-align: center }
+  #watch-crews #storm-fleet svg { width: 26px; height: 24px; margin: auto }
+  #watch-crews small { font-size: 11px }
+  #storm-record { padding: 8px; gap: 6px; font-size: 13px }
 }

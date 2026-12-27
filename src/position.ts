@@ -6,6 +6,8 @@ export interface Crossing {
   phase: "hold" | "launch" | "sail";
   pickup: boolean;
   arriving?: boolean;
+  /** All letters have now reached their destination. */
+  finished?: boolean;
   /** Other boats in motion, each with its own launch or handoff time. */
   together?: {
     x: number; fromX: number; boat: string;
@@ -27,6 +29,7 @@ export function passageSound(level: Level, frames: Run["frames"], tick: number, 
     now.findIndex((_, i) => moving(i));
   const motion: Crossing | undefined = ms === undefined ? undefined : {
     ms, started: performance.now(), pickup: receiver >= 0, arriving: now[active]?.arrived === tick,
+    finished: delivery >= 0 && now.every(h => h.arrived !== null),
     phase: active < 0 ? "hold" : before[active].port ? "launch" : "sail",
   };
   if (active < 0) return motion && { x: 50, motion };

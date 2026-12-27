@@ -32,7 +32,7 @@ test("packed beacon dictionaries preserve every authored field and signal", asyn
 test("the release chart preserves every symbol and label at launch and delivery", async t => {
   const game = await release("../src/chart.ts");
   const rows = referenceVoyages();
-  assert.equal(rows.length, 1096);
+  assert.equal(rows.length, 1104);
   const compact = text => text.replace(/>\s+</g, "><");
   let count = 0, saved = 0;
   for (const [level, plan, storm, home] of rows) {

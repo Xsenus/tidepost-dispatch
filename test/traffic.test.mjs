@@ -61,7 +61,7 @@ test("check the whole tide, intervening orders, pickup and exact signal", () => 
 test("each reference crossing occupies exactly its interval and can be restored", t => {
   let launches = 0, underway = 0;
   const rows = referenceVoyages();
-  assert.equal(rows.length, 1096);
+  assert.equal(rows.length, 1104);
   for (const [level, plan] of rows) {
     const { id, boats, lanes } = level;
     const run = simulate(level, plan);

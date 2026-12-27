@@ -31,12 +31,18 @@ export const scenes = [
 export type Sample = keyof typeof durationMs;
 export type Cue = Exclude<Sample, "swell" | (typeof scenes)[number]["sample"]>;
 
+// Both the pier impact and its answering whistles use the same clock.
+export const impactMs: Partial<Record<Sample, number>> = {
+  exchange: 42, souvenir: 159, rescue: 189, welcome: 97, homecoming: 97,
+};
+export const saluteMs = (i: number) => 220 + i * 160;
+
 // Preserve the bright upper band of paper, pencil and ratchet transients.
 // The remaining one-shots use damped resonances well below 9 kHz.
 const bright = new Set<Sample>(["paper", "plot", "erase", "rewind", "leaf", "contract",
   "hint", "review", "redo", "speed", "chartbook"]);
 
-export function synthesize(ctx: AudioContext, name: Sample) {
+export function synthesize(ctx: AudioContext, name: Sample, arrivals = 0) {
   const stereo = scenes.some(s => s.sample === name);
   // The three dry taps have no noise layer and no resonance above
   // 865 Hz. Store them at the lower rate used by the two long loops.
@@ -870,6 +876,29 @@ export function synthesize(ctx: AudioContext, name: Sample) {
         }
       }
       break;
+  }
+  if (arrivals >= 2) {
+    // Make room in the decaying bell, leaving the stamp itself intact.
+    // The last response fits even the shortest reward (735 ms).
+    const contact = impactMs[name] ?? 0;
+    for (let i = (contact + 80) * ms; i < pcm.length; i++) {
+      const u = Math.min(1, (i / ms - contact - 80) / 130);
+      pcm[i] *= 1 - .56 * u * u * (3 - 2 * u);
+    }
+    for (let i = 0; i < arrivals; i++) {
+      const at = contact + saluteMs(i);
+      // A short, breathy launch whistle with a turning valve and the
+      // patter of spray. Hulls answer one another across the harbour.
+      ring(at, 61, 484, .059, 226);
+      call(at + 3, 99, 366 - 8 * i, 74, 127, .069, 7);
+      ring(at + 9, 114, 1435 + 13 * i, .048, 1223);
+      wash(at + 34, 132, .105, .53, .073, [0, .71, .23, 1, .36, .45, .16, 0]);
+      if (i === 2) {
+        // A last bright valve chatter and the pennant snapping open.
+        ring(at + 17, 102, 2083, .028, 1722);
+        wash(at + 57, 111, .22, .74, .051, [0, .5, .35, 1, .1, 0]);
+      }
+    }
   }
   return buffer;
 }
