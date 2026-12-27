@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 import zipfile
+from browser_smoke import install_game_clock
 from playwright.sync_api import expect
 from yandex_preview_smoke import sandbox_resources
 
@@ -85,7 +86,7 @@ def check(archive,channel,cases=CASES):
             attempts.clear()
             page=ctx.new_page();errors=[]
             page.on('pageerror',lambda e:errors.append(str(e)))
-            page.clock.install()
+            install_game_clock(page)
             page.goto(base+'/iframe',wait_until='networkidle')
             frame=page.frame_locator('iframe')
             if scenario in ('pending','missing'):page.clock.run_for(3500)

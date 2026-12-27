@@ -84,7 +84,14 @@ def run(dist, output, channel=None, start=1, end=50):
                 for _ in range(row['deliveryTick']):
                     page.locator('#step').press('Enter')
                 expect(page.locator('#step')).to_be_disabled()
-                expect(page.locator('#result')).to_have_class('win')
+                # The last contract focuses the status itself. Its focus ring
+                # must coexist with the win state, with no next-contract link.
+                if row['id'] == manifest[-1]['id']:
+                    expect(page.locator('#result')).to_be_focused()
+                    expect(page.locator('#result')).to_have_class('win result-focus')
+                    expect(page.locator('#next-contract')).to_be_hidden()
+                else:
+                    expect(page.locator('#result')).to_have_class('win')
                 expect(page.locator('#positions')).to_contain_text('доставлено')
                 assert 'в этой вкладке' not in page.locator('#result').inner_text()
                 assert page.locator('#levels option:checked').inner_text().endswith('✓')

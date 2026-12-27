@@ -1,5 +1,6 @@
 """Run after npm run build / check:catalog. No account, SDK or network service needed."""
 import re
+from datetime import datetime, timedelta, timezone
 import json
 import threading
 from functools import partial
@@ -12,6 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 CAPTURES = ROOT / "docs" / "media"
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *_): pass
+
+def install_game_clock(page):
+    # install() alone still advances with wall time between automation calls.
+    # Freeze before navigation so only run_for() can advance a 430 ms turn.
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    page.clock.install(time=start)
+    page.clock.pause_at(start + timedelta(minutes=1))
+
 
 def open_contract(page, contract_id):
     group=f"{(int(contract_id[3:])-1)//8+1:02}"
@@ -34,7 +43,7 @@ def check():
                 errors=[]; network=[]
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:network.append(req.url))
-                page.clock.install()
+                install_game_clock(page)
                 page.goto(base,wait_until="networkidle")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
                 expect(page.locator("#move-0")).to_be_visible()

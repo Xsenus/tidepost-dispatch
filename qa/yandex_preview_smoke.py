@@ -9,6 +9,7 @@ import subprocess
 import threading
 import sys
 from urllib.parse import urlsplit
+from browser_smoke import install_game_clock
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -76,7 +77,7 @@ def run(dist, *, channel):
         page=ctx.new_page(); errors=[]; responses=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('response',lambda r:responses.append((urlsplit(r.url).path,r.status)))
-        page.clock.install()
+        install_game_clock(page)
         page.goto(base+'/sandbox',wait_until='networkidle')
         statuses=lambda:page.evaluate('window.tidepostPortalFixture.statuses')
         ev=lambda name:page.evaluate('e=>window.tidepostPortalFixture.emit(e)',name)
