@@ -15,12 +15,20 @@ function stop(sources: Set<AudioBufferSourceNode>) {
 export interface SoundPosition { x: number; fromX?: number; boat?: string; motion?: Crossing }
 
 interface Timing { at: number; travel?: number }
+const awards = new Set<Cue>(["chapter", "seal", "souvenir", "rescue", "unison",
+  "beacon", "allClear", "welcome", "homecoming"]);
 const voyage = new Set<Cue>(["start", "step", "delivery", "exchange", "collision", "tide", "error",
-  "win", "chapter", "seal", "souvenir", "rescue", "unison", "beacon", "allClear"]);
-const priority = new Set<Cue>(["win", "chapter", "seal", "souvenir", "radio", "rescue",
-  "unison", "beacon", "allClear", "error", "collision", "tide"]);
-// The stamp and the radio answer start with a short lead-in before impact.
-const impact: Partial<Record<Cue, number>> = { exchange: .042, souvenir: .159, rescue: .189 };
+  "win", ...awards]);
+const priority = new Set<Cue>(["win", "radio", "error", "collision", "tide", ...awards]);
+// Start the paper or radio noise slightly early so the impact lands on time.
+const impact: Partial<Record<Cue, number>> = {
+  exchange: .042, souvenir: .159, rescue: .189, welcome: .097, homecoming: .097,
+};
+// Holding an arrow key in a picker should not fill all four voices before
+// the next departure. Allow at most two overlapping turns of the same page.
+const repeatDelay: Partial<Record<Cue, number>> = {
+  scrub: .075, contract: .17, patrol: .16, postbag: .15, leaf: .12,
+};
 
 function hullRate(id?: string) {
   return id === "B" ? .885 : id === "C" ? 1.125 : 1;
@@ -55,6 +63,7 @@ export class Signal {
   private pending?: { cue: Cue; at: number; position?: SoundPosition };
   private samples = new Map<Sample, AudioBuffer>();
   private weatherCache = new Set<Sample>();
+  private awardCache = new Set<Sample>();
   private effects = new Set<AudioBufferSourceNode>();
   private sailing = new Map<AudioBufferSourceNode, { timing: Timing; release: () => void }>();
   private panners: { node: StereoPannerNode; bus: GainNode; busy: boolean }[] = [];
@@ -301,20 +310,21 @@ export class Signal {
     }
   }
 
+  // Keep the seldom-needed long rewards separate from the stereo loops.
+  // Eviction only drops our reference. Active sources finish normally.
+  private retain(cache: Set<Sample>, name: Sample, limit: number) {
+    cache.delete(name);
+    cache.add(name);
+    if (cache.size > limit) {
+      const [oldest] = cache;
+      cache.delete(oldest);
+      this.samples.delete(oldest);
+    }
+  }
+
   private start(ctx: AudioContext, name: Sample, loop: boolean, bus: GainNode, rate = 1,
                 point?: SoundPosition, timing?: Timing) {
-    // Retain the last three stereo environments in order of use. The
-    // outgoing coast remains cached through the fade, even on a fast skip.
-    // Effects and the common swell are small and stay resident.
-    if (loop && name !== "swell") {
-      this.weatherCache.delete(name);
-      this.weatherCache.add(name);
-      if (this.weatherCache.size > 3) {
-        const [oldest] = this.weatherCache;
-        this.weatherCache.delete(oldest);
-        this.samples.delete(oldest);
-      }
-    }
+    if (loop && name !== "swell") this.retain(this.weatherCache, name, 3);
     let buffer = this.samples.get(name);
     if (!buffer) {
       buffer = synthesize(ctx, name);
@@ -420,13 +430,14 @@ export class Signal {
     }
     const at = this.ctx.currentTime;
     const last = this.last.get(cue);
-    if (last && at - last.at < (cue === "scrub" ? .075 : .045)) return;
+    if (last && at - last.at < (repeatDelay[cue] ?? .045)) return;
     if (voyage.has(cue)) this.cancelCrossing(at);
     if (this.effects.size >= 4) {
       if (!priority.has(cue)) return;
       this.stopEffects();
     }
     try {
+      if (awards.has(cue)) this.retain(this.awardCache, cue, 4);
       const variant = last ? (last.variant + 1) % 4 : 0;
       this.last.set(cue, { at, variant });
       // A lower, heavier hull for B and a lighter one for C. Reuse PCM.

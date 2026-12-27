@@ -1,27 +1,27 @@
-.mast .wrap { gap: clamp(10px,1.55vw,22px) }
-#storm-open {
+.mast .wrap { gap: 12px }
+:is(#storm-open,#return-open) {
   flex: none;
   position: relative;
   overflow: hidden;
-  padding: 0 16px 0 93px;
+  padding: 0 12px 0 86px;
   height: 58px;
   border: 1px solid #88aaaf;
   border-radius: 10px;
   background: #132f48;
   color: #fff0bd;
-  font: bold 18px/1.2 var(--serif);
+  font: bold 17px/1.2 var(--serif);
   text-align: left;
 }
-#storm-open svg { position: absolute; top: 0; left: 0 }
-#storm-open span { position: relative; text-shadow: 0 1px 4px #102a40 }
-#storm-open small {
+:is(#storm-open,#return-open) svg { position: absolute; top: 0; left: 0 }
+:is(#storm-open,#return-open) > span { position: relative; text-shadow: 0 1px 4px #102a40 }
+:is(#storm-open,#return-open) small {
   display: block;
   padding-top: 4px;
   font: 500 12px/1.2 system-ui;
   color: #d5eaea;
 }
-#storm-open b { color: #ffdc8c; font-variant-numeric: tabular-nums }
-#storm-open:hover { border-color: #f7d48e; background-color: #153857 }
+:is(#storm-open,#return-open) b { color: #ffdc8c; font-variant-numeric: tabular-nums }
+:is(#storm-open,#return-open):hover { border-color: #f7d48e; background-color: #153857 }
 html:has(#storm-room[open]) { overflow: hidden }
 #storm-room {
   position: fixed;
@@ -135,21 +135,16 @@ html:has(#storm-room[open]) { overflow: hidden }
 #storm-save { color: #7b310c }
 #storm-save:empty { display: none }
 
-@media (max-width: 1120px) {
+@media (max-width: 1279px) {
   .mast .mix > button { width: 44px; padding: 0 }
   .mast .mix > button span { display: none }
   #storm-body,.watch-route { gap: 12px }
 }
 @media (max-width: 985px) {
-  .mast .score { display: none }
   #storm-body { grid-template-columns: minmax(0,1fr) 345px }
   .storm-plan { padding: 10px }
 }
 @media (max-width: 840px) {
-  .mast .wrap { flex-wrap: wrap }
-  #storm-open { order: 4; width: 100%; height: 48px; justify-content: start; padding-right: 7px }
-  #storm-open span { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 16px; font-size: 16px }
-  #storm-open small { padding-top: 0 }
   #storm-body { grid-template-columns: minmax(0,1fr); max-width: 680px; gap: 9px }
   .watch-head { flex-wrap: wrap; gap: 7px }
   .watch-route { flex-direction: column; gap: 7px }
@@ -181,7 +176,7 @@ html:has(#storm-room[open]) { overflow: hidden }
 }
 @media (prefers-reduced-motion: no-preference) {
   .watch-glow { animation: beacon 1.6s ease-in-out }
-  #storm-open:hover .watch-glow { animation: beacon 1.4s ease-in-out 2 }
+  :is(#storm-open,#return-open):hover .watch-glow { animation: beacon 1.4s ease-in-out 2 }
   #storm-result.win,#storm-hint { animation: unfold .18s ease-out }
   @keyframes beacon { 0%,75% { opacity: .25 } 37%,100% { opacity: 1 } }
 }
@@ -205,4 +200,44 @@ html:has(#storm-room[open]) { overflow: hidden }
   .storm-report { min-height: 56px; padding-block: 6px }
   .storm-plan { gap: 6px; padding: 9px }
   #storm-orders { max-height: 172px }
+}
+.mast .score span { font-size: 0; white-space: nowrap }
+.mast .score { gap: 2px }
+.mast #return-open { background: #602d38; border-color: #d59772 }
+.mast #return-open:hover { border-color: #ffdc8c }
+#return-open small { color: #ffe5d5 }
+#storm-room[data-homeward] {
+  background:
+    linear-gradient(#ecd5a509 1px,transparent 1px) 0 0 / 42px 42px,
+    linear-gradient(90deg,#ecd5a509 1px,transparent 1px) 0 0 / 42px 42px,
+    radial-gradient(ellipse at 22% 60%, #b55642,#5d3242 60%,#2f233f);
+}
+[data-homeward] .watch-cap,[data-homeward] #storm-meter { color: #ffe1be }
+[data-homeward] .storm-time,[data-homeward] #storm-picker { background: #402537; border-color: #c59381 }
+[data-homeward] #storm-notice { background: #ffe6af; color: #70331b }
+[data-homeward] #storm-lights button:not([aria-current]),
+[data-homeward] #storm-close,[data-homeward] #storm-zoom {
+  background: #5c3343; border-color: #c4937b;
+}
+[data-homeward] #storm-lights button[data-lit]::before { border-radius: 2px; transform: rotate(45deg) }
+@media (max-width: 1150px) {
+  .mast .score { display: none }
+}
+@media (max-width: 985px) {
+  .mast .wrap { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  .mast .mix, .mast .logo { grid-column: 1 / -1; grid-row: 1 }
+  .mast .mix { justify-self: end }
+  .mast .logo { max-width: calc(100% - 152px) }
+  .mast :is(#storm-open,#return-open) { height: 54px; justify-content: start }
+}
+@media (max-width: 570px) {
+  .mast :is(#storm-open,#return-open) { padding-inline: 54px 4px; height: 48px; font-size: 14px }
+  :is(#storm-open,#return-open) svg { left: -9px; width: 116px; height: 46px }
+  :is(#storm-open,#return-open) small { padding-top: 1px; font-size: 11px }
+  :is(#storm-open,#return-open) small span { display: none }
+}
+@media (max-width: 447px) {
+  .mast :is(#storm-open,#return-open) { padding-left: 46px; font-size: clamp(12px,3.2vw,14px); line-height: 1.05 }
+  :is(#storm-open,#return-open) svg { left: -15px }
+  .mast .wrap { gap: 6px }
 }

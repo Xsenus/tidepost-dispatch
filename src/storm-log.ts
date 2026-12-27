@@ -1,5 +1,6 @@
 import { empty, normalize, simulate, type Level, type Plan } from "./core.ts";
 import { type Storm, stormLevel } from "./storm.ts";
+import { type ReturnTrip, returnLevel } from "./return-trip.ts";
 import { levels } from "./levels.ts";
 
 type StorageIO = Pick<Storage, "getItem" | "setItem">;
@@ -8,6 +9,16 @@ export const stormKey = ({index, lane}: Storm, award = false) => {
   const level = levels[index], pass = level.lanes[lane];
   return prefix + level.id + "." + level.version + "." + pass.a + pass.b + (award ? ".light" : ".plan");
 };
+
+// Include the phase shift and deadlines. A later puzzle edit cannot
+// silently convert a different return route into a souvenir.
+export const returnKey = ({index, shift, due}: ReturnTrip, award = false) => {
+  const base = levels[index];
+  return "tidepost.home.v1." + [base.id, base.version, shift, ...due].join(".") + (award ? ".seal" : ".plan");
+};
+type Task = Storm | ReturnTrip;
+const keyOf = (task: Task, award = false) => "lane" in task ? stormKey(task, award) : returnKey(task, award);
+const levelOf = (task: Task) => "lane" in task ? stormLevel(task) : returnLevel(task);
 
 function read(level: Level, raw: string | null) {
   if (raw && raw.length <= 1024) {
@@ -23,23 +34,23 @@ export function stormLog(store?: StorageIO) {
   const lit = new Set<string>();
   const sessionOnly = new Set<string>();
 
-  function saved(task: Storm) {
-    const key = stormKey(task, true);
+  function saved(task: Task) {
+    const key = keyOf(task, true);
     if (lit.has(key)) return true;
     try {
       const raw = store?.getItem(key);
       if (!raw) return false;
-      const level = stormLevel(task);
+      const level = levelOf(task);
       const proof = read(level, raw);
       if (proof && simulate(level, proof).status === "won") lit.add(key);
     } catch { /* Storage can be blocked. */ }
     return lit.has(key);
   }
 
-  function award(task: Storm, plan: Plan) {
-    const level = stormLevel(task);
+  function award(task: Task, plan: Plan) {
+    const level = levelOf(task);
     if (!normalize(level, plan) || simulate(level, plan).status !== "won") return false;
-    const key = stormKey(task, true);
+    const key = keyOf(task, true);
     if (saved(task)) return !sessionOnly.has(key);
     lit.add(key);
     try {
@@ -53,9 +64,9 @@ export function stormLog(store?: StorageIO) {
     return false;
   }
 
-  function open(task: Storm) {
-    const level = stormLevel(task);
-    const key = stormKey(task);
+  function open(task: Task) {
+    const level = levelOf(task);
+    const key = keyOf(task);
     let previous: string | null = null;
     let writable = !!store && !sessionOnly.has(key);
     let plan = drafts.get(key) ?? empty(level);
@@ -69,7 +80,7 @@ export function stormLog(store?: StorageIO) {
     }
     return {
       plan,
-      local: () => !writable || sessionOnly.has(stormKey(task, true)),
+      local: () => !writable || sessionOnly.has(keyOf(task, true)),
       save(next: Plan) {
         const valid = normalize(level, next);
         if (!valid) return false;

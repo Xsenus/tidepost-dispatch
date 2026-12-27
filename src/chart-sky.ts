@@ -1,3 +1,5 @@
+import { lit, sunlight, type Lighting } from "./chart-light.ts";
+import { lanterns } from "./chart-lanterns.ts";
 import { coasts } from "./chart-coasts.ts";
 import type { Layout } from "./chart-layout.ts";
 
@@ -44,18 +46,16 @@ function weather(region: number) {
     </g>`;
 }
 
-export function skyline(series: number, map: Layout) {
+export function skyline(series: number, map: Layout, day: Lighting) {
   const region = (series - 1) % skies.length;
-  const { name, zenith, sky, haze, light, far, cliff, trees } = skies[region];
-  const north = Math.min(...map.labels.map(l => l.center[1]));
-  const height = Math.round(Math.max(30, Math.min(54, north - 30 * Math.max(1, map.size))));
+  const { name, zenith, sky, haze, far, cliff, trees } = skies[region];
+  const { height, night, homeward } = day;
+  const light = homeward ? "#ffefab" : skies[region].light;
   const custom = coasts[region - 4];
   const left = !!custom && (map.title === 21 || (!map.title && series % 16 < 9));
-  const x = map.title === 179 ? (left ? 142 : 352) : map.title === 333 || (!map.title && left) ? 205 : 296;
-  const y = height * (region === 2 ? .59 : .51), r = height * .245;
-  const night = region === 3 || region === 5 || region === 7;
+  const r = height * (homeward ? .29 : .245);
   const scale = `scale(1,${height / 54})`;
-  return `<g data-atmosphere="${name}" pointer-events="none">
+  return `<g data-atmosphere="${name}" data-daylight="${day.period}" pointer-events="none">
     <defs>
       <linearGradient id="sky" x2="0" y2="1">
         <stop stop-color="${zenith}"/><stop offset=".58" stop-color="${sky}"/><stop offset="1" stop-color="${haze}"/>
@@ -65,15 +65,24 @@ export function skyline(series: number, map: Layout) {
         <stop stop-color="${light}" stop-opacity=".61"/><stop offset="1" stop-color="${light}" stop-opacity="0"/>
       </radialGradient>
       <linearGradient id="sunpath" x2="0" y2="1"><stop stop-color="${light}" stop-opacity=".85"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></linearGradient>
-      <linearGradient id="fog" x2="0" y2="1"><stop stop-color="${haze}" stop-opacity=".66"/><stop offset="1" stop-color="${haze}" stop-opacity="0"/></linearGradient>
+      <linearGradient id="fog" x2="0" y2="1"><stop stop-color="${homeward ? "#ffbb56" : haze}" stop-opacity=".66"/><stop offset="1" stop-color="${haze}" stop-opacity="0"/></linearGradient>
     </defs>
     <rect width="500" height="${height + 1}" fill="url(#sky)"/>
-    <ellipse cx="${x}" cy="${y}" rx="${r * 6.4}" ry="${r * 3}" fill="url(#solar)" opacity="${night ? .38 : 1}"/>
-    <g transform="translate(${x},${y}) scale(${r / 12})" fill="${light}">
-      ${night ? '<path d="M7-10A12 12 0 1 0 10 7 10 10 0 0 1 7-10Z"/>' : '<circle r="12"/>'}
+    ${sunlight(day)}
+    <g transform="${scale}">
+      <g ${lit(day, "stars")} fill="#fff4be">${stars}</g>
+    </g>
+    <g ${lit(day, "sun")}>
+      <ellipse rx="${r * 6.4}" ry="${r * 3}" fill="url(#solar)" opacity="${night ? .38 : 1}"/>
+      <g transform="scale(${r / 12})" fill="${light}">
+        ${night ? '<path d="M7-10A12 12 0 1 0 10 7 10 10 0 0 1 7-10Z"/>' :
+          '<circle r="15" opacity=".2"/><circle r="12"/><path d="M-11 4H11L9 6H-10ZM-7 8H8L5 10H-6Z" fill="#ffd065"/>'}
+      </g>
     </g>
     <g transform="${scale}">
-      <g data-clouds="" opacity="${night ? .9 : .66}" fill="${light}">${night ? stars : clouds}</g>
+      <g ${lit(day, "clouds")}>
+        <g data-clouds="" opacity="${night ? .22 : .82}" fill="${light}">${clouds}</g>
+      </g>
       <g transform="${left ? 'translate(500,0) scale(-1,1)' : 'translate(0,0)'}">
         <g fill="${far}">${custom?.far ?? mountain}${region === 1 ? ice : ""}</g>
         <g fill="${cliff}">${custom?.cliff ?? islands}</g>
@@ -85,10 +94,13 @@ export function skyline(series: number, map: Layout) {
       <g fill="${trees}">${custom?.trees ?? cape}</g>
       <path d="M11 62h37m19-3h16m10 0h15m15-4h27m7 1h35m196 5h17m24 1h22m8-2h19m-15 4h6" stroke="${light}" opacity=".81"/>
     </g>
-    <g transform="translate(${x},${height})">
+    <g ${lit(day, "reflection")}>
+      ${homeward ? `<path fill="url(#sunpath)" opacity=".53" d="M-23 0H23L64 124H-67Z"/>
+        <path fill="#ffdd80" opacity=".76" d="M-28 0H29L16 2H-10ZM-13 3H35L22 5H-4ZM-25 15H8L-8 16Z"/>` : ""}
       <path fill="url(#gleam)" d="M-68 0H68V130H-68Z"/>
       <path data-glint="" fill="url(#sunpath)" d="M-23 0H24L16 2H-13L-23 0M-14 3h26l10 1-16 1h-20l-10-1ZM-21 7h46l-13 2h-20ZM-33 12h14l4 1 20-2 20 1-7 2H-9ZM-18 17h12l4-1 26 2-16 2h-20ZM-29 25l36-2 11 2-28 2ZM-18 31l39-1 10 2-18 1ZM-40 39l31-2 4 2-25 2ZM0 41h32l-7 3H12ZM-30 52l23-3 5 3 18 1-24 2ZM0 64h27l11 2-29 1ZM-46 78l33-2-9 4ZM4 83h33l-18 2ZM-23 101h30l-6 2Z"/>
     </g>
     ${weather(region)}
+    ${homeward ? lanterns(map, day) : ""}
   </g>`;
 }

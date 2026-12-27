@@ -10,8 +10,9 @@ const durationMs = {
   bridge: 319, review: 254, scrub: 78, redo: 136,
   strokeB: 221, wakeB: 194, strokeC: 187, wakeC: 158,
   watch: 647, patrol: 291, beacon: 809, allClear: 1234,
+  doorstep: 582, postbag: 272, welcome: 823, homecoming: 1263, chartbook: 302,
   swell: 11300, bay: 11900, fjord: 8300, rain: 7900, moon: 9100,
-  lagoon: 8700, aurora: 10700, basalt: 8900, reef: 9700, storm: 15700,
+  lagoon: 8700, aurora: 10700, basalt: 8900, reef: 9700, storm: 15700, harbour: 13700,
 };
 export const scenes = [
   { sample: "bay", label: "Бухта и чайки", swell: 1 },
@@ -23,6 +24,7 @@ export const scenes = [
   { sample: "basalt", label: "Вулканический берег", swell: .73 },
   { sample: "reef", label: "Светящийся риф", swell: .46 },
   { sample: "storm", label: "Штормовая вахта", swell: .82 },
+  { sample: "harbour", label: "Вечерняя гавань", swell: .53 },
 ] as const;
 export type Sample = keyof typeof durationMs;
 export type Cue = Exclude<Sample, "swell" | (typeof scenes)[number]["sample"]>;
@@ -30,12 +32,12 @@ export type Cue = Exclude<Sample, "swell" | (typeof scenes)[number]["sample"]>;
 // Preserve the bright upper band of paper, pencil and ratchet transients.
 // The remaining one-shots use damped resonances well below 9 kHz.
 const bright = new Set<Sample>(["paper", "plot", "erase", "rewind", "leaf", "contract",
-  "hint", "review", "redo", "speed"]);
+  "hint", "review", "redo", "speed", "chartbook"]);
 
 export function synthesize(ctx: AudioContext, name: Sample) {
   const stereo = scenes.some(s => s.sample === name);
-  // A longer, low-frequency storm loop fits in the same stereo cache.
-  const rate = name === "storm" ? 8000 : name === "swell" || stereo ? 12000
+  // The two longer loops have their detail in the lower frequency bands.
+  const rate = name === "storm" || name === "harbour" ? 8000 : name === "swell" || stereo ? 12000
     : bright.has(name) ? 24000 : 18000;
   const ms = rate / 1000;
   const buffer = ctx.createBuffer(stereo ? 2 : 1, durationMs[name] * ms, rate);
@@ -157,6 +159,56 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       ring(0, 87, 331, .113, 562);
       wash(24, 110, .35, .76, .117, [0, .53, .27, 1, .52, 0]);
       ring(68, 65, 741, .068, 533);
+      break;
+    case "chartbook":
+      // The curled edges of a large vellum chart unfold in two waves.
+      wash(0, 265, .27, .79, .099, [0, .39, .96, .31, .08, .29, .91, .43, 0]);
+      ring(24, 113, 192, .067, 350);
+      wash(157, 129, .1, .52, .062, [0, .54, .19, 1, .44, 0]);
+      ring(207, 92, 286, .081, 147);
+      break;
+    case "doorstep":
+      // Two knocks on the hollow door. The bolt slides and the handle rattles.
+      for (const at of [0, 136]) {
+        ring(at, 174, 212, at ? .135 : .121, 173);
+        ring(at, 102, 511, .047, 462);
+        wash(at, 61, .19, .71, .094, [0, 1, .26, .17, 0]);
+      }
+      wash(232, 261, .084, .48, .096, [0, .32, .91, .56, .97, .27, 0]);
+      ring(294, 105, 387, .064, 593);
+      ring(383, 160, 263, .117, 135);
+      ring(403, 176, 1281, .054, 1262);
+      ring(427, 83, 2028, .024);
+      break;
+    case "postbag":
+      // Canvas pulled over the counter, then the brass buckle catching.
+      wash(0, 244, .11, .54, .119, [0, .44, .87, .53, .95, .65, .28, .34, 0]);
+      wash(24, 132, .35, .81, .053, [0, .87, .41, .99, 0]);
+      ring(124, 144, 188, .093, 101);
+      ring(170, 78, 625, .063, 488);
+      ring(184, 86, 1479, .037);
+      break;
+    case "welcome":
+    case "homecoming":
+      // Mail slides under a sprung flap. Its wooden contact belongs at
+      // the destination. A small brass bell above the door answers it.
+      wash(0, 233, .29, .79, .118, [0, .66, .32, .97, .21, .54, .29, 0]);
+      ring(97, 181, 277, .144, 131);
+      ring(102, 98, 503, .067, 367);
+      ring(192, 118, 204, .067, 148);
+      wash(99, 168, .11, .49, .098, [0, 1, .26, .38, 0]);
+      bell(223, 597, 893);
+      ring(223, 536, 899, .047);
+      if (name === "homecoming") {
+        // A second, much larger bronze shell rings across the water.
+        // Its delayed reflection comes back from the warehouse walls.
+        wash(267, 986, .06, .29, .073, [0, .31, .85, 1, .49, .63, .27, .14, 0]);
+        ring(328, 923, 383, .083);
+        ring(333, 895, 387, .043);
+        ring(330, 650, 986, .035);
+        ring(332, 442, 1523, .023);
+        ring(449, 811, 383, .024);
+      }
       break;
     case "watch":
       // Run the storm flag up the mast: taut line, canvas and a loose
@@ -434,6 +486,42 @@ export function synthesize(ctx: AudioContext, name: Sample) {
     case "swell":
       wash(0, durationMs.swell, 0.035, 0.22, 0.067,
         [0, 0.58, 1, 0.49, 0.39, 0.73, 0.35, 0.94, 0.71, 0.46, 0.79, 0.4, 0]);
+      break;
+    case "harbour":
+      for (let side = 0; side < 2; side++) {
+        pcm = buffer.getChannelData(side);
+        // Small wakes pass under a timber pier. A loose mooring block
+        // shifts and drips as each side rises at a different time.
+        wash(0, durationMs.harbour, .029, .23, .042,
+          side ? [0, .31, .72, .51, .84, .56, .34, .71, .96, .32, .59, 0]
+            : [0, .83, .62, .24, .56, .31, .91, .57, .28, .65, .82, 0], side);
+        const pick = scatter(371 + side);
+        for (const at of side ? [1229, 4546, 7083, 9701, 12169] : [436, 2947, 6718, 8634, 11490]) {
+          wash(at, 1154, .086, .39, .037, [0, .27, .52, 1, .44, .61, .39, .17, 0]);
+          ring(at + 403, 289, 128 + pick(30), .012, 94);
+          for (let i = 0; i < 3; i++)
+            ring(at + 573 + pick(470), 86 + pick(55), 409 + pick(317), .009, 1217);
+        }
+        // A slow launch passes left to right. Each soft exhaust pulse
+        // changes pitch and distance, then dissolves into its own wake.
+        for (let i = 0; i < 39; i++) {
+          const t = i / 38;
+          const at = 1968 + Math.round(143 * i + .27 * i * i);
+          const gain = .019 * Math.sin(Math.PI * t) * (.3 + (side ? t : 1 - t));
+          const hz = 107 - 11 * t;
+          ring(at, 229, hz, gain, hz * .86);
+          ring(at, 156, hz * 2.08, gain * .52);
+          wash(at, 138, .018, .19, gain * 1.47, [0, 1, .48, .17, 0]);
+        }
+        wash(4998 + 1369 * side, 3784, .16, .53, .019, [0, .27, .8, .41, 1, .57, .31, 0]);
+        // The lamplighter shuts a glass lantern, followed by the faint
+        // reflection of the latch from the quay on the opposite bank.
+        const at = 10024 + side * 53;
+        ring(at, 117, 323, side ? .006 : .016, 171);
+        ring(at + 46, 671, 1311, side ? .005 : .011);
+        ring(at + 46, 433, 1303, side ? .003 : .006);
+        wash(at + 58, 544, .19, .65, .014, [0, .41, 1, .34, .21, 0]);
+      }
       break;
     case "storm":
       for (let side = 0; side < 2; side++) {

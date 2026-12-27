@@ -118,6 +118,7 @@ export function mountAwards(game: Game, store?: Storage) {
 
   return {
     medals,
+    personal: book.personal,
     update() {
       if (displayed !== game.level() || edited !== game.plan()) paint();
     },

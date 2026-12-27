@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { coordinates, digits, location } from "../src/packing.ts";
 import { build } from "vite";
 import { fileURLToPath } from "node:url";
-import { levels, study } from "../src/levels.ts";
+import * as original from "./offline-content.mjs";
 
-test("the optimized offline catalog preserves every level and difficulty", async () => {
+test("the optimized offline catalog preserves every level, difficulty and side mission", async () => {
   const bundle = await build({
     logLevel: "silent",
     build: {
       write: false,
       lib: {
-        entry: fileURLToPath(new URL("../src/levels.ts", import.meta.url)),
+        entry: fileURLToPath(new URL("./offline-content.mjs", import.meta.url)),
         formats: ["es"],
       },
     },
@@ -20,7 +20,9 @@ test("the optimized offline catalog preserves every level and difficulty", async
   assert.equal(output.length, 1);
   const data = Buffer.from(output[0].code).toString("base64");
   const game = await import("data:text/javascript;base64," + data);
+  const { levels, study, ...content } = original;
   assert.deepEqual(game.levels, levels);
+  for (const [key, data] of Object.entries(content)) assert.deepEqual(game[key], data, key);
   for (const { id } of levels) {
     const metadata = game.study.get(id);
     assert.equal(metadata.tier, study.get(id).tier, id);

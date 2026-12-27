@@ -6,6 +6,7 @@ import "./radio.css";
 import "./album.css";
 import "./pilot.css";
 import "./unison.css";
+import { mountChartbook } from "./chartbook.ts";
 import { mountStorm } from "./storm-view.ts";
 import { mountBridge } from "./bridge.ts";
 import { mountUnison } from "./unison-view.ts";
@@ -854,6 +855,12 @@ function openAt(index: number, training: number, expedition = -1) {
   if (bridge.active()) $("map-run").focus({ preventScroll: true });
   else focusResultTarget($("title"));
 }
+const chartbook = mountChartbook({
+  current: () => level, done: complete, pause, sound,
+  medals: awards.medals, personal: awards.personal,
+  draft: id => Object.values(state.entries[id].plan).some(row => row.some(Boolean)),
+  launch: index => openAt(index, -1),
+});
 const atlas = mountAtlas(() => level.id, complete, openAt, pause, () => sound.play("paper"),
   awards.medals, trips.open, () => sound.play("expedition"), regatta.show);
 $("leave-trip").onclick = () => openAt(levels.indexOf(level), -1);
@@ -973,6 +980,7 @@ document.addEventListener("visibilitychange", () => {
     pause();
     radio.pause();
     storm.pause();
+    chartbook.pause();
     sound.silence();
   } else resumeSound();
 });
@@ -980,6 +988,7 @@ window.addEventListener("pagehide", () => {
   pause();
   radio.pause();
   storm.pause();
+  chartbook.pause();
   sound.silence();
 });
 window.addEventListener("pageshow", resumeSound);
@@ -1005,7 +1014,7 @@ if (store && typeof window.requestIdleCallback === "function") {
 export const portalPreview = {
   running: () => running,
   stop: () => { pause(); sound.silence(); },
-  silence: () => { storm.close(); bridge.close(false); album.close(); radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
+  silence: () => { chartbook.close(); storm.close(); bridge.close(false); album.close(); radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
   resumeSound,
   resume: () => { if (!running && preview === "planned") $("run").click(); },
 };

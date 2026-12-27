@@ -1,3 +1,5 @@
+import { lighting, lit, type Lighting } from "./chart-light.ts";
+import { lanternAtPort } from "./chart-lanterns.ts";
 import { coast, quaySymbols } from "./chart-quays.ts";
 import { tempest } from "./chart-tempest.ts";
 import { skyline } from "./chart-sky.ts";
@@ -142,7 +144,7 @@ const waters = [
     <path d="M18-4h.1m-33 10h.1m14 8h.1" stroke="#ffd7ff" stroke-width="2.6" stroke-linecap="round"/>`,
 ];
 
-export function ocean(series: number, sparse: boolean, map: Layout) {
+export function ocean(series: number, sparse: boolean, map: Layout, day?: Lighting) {
   const region = (series - 1) % themes.length;
   return `${definitions(region, !!map.barrier)}
     ${quaySymbols(region)}
@@ -154,7 +156,7 @@ export function ocean(series: number, sparse: boolean, map: Layout) {
       <path d="M500 265H213Q269 260 330 232T500 182Z"/>
     </g>
     <rect width="500" height="265" fill="url(#sea)"/>
-    ${map.barrier ? tempest(map) : skyline(series, map)}
+    ${map.barrier ? tempest(map) : skyline(series, map, day ?? lighting(map, series, 2, 1, false))}
     <g data-ripples="" fill="none" stroke="#d4ffee" stroke-linecap="round" stroke-width="1.3" opacity=".59">
       <path d="M114 37h11m-7 3h4m227 53h7m-4 3h13M136 177h9m4 0h3M307 222h12m-23 3h14M458 149h9m-5 3h2M30 112h7m-3 3h5"/>
     </g>
@@ -283,21 +285,29 @@ const bell = `<path d="M-12 3l5-5H7l5 5Z" fill="#82583d"/>
   <path d="M0-29v-5l7 1-7 2" stroke="#80432c" fill="#f4a138"/>
   <path d="M-7-21l5-7h2l-3 7Z" fill="#6bb297"/>`;
 
-function landmark(name: string, index: number) {
-  if (["Амбар", "База", "Склад"].includes(name)) return warehouse;
-  if (["Якорь", "Гавань", "Причал"].includes(name)) return quay;
-  if (["Яр", "Коса", "Пик"].includes(name)) return bell;
-  if (["Шлюз", "Вход", "Выход", "Мост"].includes(name)) return lock;
-  if (["Крепость", "Каменный", "Рейд"].includes(name)) return fort;
-  if (["Маяк", "Бакен", "Вышка", "Створ"].includes(name)) return tower;
-  if (["Почта", "Пост", "Сторожка"].includes(name)) return post;
-  if (["Луга", "Береста", "Кедр"].includes(name)) return mill;
-  return index % 2
-    ? '<use href="#cottage" transform="translate(-3,-5) scale(.83)"/><use href="#cottage" transform="translate(9,2) scale(.66)"/>'
-    : '<use href="#cottage"/><use href="#rocks" x="14" y="2"/>';
+const buildings = {
+  warehouse, quay, bell, lock, fort, tower, post, mill,
+  village: '<use href="#cottage" transform="translate(-3,-5) scale(.83)"/><use href="#cottage" transform="translate(9,2) scale(.66)"/>',
+  cottage: '<use href="#cottage"/><use href="#rocks" x="14" y="2"/>',
+};
+
+function landmark(name: string, index: number): keyof typeof buildings {
+  if (["Амбар", "База", "Склад"].includes(name)) return "warehouse";
+  if (["Якорь", "Гавань", "Причал"].includes(name)) return "quay";
+  if (["Яр", "Коса", "Пик"].includes(name)) return "bell";
+  if (["Шлюз", "Вход", "Выход", "Мост"].includes(name)) return "lock";
+  if (["Крепость", "Каменный", "Рейд"].includes(name)) return "fort";
+  if (["Маяк", "Бакен", "Вышка", "Створ"].includes(name)) return "tower";
+  if (["Почта", "Пост", "Сторожка"].includes(name)) return "post";
+  if (["Луга", "Береста", "Кедр"].includes(name)) return "mill";
+  return index % 2 ? "village" : "cottage";
 }
 
-export function scenery(level: Level, { point, labels, size }: Layout, series: number) {
+export function scenery(level: Level, { point, labels, size }: Layout, series: number, day?: Lighting) {
+  const lights: string[] = [];
+  const shadow = day ? `<g ${lit(day, "shadow")} fill="#081e3e">${level.ports.map(({ id }) =>
+    `<ellipse transform="translate(${point(id)}) scale(${size})" cy="6" rx="35" ry="13"/>`,
+  ).join("")}</g>` : "";
   const shoals = level.ports.map(({ id }) => `
     <g transform="translate(${point(id)}) scale(${size})">
       <ellipse rx="64" ry="33" fill="url(#shoal-light)"/>
@@ -315,6 +325,8 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
   const ports = level.ports.map(({ id, name }, i) => {
     const [x, y] = point(id);
     const variant = (i + series) % 3;
+    const building = landmark(name, variant);
+    if (day) lights.push(lanternAtPort(building, [x, y], size));
     const { width, font } = labels[i];
     return `<g data-port="${id}"><g transform="translate(${x} ${y})">
       <ellipse rx="35" ry="34" fill="transparent"/>
@@ -331,7 +343,7 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
         <use href="#pine" x="${variant === 0 ? 14 : -14}" y="${variant - 4}"/>
         <use href="#pine" transform="translate(${variant === 0 ? -14 : -20},0) scale(.72)"/>
         <use href="#rocks" transform="translate(-17,4) scale(.64)"/>
-        ${landmark(name, variant)}
+        ${buildings[building]}
         <path d="M-21 5h3m7 3h4m-15-1h1m25 1h3" stroke="#fffbd1" stroke-linecap="round"/>
       </g>
       <g transform="translate(0,${labels[i].y - y})">
@@ -344,5 +356,6 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
       <g data-pennant=""></g>
     </g></g>`;
   }).join("");
-  return { shoals: shoals + foam + rollers, ports };
+  const lamps = day ? `<g ${lit(day, "lamps")} pointer-events="none">${lights.join("")}</g>` : "";
+  return { shoals: shoals + foam + rollers + shadow, ports: ports + lamps };
 }

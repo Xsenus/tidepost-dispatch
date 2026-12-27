@@ -60,7 +60,40 @@
             <path stroke="#b0dae0" stroke-width=".65" opacity=".65" d="M7 7 2 14m16-9-5 8m13-9-6 9m21-3-5 7m-4 1-4 6m44-18-5 6m-53 9-6 9m19-2-7 10m52-14-5 7m14-10-4 7m8 3-6 6"/>
             <path fill="url(#squall-edge)" d="M60 0h98v58H60z"/>
           </svg>
-          <span>Штормовая вахта<small>Зажгите маяки · <b id="watch-total">0 / 32</b></small></span>
+          <span>Штормовая вахта<small><span>Зажгите маяки · </span><b id="watch-total">0 / 32</b></small></span>
+        </button>
+        <button id="return-open" aria-haspopup="dialog" aria-controls="storm-room">
+          <svg viewBox="0 0 158 58" width="158" height="58" aria-hidden="true">
+            <defs>
+              <linearGradient id="home-haze" x2="0%" y2="100%">
+                <stop stop-color="#8d445a"/><stop offset=".5" stop-color="#ffb95f"/><stop offset="1" stop-color="#f97543"/>
+              </linearGradient>
+              <linearGradient id="home-edge">
+                <stop stop-color="#602d38" stop-opacity="0"/><stop offset="1" stop-color="#602d38"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#home-haze)" d="M0 0h158v58H0z"/>
+            <circle fill="#fff4b6" cx="32" cy="24" r="13"/>
+            <path fill="#ffd691" d="m0 7 8 2 5-1 5 2H0Zm42 12 7-4 7 1 7-3 21 6ZM21 3l6 3 14 1-9 1z"/>
+            <path fill="#ac5553" d="m0 23 6-1 6 4 8-2 12 5 8-1 19-12 11 7 9-5 20 11 13 19H0Z"/>
+            <path fill="#5d3c57" d="m0 22 10 8 12 1 5 6 10-3 8 1 21-12 16 4 10-3 33 15H0Z"/>
+            <path fill="#483854" d="M0 36h146v22H0Z"/>
+            <path fill="#ef9358" d="M0 37h64l-17 3-3 2-10 2-14 1-9-3H0Zm15 11 15-2 7 3-9 3h9l-3 6h-8l-3-4-8-1 11-2zm30 6 9-2 16 1-14 2Z"/>
+            <path fill="none" stroke="#ffdfa2" d="M4 40h12m6 0h16m-21 2h6m-16 6h9m-8 6h8m9 2h6m9-6h20m-20 5h7"/>
+            <path fill="#24334a" d="M52 40h53v6H52zm5 5h3v14h-3zm14 0h3v11h-3zm-7-6V25l11-8 12 9v14Z"/>
+            <path fill="#b14e3d" stroke="#492536" stroke-width="1.3" d="M59 26 74 13l13 9 6 6-17-7-12 8Z"/>
+            <g fill="#ffe5a0"><path d="M67 30h4v6h-4zm7 0h4v6h-4zM54 12l4 1-1 5h-3Z"/><path d="M11 6h5v7h-5Z"/></g>
+            <path d="M30 29h15l4 5-7 1H30Z" fill="#752a32"/>
+            <path d="M12 36h39l-6 8H21Z" fill="#26334a" stroke="#351d37"/>
+            <path d="m15 38 33 1-4 3H21Z" fill="#db4b33"/>
+            <path d="M32 33V8" stroke="#612739" stroke-width="1.5"/>
+            <path d="M32 9 20 6l5 4-4 3 11-1" fill="#c32b24"/>
+            <path d="M30 14 16 33l15-2zM35 15l1 13h12z" fill="#fff1ce" stroke="#854135"/>
+            <path fill="#f3b255" d="m29 18-4 12-7 2zm9 7-2-8 10 10Z"/>
+            <path d="m5 44 14 1 15 2 15-3" fill="none" stroke="#ffe4a0" stroke-width="1.4"/>
+            <path fill="url(#home-edge)" d="M54 0h104v58H54z"/>
+          </svg>
+          <span>Обратная почта<small><span>Письма домой · </span><b id="return-total">0 / 32</b></small></span>
         </button>
         <div class="score">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 6l9 7 9-7m-18 13 6-6m12 6-6-6"/></svg>
@@ -118,7 +151,10 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h20v20H2z" stroke-dasharray="2 2"/><path d="M5 5h14v14H5zM9 14h6l-3-6zm3 0v2"/></svg>
               Марки <span id="print-count"></span>
             </button>
-            <div id="stamps" aria-hidden="true"></div><span id="chapter-score"></span>
+            <button id="chartbook-open" aria-haspopup="dialog" aria-controls="chartbook">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m5 19 5-9 9-5-5 9zM10 10l4 4"/></svg>
+              Карта глав <span id="stamps" aria-hidden="true"></span><span id="chapter-score"></span>
+            </button>
           </div>
         </div>
       </section>
@@ -300,6 +336,52 @@
       <footer>
         <span id="atlas"></span><span id="series-footer"></span><span id="save-state" role="status"></span>
       </footer>
+      <dialog id="chartbook" aria-labelledby="chartbook-title">
+        <header class="book-top">
+          <div>
+            <span id="book-count"></span>
+            <h2 id="chartbook-title">Карта глав</h2>
+          </div>
+          <button id="book-continue">Без штампа →</button>
+          <button id="chartbook-close" aria-label="Закрыть карту глав">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+          </button>
+        </header>
+        <div id="book-route">
+          <button id="book-prev" aria-label="Предыдущая глава">‹</button>
+          <select id="book-chapter" aria-label="Выбрать главу"></select>
+          <button id="book-next" aria-label="Следующая глава">›</button>
+        </div>
+        <div id="book-layout">
+          <section id="book-panel" aria-label="Путь по главе">
+            <div class="book-strip"><strong id="book-coast"></strong><span id="book-finished"></span></div>
+            <div id="book-chart">
+              <div id="book-land" aria-hidden="true"></div>
+              <div id="book-islands" role="group" aria-label="Острова главы"></div>
+            </div>
+            <div id="book-replay" hidden>
+              <div id="book-map"></div>
+              <div class="book-bar">
+                <button id="book-play" class="primary">Пуск</button>
+                <input type="range" id="book-seek" min="0" step="1" aria-label="Такт повтора">
+                <span id="book-time"></span>
+                <button id="book-end">К островам</button>
+              </div>
+            </div>
+            <div id="book-dock">
+              <span id="book-status"></span>
+              <h3 id="book-title"></h3>
+              <p id="book-note"></p>
+              <div class="book-bar">
+                <button class="primary" id="book-start">Открыть рейс</button>
+                <button id="book-fast" hidden>Быстрый рейс</button>
+                <button id="book-short" hidden>Меньше переходов</button>
+              </div>
+            </div>
+          </section>
+          <div id="book-index" role="group" aria-label="Контракты главы"></div>
+        </div>
+      </dialog>
       <dialog id="storm-room" aria-labelledby="storm-title">
         <div id="storm-body">
           <header class="watch-head">
@@ -307,7 +389,7 @@
               <span class="watch-cap" id="storm-series"></span>
               <h2 id="storm-title">Штормовая вахта</h2>
             </div>
-            <div id="storm-meter" aria-label="Зажжено огней"><span id="storm-score"></span> <span>огней</span></div>
+            <div id="storm-meter" aria-label="Зажжено огней"><span id="storm-score"></span> <span id="storm-unit">огней</span></div>
             <div id="storm-mix"></div>
             <button id="storm-close" aria-label="Закрыть вахту" title="В кампанию">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
@@ -317,7 +399,7 @@
             <select id="storm-picker" aria-label="Выбрать штормовой рейс"></select>
             <div id="storm-lights" role="group" aria-label="Рейсы в этой серии"></div>
           </div>
-          <section class="storm-sea" aria-label="Карта шторма">
+          <section class="storm-sea" aria-label="Карта рейса">
             <div class="storm-time"><strong id="storm-time"></strong><span id="storm-phase"></span>
               <button id="storm-zoom" aria-label="Увеличить карту" aria-pressed="false">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg>
@@ -337,11 +419,11 @@
             </div>
             <details id="storm-tides">
               <summary>Окна прилива</summary>
-              <p>Выберите такт выхода. Время справа — прибытие. Таблица учитывает только прилив, перекрытый пролив закрыт на весь рейс.</p>
+              <p id="storm-window-note">Выберите такт выхода. Время справа — прибытие. Таблица учитывает только прилив, перекрытый пролив закрыт на весь рейс.</p>
               <div id="storm-windows"></div>
             </details>
           </section>
-          <section class="storm-plan" aria-label="План обхода">
+          <section class="storm-plan" aria-label="Маршрут">
             <div id="storm-notice">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V3l15 2-5 5 5 5-15-2"/></svg>
               <div><strong id="storm-pass"></strong><p id="storm-cause"></p></div>

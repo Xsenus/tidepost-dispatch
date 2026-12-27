@@ -79,6 +79,21 @@ def check(page, base):
         click("#rewind")
         click("#speed")
 
+    # Replay the personal best from the chartbook. A recorded arrival
+    # gets the pier bell, never a second live victory or chapter stamp.
+    opening, = click("#chartbook-open")
+    assert opening["ms"] == 302
+    page.locator("#book-fast").click()
+    page.wait_for_function("""() => {
+        const seek = document.querySelector('#book-seek');
+        return seek.value === seek.max && audioProbe.events.length >= 3;
+    }""", timeout=8000)
+    stroke, wake, pier = drain()
+    assert stroke["ms"] == 235
+    strike([wake, pier], .32, 490)
+    page.locator("#chartbook-close").click()
+    assert page.evaluate("!audioProbe.active")
+
     # Cancel the pending stamp synchronously, before the compositor can
     # finish the crossing. The rewind feedback must remain audible.
     click("#step")
@@ -135,4 +150,4 @@ if __name__ == "__main__":
     handler = partial(Handler, directory=args.dist.resolve())
     with sandbox_resources(handler, args.channel) as (origin, browser, context):
         check(context.new_page(), origin)
-        print(f"PASS Chromium {browser.version}: three distinct hulls, 320/160 ms, transfer, unison and canceled stamp")
+        print(f"PASS Chromium {browser.version}: three hulls, 320/160 ms, chartbook replay, transfer, unison and canceled stamp")
