@@ -4,12 +4,15 @@ interface Itinerary {
   intervals: [number, number, number][];
   first: number;
   arrival: number;
+  cost: number;
 }
-/** Offline reference: enumerate bounded single-hull itineraries, then join closed-open reservations.
- * Does not use the UI interpreter to decide reachability. Stop distinctly on budget exhaustion. */
+/** Enumerate bounded single-hull itineraries, then join closed-open reservations.
+ * The catalog takes the first solution in author order. Only a hint requests
+ * the closest solution to a draft. Both searches have a hard node budget. */
 export function solve(
   l: Level,
   budget = 100_000,
+  draft?: Plan,
 ): { plan: Plan | null; explored: number } {
   let explored = 0;
   const step = () => {
@@ -17,6 +20,11 @@ export function solve(
   };
   const options = l.boats.map((b) => {
     const out: Itinerary[] = [];
+    // For interactive hints, discard known dead ends. A single boat's ability
+    // to reach its goal depends only on port and tick, not on its earlier path.
+    // The reference search retains its exact visited-node manifest.
+    const deadEnds = draft ? Array.from({ length: b.due }, () => new Set<string>()) : undefined;
+    const row = draft?.[b.id];
     function visit(
       port: string,
       t: number,
@@ -26,10 +34,19 @@ export function solve(
     ) {
       step();
       if (port === b.goal) {
-        out.push({ moves: m, intervals: iv, first, arrival: t });
+        // Prefer keeping existing commands, then minimize new ones. A changed
+        // command costs more than filling every empty slot in the whole plan.
+        let cost = 0;
+        if (row) {
+          const edit = 1 + l.boats.length * l.horizon;
+          for (let i = 0; i < m.length; i++)
+            if (row[i] !== m[i]) cost += row[i] ? edit : 1;
+        }
+        out.push({ moves: m, intervals: iv, first, arrival: t, cost });
         return;
       }
-      if (t >= b.due) return;
+      if (t >= b.due || deadEnds?.[t].has(port)) return;
+      const before = out.length;
       for (let i = 0; i < l.lanes.length; i++) {
         const e = l.lanes[i],
           dst = e.a === port ? e.b : e.b === port ? e.a : null;
@@ -52,11 +69,18 @@ export function solve(
         );
       }
       visit(port, t + 1, m, iv, first);
+      if (out.length === before) deadEnds?.[t].add(port);
     }
     visit(b.start, 0, Array(l.horizon).fill(""), [], Infinity);
+    if (draft) out.sort((a, b) => a.cost - b.cost);
     return out;
   });
-  function join(selected: Itinerary[]): Plan | null {
+  const floor = new Array<number>(options.length + 1).fill(0);
+  for (let i = options.length - 1; i >= 0; i--)
+    floor[i] = floor[i + 1] + (options[i][0]?.cost ?? 0);
+  let best = Infinity;
+  let plan: Plan | null = null;
+  function join(selected: Itinerary[], cost: number) {
     step();
     const n = selected.length;
     if (n === options.length) {
@@ -66,14 +90,18 @@ export function solve(
           selected[i].first <=
             selected[l.boats.findIndex((q) => q.id === b.from)].arrival
         )
-          return null;
+          return;
       }
-      const plan = empty(l);
-      l.boats.forEach((b, i) => (plan[b.id] = selected[i].moves));
-      return plan;
+      best = cost;
+      plan = empty(l);
+      for (const [i, b] of l.boats.entries()) plan[b.id] = selected[i].moves;
+      return;
     }
     for (const trial of options[n]) {
       step();
+      const next = cost + trial.cost;
+      // Options are in cost order. Even ideal later boats cannot beat best.
+      if (next + floor[n + 1] >= best) break;
       if (
         selected.some((prev) =>
           prev.intervals.some(([k, s, t]) =>
@@ -82,10 +110,10 @@ export function solve(
         )
       )
         continue;
-      let found = join([...selected, trial]);
-      if (found) return found;
+      join([...selected, trial], next);
+      if (best === 0) return;
     }
-    return null;
   }
-  return { plan: join([]), explored };
+  join([], 0);
+  return { plan, explored };
 }
