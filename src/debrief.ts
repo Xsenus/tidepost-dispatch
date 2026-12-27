@@ -29,7 +29,7 @@ export interface Debrief {
 }
 
 const titles: Record<Problem["code"], string> = {
-  phase: "Пролив закрыт", collision: "Пролив занят", late: "Срок истёк",
+  early: "Маяк ещё погашен", phase: "Пролив закрыт", collision: "Пролив занят", late: "Срок истёк",
   transfer: "Рано забирать письмо", route: "Нет прямого пути",
   moving: "Приказ в пути", finished: "Приказ после доставки", format: "Неверный приказ",
 };
@@ -98,6 +98,9 @@ function explain(l: Level, plan: Plan, frame: Frame, p: Problem): string {
           ". " + incoming + (other.length === 1 ? " выходит" : " выходят") + " слишком рано."
         : incoming + " одновременно входят в пролив " + reach + ". В нём место для одной лодки.";
     }
+    case "early":
+      return who + " придёт в порт «" + port(l, order) + "» на такте " + (at + l.lanes[p.lane!].length) +
+        ". Его огонь зажжётся на такте " + l.boats.find(b => b.id === h.id)!.due + ".";
     case "late": {
       const goal = (id: string) => port(l, l.boats.find(b => b.id === id)!.goal);
       if (p.boats.length > 1)

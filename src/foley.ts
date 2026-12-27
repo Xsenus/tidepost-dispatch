@@ -143,6 +143,37 @@ export function synthesize(ctx: AudioContext, name: Sample) {
     }
   }
 
+  // Bake the hull into its water sound so a departing fleet still leaves
+  // one free voice for the mail clasp or the final stamp.
+  function rowlock(gain: number) {
+    // Chaika: the pin rocks in its wooden socket, then springs back.
+    ring(19, 123, 361, gain, 234);
+    ring(24, 76, 816, gain * .52, 682);
+    wash(30, 109, .092, .49, gain, [0, .66, .39, 1, .27, 0]);
+    ring(116, 82, 478, gain * .74, 352);
+  }
+
+  function motor(gain: number) {
+    // Krachka: a low, uneven auxiliary engine. A shorter exhaust pulse
+    // and the stern's hollow knock follow each compression.
+    for (const at of [9, 72, 129]) {
+      const force = gain * (at === 72 ? .72 : 1);
+      ring(at, 64, 142, force, 87);
+      ring(at + 3, 47, 292, force * .45, 205);
+      wash(at + 7, 52, .019, .21, force * 1.44, [0, 1, .48, .61, .27, 0]);
+    }
+  }
+
+  function bowSpray(gain: number) {
+    // Strizh: narrow bow, taut sheet and three drops shearing away.
+    wash(13, 47, .24, .73, gain, [0, 1, .27, .62, 0]);
+    ring(24, 93, 867, gain * .57, 631);
+    for (const at of [68, 94, 115]) {
+      wash(at, 32, .22, .62, gain * .72, [0, .47, 1, .29, 0]);
+      ring(at + 3, 38, 741 + at * 3, gain * .39, 1563);
+    }
+  }
+
   switch (name) {
     case "select":
       ring(0, 100, 395, 0.12, 305);
@@ -443,12 +474,14 @@ export function synthesize(ctx: AudioContext, name: Sample) {
     case "wake":
       // A moving hull without a fresh oar stroke. Both ends fade to
       // silence so long crossings can span several ticks.
-      wash(0, 206, .037, .26, .094, [0, .38, .91, .72, 1, .65, .27, 0]);
+      rowlock(.023);
+      wash(0, 206, .037, .26, .087, [0, .38, .91, .72, 1, .65, .27, 0]);
       wash(21, 159, .21, .63, .041, [0, .47, .66, 1, .44, 0]);
       ring(105, 92, 392, .023, 908);
       break;
     case "step":
       // Oar bite, wash off the blade, then two droplets.
+      rowlock(.052);
       ring(0, 126, 229, .086, 125);
       wash(0, 231, .047, .32, .109, [0, 1, .49, .66, .3, .52, 0]);
       wash(55, 141, .24, .72, .044, [0, .4, 1, .18, .38, 0]);
@@ -456,7 +489,7 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       ring(133, 92, 499, .036, 1131);
       break;
     case "strokeB":
-      // Krachka: a broad wooden blade, low thump, and oarlock under load.
+      motor(.051);
       ring(0, 166, 172, .085, 93);
       ring(25, 103, 401, .037, 299);
       wash(12, 207, .031, .203, .103, [0, .67, 1, .63, .41, .77, .37, 0]);
@@ -465,19 +498,22 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       break;
     case "wakeB":
       // Small surges in the hollow stern.
+      motor(.032);
       wash(0, 193, .023, .177, .096, [0, .44, 1, .53, .3, .87, .54, 0]);
       ring(29, 142, 188, .034, 114);
       wash(84, 107, .061, .35, .049, [0, .51, 1, .53, 0]);
       break;
     case "strokeC":
       // Strizh: the sheet flicks twice and a fine spray clears the bow.
-      wash(0, 186, .13, .63, .096, [0, .73, .42, .91, .62, .77, .31, 0]);
+      bowSpray(.051);
+      wash(0, 186, .13, .63, .083, [0, .73, .42, .91, .62, .77, .31, 0]);
       ring(2, 95, 472, .064, 239);
       wash(8, 51, .34, .83, .055, [0, 1, .23, 0]);
       ring(59, 89, 572, .049, 331);
       ring(113, 71, 660, .033, 1350);
       break;
     case "wakeC":
+      bowSpray(.035);
       wash(0, 157, .18, .59, .069, [0, .31, .82, .42, .91, .56, .18, 0]);
       wash(26, 108, .24, .74, .036, [0, .76, .45, .94, .41, 0]);
       ring(46, 76, 718, .017, 1288);

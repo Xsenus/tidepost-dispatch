@@ -14,7 +14,7 @@ function stop(sources: Set<AudioBufferSourceNode>) {
 /** Horizontal coordinates use the same 0–100 scale as the port map. */
 export interface SoundPosition { x: number; fromX?: number; boat?: string; motion?: Crossing }
 
-interface Timing { at: number; travel?: number }
+interface Timing { at: number; travel?: number; progress?: number }
 const awards = new Set<Cue>(["chapter", "seal", "souvenir", "rescue", "unison",
   "beacon", "allClear", "welcome", "homecoming"]);
 const voyage = new Set<Cue>(["start", "step", "delivery", "exchange", "collision", "tide", "error",
@@ -69,6 +69,8 @@ export class Signal {
   private sailing = new Map<AudioBufferSourceNode, { timing: Timing; release: () => void }>();
   private panners: { node: StereoPannerNode; bus: GainNode; busy: boolean }[] = [];
   private fleet?: GainNode;
+  private splice?: Float32Array<ArrayBuffer>;
+  private reduced?: MediaQueryList;
   private waves = new Set<AudioBufferSourceNode>();
   private last = new Map<Cue, { at: number; variant: number }>();
   private seaTime = 0;
@@ -294,10 +296,12 @@ export class Signal {
       param.cancelScheduledValues(now);
       if (timing?.travel) {
         const a = pan(from), b = pan(point.x);
-        param.setValueAtTime(a, timing.at);
-        // Approximate the chart's smoothstep with three linear segments.
-        param.linearRampToValueAtTime(a + .15625 * (b - a), timing.at + timing.travel * .25);
-        param.linearRampToValueAtTime(a + .84375 * (b - a), timing.at + timing.travel * .75);
+        // Follow only the remaining part of the chart's easing curve.
+        const u = timing.progress ?? 0;
+        const value = (t: number) => a + (b - a) * t * t * (3 - 2 * t);
+        param.setValueAtTime(value(u), timing.at);
+        param.linearRampToValueAtTime(value(u + .25 * (1 - u)), timing.at + timing.travel * .25);
+        param.linearRampToValueAtTime(value(u + .75 * (1 - u)), timing.at + timing.travel * .75);
         param.linearRampToValueAtTime(b, timing.at + timing.travel);
       } else {
         param.setValueAtTime(pan(from), now);
@@ -323,6 +327,20 @@ export class Signal {
     }
   }
 
+  // Find a quiet entry point within 2 ms of a delayed start. Reading just
+  // this window avoids copying an entire playing buffer back to JS.
+  private offset(buffer: AudioBuffer, fraction: number) {
+    if (!buffer.copyFromChannel) return 0;
+    const window = this.splice ??= new Float32Array(64);
+    const start = Math.max(0, Math.round(fraction * buffer.length) - window.length / 2);
+    buffer.copyFromChannel(window, 0, start);
+    let quietest = 0;
+    for (let i = 1; i < window.length; i++) {
+      if (Math.abs(window[i]) < Math.abs(window[quietest])) quietest = i;
+    }
+    return (start + quietest) / buffer.sampleRate;
+  }
+
   private start(ctx: AudioContext, name: Sample, loop: boolean, bus: GainNode, rate = 1,
                 point?: SoundPosition, timing?: Timing) {
     if (loop && name !== "swell") this.retain(this.weatherCache, name, 3);
@@ -335,12 +353,16 @@ export class Signal {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = loop;
+    let offset = 0;
     if (timing?.travel) {
-      // Preserve the hull's initial timbre while making the average
-      // playback rate land the end of the wake on the animation boundary.
-      const speed = buffer.duration / timing.travel;
-      source.playbackRate.setValueAtTime(speed * rate, timing.at);
-      source.playbackRate.linearRampToValueAtTime(speed * (2 - rate), timing.at + timing.travel);
+      // Integrate the original pitch ramp to skip the elapsed part of
+      // the wake. Compressing the whole stroke into a late frame squeaks.
+      const u = timing.progress ?? 0;
+      if (u > 0) offset = this.offset(buffer, u * (rate + (1 - rate) * u));
+      const first = rate + 2 * (1 - rate) * u, last = 2 - rate;
+      const speed = 2 * (buffer.duration - offset) / (timing.travel * (first + last));
+      source.playbackRate.setValueAtTime(speed * first, timing.at);
+      source.playbackRate.linearRampToValueAtTime(speed * last, timing.at + timing.travel);
     } else source.playbackRate.value = rate;
     const slot = point && this.spatial(ctx, point, bus, buffer.duration / rate, timing);
     source.connect(slot?.node ?? bus);
@@ -352,8 +374,8 @@ export class Signal {
       source.disconnect();
     };
     source.onended = release;
-    const position = this.seaTime + (ctx.currentTime - this.seaStart);
-    source.start(timing?.at ?? 0, loop ? position % buffer.duration : 0);
+    if (loop) offset = (this.seaTime + (ctx.currentTime - this.seaStart)) % buffer.duration;
+    source.start(timing?.at ?? 0, offset);
     if (timing) this.sailing.set(source, { timing, release });
     sources.add(source);
     return source;
@@ -384,7 +406,7 @@ export class Signal {
     const handoff = cue === "exchange";
     const x = handoff ? point.fromX ?? point.x : cue === "unison"
       ? group.reduce((s, p) => s + p.x, 0) / group.length : point.x;
-    const instant = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const instant = (this.reduced ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)"))?.matches;
     const span = instant ? 0 : Math.max(0, motion.ms / 1000);
     // Account for UI work (including saving the winning plan) since drawChart.
     const start = now - Math.max(0, performance.now() - motion.started) / 1000;
@@ -406,12 +428,18 @@ export class Signal {
     const water = this.fleetBus(ctx, count);
     for (let i = 0; i < count; i++) {
       const hull = group[i];
-      const depart = Math.max(now, start + (hull.pickup ? .34 * span : 0));
+      const planned = start + (hull.pickup ? .34 * span : 0);
+      const depart = Math.max(now, planned);
       const travel = end - depart;
       const sample = waterSound(hull.boat, hull.phase === "launch" && !hull.arriving);
       const speed = i ? hullRate(hull.boat) : rate;
-      if (travel > .06) this.start(ctx, sample, false, water, speed, hull, { at: depart, travel });
-      else if (!strike) {
+      if (travel > .06) {
+        // Preserve the attack when the main thread is less than one
+        // frame late. The receiving boat has its own departure time.
+        const delay = depart - planned;
+        const progress = delay > .016 ? delay / (end - planned) : 0;
+        this.start(ctx, sample, false, water, speed, hull, { at: depart, travel, progress });
+      } else if (!strike && !span) {
         // A reduced-motion step keeps each boat audible at its endpoint.
         this.start(ctx, sample, false, water, speed, { x: hull.x }, { at: now, travel: 0 });
       }

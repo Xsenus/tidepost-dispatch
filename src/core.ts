@@ -24,6 +24,8 @@ export interface Level {
   hint: string;
   period: number;
   horizon: number;
+  /** Beacon service may enter the receiving port only on its signal. */
+  exact?: boolean;
   ports: Port[];
   lanes: Lane[];
   boats: Boat[];
@@ -45,6 +47,7 @@ export interface Problem {
   code:
     | "phase"
     | "collision"
+    | "early"
     | "late"
     | "transfer"
     | "route"
@@ -230,6 +233,8 @@ export function simulate(l: Level, p: Plan, until = l.horizon): Run {
       for (let j = 0; j < e.length; j++)
         if (!e.phases.includes((t + j) % l.period))
           return block("phase", [h.id], k);
+      if (l.exact && dest === boat.goal && t + e.length < boat.due)
+        return block("early", [h.id], k);
       claims.set(k, [...(claims.get(k) ?? []), h.id]);
       next[i] = { ...h, port: "", dest, eta: t + e.length, lane: k };
     }

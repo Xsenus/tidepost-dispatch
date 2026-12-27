@@ -270,6 +270,7 @@
             <ul id="routes"></ul>
           </details>
         </section>
+        <div class="right-deck">
         <section class="editor" id="planner" tabindex="-1" aria-labelledby="planner-title">
           <div class="editor-heading">
             <h2 id="planner-title">Расписание</h2>
@@ -333,6 +334,56 @@
             <button type="button" id="review-error" aria-describedby="result" hidden>К такту ошибки</button>
           </div>
         </section>
+          <button id="beacon-open" aria-haspopup="dialog" aria-controls="storm-room">
+            <svg viewBox="0 0 246 126" aria-hidden="true">
+              <defs>
+                <linearGradient id="night-sky" x2="0" y2="1">
+                  <stop stop-color="#17233f"/><stop offset=".45" stop-color="#41517c"/>
+                  <stop offset=".68" stop-color="#da8578"/><stop offset="1" stop-color="#1c5574"/>
+                </linearGradient>
+                <linearGradient id="night-fade">
+                  <stop stop-color="#142941"/><stop offset="1" stop-color="#142941" stop-opacity="0"/>
+                </linearGradient>
+                <radialGradient id="night-light">
+                  <stop stop-color="#fffde1"/><stop offset=".25" stop-color="#ffdd76" stop-opacity=".7"/>
+                  <stop offset="1" stop-color="#ffba42" stop-opacity="0"/>
+                </radialGradient>
+                <path id="night-star" d="M0 -4 1 -1 4 0 1 1 0 4 -1 1 -4 0 -1 -1Z"/>
+              </defs>
+              <path fill="url(#night-sky)" d="M0 0h246v126H0Z"/>
+              <path fill="#fff1be" d="M105 12a14 14 0 1 0 18 18 16 16 0 0 1-18-18Z"/>
+              <g fill="#ffefaf">
+                <use href="#night-star" x="141" y="21"/><use href="#night-star" x="216" y="10"/>
+                <use href="#night-star" x="70" y="37"/><use href="#night-star" x="114" y="49"/>
+                <path d="M132 42h2v2h-2zM81 16h2v2h-2zM61 22h1v1h-1zM229 24h1v1h-1zM198 15h1v1h-1zM151 6h1v1h-1z"/>
+              </g>
+              <path fill="#ffbd92" d="M34 61h50l-28-3-6-2ZM94 69h64l-26-4-12 2-10-1ZM225 59h21v-8Z"/>
+              <path fill="#535875" d="m2 87 47-20 26 9 19-4 25 9 22-6 40 16H4Z"/>
+              <path fill="#203b5a" d="m24 91 24-12 20 1 17-5 25 11 10-2 33 7Z"/>
+              <path fill="#246077" d="M0 91h246v35H0Z"/>
+              <path fill="#56b5b1" d="M55 91h119l-31 4h-28l12 2-60 3Zm19 17 85-6-13 5-31 1-3 4-55 5Z"/>
+              <path stroke="#ffd58a" fill="none" d="M91 91h65m-51 3h18m-9 3h18m-19 5h27m-46 6h26m-18 6h11"/>
+              <path fill="#203049" d="m122 111 15-17 16-4 7-11 30-4 18 7 22-19 16 5v58H121Z"/>
+              <path fill="#676278" d="m122 111 15-17 19-4-7 11 18-6-7 11Zm61-34 16 11 14-6 16-19 7 4-12 1-4 12-6 8-14 6Z"/>
+              <path fill="#fbdca3" d="m164 82 6-43h16l6 43-12 4Z"/>
+              <path fill="#c64b3a" d="m169 48 18-3 1 8-21 4zm-2 17 22-5 1 8-25 6Z"/>
+              <path fill="#5f3a49" opacity=".6" d="m179 40 2 46 11-4-6-42Z"/>
+              <path fill="#15233a" d="M165 38h26l-3 5h-20zm3-10 9-7v-4h2v4l10 7v10h-21zm8 56v-6a3 3 0 0 1 6 0v6z"/>
+              <g class="beacon-ray">
+                <path fill="#ffeb9d" opacity=".47" d="M178 33 40 23v35Zm6-2 62-12v22Z"/>
+                <circle cx="178" cy="33" r="32" fill="url(#night-light)"/>
+              </g>
+              <path fill="#fff4a5" d="M170 30h5v7h-5zm7 0h5v7h-5zm7 0h3v7h-3z"/>
+              <path fill="#182a3f" d="m144 92 9-4 3-11 4 3 2 8 16 5 12-6 3-6 8 1 13 6 13-3 9-4 10 3v42H72l20-4-8-3 48-2Z"/>
+              <path fill="#112a3b" d="m217 84 3-15 6 2-7-9 4 1-6-8-3 9 2-1-6 11 5-3-5 13Zm18-11 2-11 6 2-6-8 3 1-6-12-4 12 3-2-7 12 6-4-4 12Z"/>
+              <path fill="#83d9cd" d="M79 116q17-8 36-5t35-1q-10 6-30 4t-41 2Zm56 6 39-4-16 5Z"/>
+              <path fill="url(#night-fade)" d="M0 0h108v126H0Z"/>
+            </svg>
+            <span><small>Доставка по сигналу</small><strong>Огни маяков</strong>
+              <span class="beacon-count">Зажжено <b id="beacon-total"></b><span aria-hidden="true">⟶</span></span>
+            </span>
+          </button>
+        </div>
       </div>
       <footer>
         <span id="atlas"></span><span id="series-footer"></span><span id="save-state" role="status"></span>
@@ -450,6 +501,7 @@
               </button>
             </div>
             <div id="storm-map"></div>
+            <div id="beacon-band" role="group" aria-label="Сигналы маяков по тактам" hidden></div>
             <div class="storm-controls">
               <button id="storm-run" class="primary">Пуск</button>
               <button id="storm-step">Шаг</button>

@@ -1,7 +1,7 @@
 import { wildlife, nearby, dive } from "./chart-fauna.ts";
 import { lightCycle, lighting, type Lighting } from "./chart-light.ts";
 import { chartLayout, barrierInk, type StormChart } from "./chart-storm.ts";
-import { rigging, shipSymbols, vessel, wakeFrames } from "./chart-boats.ts";
+import { rigging, tack, shipSymbols, vessel, wakeFrames } from "./chart-boats.ts";
 import { coursePreview, flagInk, pennant, previewInk } from "./chart-preview.ts";
 import { shoreEffects } from "./chart-weather.ts";
 import { crossing, underway, type Sample } from "./chart-motion.ts";
@@ -99,7 +99,7 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
       <path transform="translate(${map.title},15)" d="M-7 4l4-4h133l4 4v11l-4 4H-3l-4-4Z" fill="#113746" stroke="#f9dfa2" opacity=".92"/>
       <text x="${map.title}" y="29" fill="#fff6cf" font-size="10" letter-spacing="2">${map.barrier ? "ШТОРМОВАЯ ВАХТА" : homeward ? "ОБРАТНАЯ ПОЧТА" : "ПОРТОВАЯ СЛУЖБА"}</text>
     </g>`}
-    ${map.stamp === undefined || sparse || map.barrier ? "" : `<text x="${map.stamp}" y="242" text-anchor="end" fill="#dbf4e7" font-size="10">АРХ. ${series}</text>`}
+    ${map.stamp === undefined || sparse || map.barrier || level.exact ? "" : `<text x="${map.stamp}" y="242" text-anchor="end" fill="#dbf4e7" font-size="10">АРХ. ${series}</text>`}
     ${map.barrier ? barrierInk(map.barrier) : ""}
     <g data-approach="" pointer-events="none" stroke-linecap="round"></g>
     <g data-routes="" fill="none" stroke-linecap="round">${routeInk}</g>
@@ -262,16 +262,11 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
     scene.animations.push(animation);
     scene.motion.set(hull.id, { samples, animation, duration });
     const turning = start.reverse !== pose.reverse;
-    const turnTime = duration * (source ? .34 : .38);
+    const turnTime = duration * (source ? .34 : duration < 300 ? .46 : .38);
     if (turning) {
-      const direction = pose.reverse ? -1 : 1;
-      // Show the bow end-on while the side changes. Mast lettering stays upright.
-      animate(scene, boat.querySelector("[data-bearing]"), [
-        { transform: `scaleX(${-direction})` }, { transform: `scaleX(${direction})` },
-      ], { duration: turnTime, easing: "ease-in-out" });
-      animate(scene, boat.querySelector("[data-prow]"), [
-        { opacity: 0 }, { opacity: 1, offset: .38 }, { opacity: 1, offset: .62 }, { opacity: 0 },
-      ], turnTime);
+      const turn = tack(pose.reverse);
+      animate(scene, boat.querySelector("[data-bearing]"), turn.side, turnTime);
+      animate(scene, boat.querySelector("[data-prow]"), turn.bow, turnTime);
     }
     if (!source) {
       const [u, v] = mailOffset(start, map), [p, q] = mailOffset(pose, map);
@@ -418,6 +413,8 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
       port.querySelector("[data-pennant]")!.innerHTML = id === goal && flag
         ? flagInk({ ...flag, x: flag.x - x, y: flag.y - y }) : "";
     }
+    if (level.exact)
+      port.toggleAttribute("data-signal", level.boats.some(b => b.goal === id && b.due === frame.tick));
     port.toggleAttribute("data-goal", id === goal);
     port.toggleAttribute("data-open", destinations.includes(id));
   }

@@ -58,7 +58,9 @@ function build(level: Level) {
       if (known) return known;
       const p = position(port === boat.goal);
       memo[t].set(port, p);
-      if (p.delivered) p.moves = done.moves;
+      if (p.delivered) {
+        if (!level.exact || t === boat.due) p.moves = done.moves;
+      }
       else if (t < boat.due) {
         const wait = visit(port, t + 1);
         if (wait.moves.length) p.moves.push({ destination: "", lane: -1, next: wait });

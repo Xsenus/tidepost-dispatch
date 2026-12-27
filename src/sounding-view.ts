@@ -101,7 +101,7 @@ export function mountSounding(sound: Signal) {
     step.setAttribute("aria-valuetext", "Такт " + at + " · фаза " + at % level.period);
     for (const [i, b] of level.boats.entries())
       fleet.children[i].setAttribute("aria-pressed", String(b.id === boat));
-    get("goal").textContent = boatName(boat) + " → " + port(ship.goal) + " · до " + ship.due;
+    get("goal").textContent = boatName(boat) + " → " + port(ship.goal) + (level.exact ? " · ровно в " : " · до ") + ship.due;
     list.replaceChildren();
     get("run").hidden = !ready;
     apply.hidden = false;
@@ -208,7 +208,7 @@ export function mountSounding(sound: Signal) {
       btn.onclick = () => choose({boat:b.id,tick:at});
       return btn;
     }));
-    get("label").textContent = (editor.storm ? "Вахта" : editor.homeward ? "Обратная почта" : level.id) + " · " + level.title;
+    get("label").textContent = (level.exact ? "Огни маяков" : editor.storm ? "Вахта" : editor.homeward ? "Обратная почта" : level.id) + " · " + level.title;
     (get("help") as HTMLDetailsElement).open = false;
     room.showModal();
     choose(editor.state().cell);

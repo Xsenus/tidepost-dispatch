@@ -241,3 +241,85 @@ html:has(#storm-room[open]) { overflow: hidden }
   :is(#storm-open,#return-open) svg { left: -15px }
   .mast .wrap { gap: 6px }
 }
+
+/* Night service. The signal strip spans the voyage, including arrival. */
+.right-deck { min-width: 0; display: grid; gap: 16px; grid-template-columns: minmax(0,1fr) }
+#beacon-open {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-content: start;
+  text-align: left;
+  padding: 15px 4.6%;
+  min-height: 126px;
+  border: 1px solid #294558;
+  border-radius: 14px;
+  background: #142941;
+  color: #fff4d4;
+  box-shadow: 0 2px 6px #38291c20;
+}
+#beacon-open > svg { height: 100%; position: absolute; right: 0; top: 0; z-index: -1 }
+#beacon-open > span { display: grid; gap: 4px; text-shadow: 0 1px 3px #09162d }
+#beacon-open strong { font: bold clamp(24px,2.2vw,30px)/1.14 var(--serif) }
+#beacon-open small { text-transform: uppercase; font: 700 11px/1.3 system-ui; color: #93dfd2; letter-spacing: .08em }
+.beacon-count { margin-top: 4px; font-size: 13px; display: flex; align-items: center; gap: 6px }
+.beacon-count b, .beacon-count span { color: #ffdb8e }
+.beacon-count span { margin-left: 8px; font-size: 19px }
+#beacon-open:hover { box-shadow: 0 0 0 3px #ce824a }
+#storm-room[data-beacons] {
+  background: radial-gradient(1px 1px at 20px 15px,#ffffef88,transparent) 0 0/93px 79px,
+    radial-gradient(1px 1px at 28px 40px,#fee3c8aa,transparent) 0 0/143px 53px,
+    radial-gradient(ellipse at 75% 120%,#9a5566,#343756 56%,#101f39);
+}
+[data-beacons] :is(.storm-time,#storm-picker,#storm-lights button:not([aria-current]),#storm-close,#storm-zoom) {
+  background-color: #1a2646;
+  border-color: #8689b3;
+}
+[data-beacons] #storm-notice { background: #ebe4f6; color: #3e3357 }
+[data-beacons] #storm-notice .icon { fill: #b87cbb }
+#beacon-band {
+  background: #192b45;
+  display: flex;
+  padding: 4px 10px 7px;
+  font-size: 13px;
+  color: #d8e1f6;
+  font-variant-numeric: tabular-nums;
+}
+#beacon-band span { position: relative; flex: 1; text-align: center; font-weight: 600 }
+#beacon-band span::before {
+  content: "";
+  display: grid;
+  place-items: center;
+  height: 23px;
+  background: radial-gradient(circle,#9eafc6 3px,transparent 3.5px), linear-gradient(#506782,#506782) center/100% 2px no-repeat;
+}
+#beacon-band [data-now] { background-color: #395174; border-radius: 6px; color: #fff8e3 }
+#beacon-band [data-now]::before { background: radial-gradient(circle,#fff5c8 4px,#f1aa4690 5px,transparent 12px) }
+#beacon-band [data-ships]::before {
+  content: attr(data-ships);
+  background: #fbe2a0;
+  width: fit-content;
+  min-width: 23px;
+  padding-inline: 3px;
+  margin: auto;
+  font: bold 12px/1 system-ui;
+  border-radius: 12px;
+  color: #302642;
+}
+#beacon-band [data-elapsed]::before { opacity: .63 }
+#beacon-band [data-now][data-ships]::before { background: #fffdce; box-shadow: 0 0 9px 2px #f9b44c }
+[data-port] :is([data-flash],[data-flare]) { opacity: 0; pointer-events: none }
+[data-port][data-signal] :is([data-flash],[data-flare]) { opacity: 1 }
+[data-port][data-signal] [data-corona] { display: block; stroke: #ffef95; stroke-width: 3 }
+@media (max-width: 390px), (min-width: 841px) and (max-width: 1020px) {
+  #beacon-open { min-height: 106px; padding-block: 12px }
+  #beacon-open small { font-size: 10px }
+  #beacon-open > svg { right: -14px }
+  #beacon-open::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,#142941 30%,transparent 62%); z-index: -1 }
+  #beacon-open > svg { z-index: -2 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-signal] [data-flare] { animation: beacon .36s ease-out }
+  #beacon-open:is(:hover,:focus-visible) .beacon-ray { animation: beacon 1.25s ease-in-out }
+  #beacon-band [data-now][data-ships]::before { animation: tide .23s ease-out }
+}

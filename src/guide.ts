@@ -104,6 +104,13 @@ function explain(level: Level, draft: Plan, q: Problem, frames: Frame[], change:
           : `${name(sender.id)} доставит письмо на такте ${arrival}. Забрать его можно с такта ${arrival + 1}.`,
       ];
     }
+    case "early": {
+      const ship = level.boats.find(b => b.id === vessel.id)!;
+      return [
+        name(ship.id) + " прибудет до сигнала.",
+        "Маяк в порту " + port(ship.goal) + " горит только на такте " + ship.due + ".",
+      ];
+    }
     case "late": {
       const blank = !Object.values(draft).some(moves => moves.some(Boolean));
       if (blank && lessons[level.id]) return lessons[level.id];

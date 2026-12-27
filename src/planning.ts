@@ -22,6 +22,7 @@ export function departures(level: Level, plan: Plan, frame: Frame, boat: string)
     const dest = lane.a === hull.port ? lane.b : lane.b === hull.port ? lane.a : "";
     const eta = tick + lane.length;
     if (!dest || eta > contract.due || !canSail(lane, level.period, tick)) continue;
+    if (level.exact && dest === contract.goal && eta !== contract.due) continue;
     if (hulls.some(h => h.id !== boat && (
       h.lane === i ||
       (h.port === dest && plan[h.id][tick] === hull.port) ||

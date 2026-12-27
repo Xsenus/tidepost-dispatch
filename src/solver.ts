@@ -40,6 +40,7 @@ export function solve(
       // Cross the appointed tick only on a real arrival. Pruning before
       // recursion also keeps the dead-end key (port, tick) sufficient.
       if (port === b.goal) {
+        if (l.exact && t !== b.due) return;
         if (stop && t < stop.tick) return;
         // Prefer keeping existing commands, then minimize new ones. A changed
         // command costs more than filling every empty slot in the whole plan.

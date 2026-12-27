@@ -1,0 +1,29 @@
+import { pathToFileURL } from "node:url";
+import { beacons } from "../src/beacons.ts";
+
+// Authored independently of the solver. A dash is an empty order.
+export const plays = [
+  ["H-D"],
+  ["-HD-"],
+  ["CH-D"],
+  ["RK-D-"],
+  ["H-Y-", "-H-X"],
+  ["HK--D-", "K--H-X"],
+  ["HKD-", "-GKD"],
+  ["-HK--Z", "HLK--W"],
+  ["H-S----", "----U-D"],
+  ["----L-PX", "KH------"],
+  ["HK-D-----", "-----KH-Y"],
+  ["H-L-J-----", "------KL-Y"],
+  ["HKD-", "-HKD", "H--K"],
+  ["HK-L--", "H-K-L-", "-K-H-X"],
+  ["H-G-----", "----KD--", "-----K-Y"],
+  ["HKL---------", "----MNP-----", "--------NM-Y"],
+].map(rows => Object.fromEntries(rows.map((row, i) =>
+  ["ABC"[i], [...row].map(port => port === "-" ? "" : port)]
+)));
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  console.log(JSON.stringify(beacons.map(({ id, horizon }, i) =>
+    ({ id, plan: plays[i], arrival: horizon })
+  )));

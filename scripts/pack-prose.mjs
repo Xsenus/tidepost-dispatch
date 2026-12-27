@@ -70,7 +70,12 @@ export function packProse(code, tree) {
   }
   for (const { rows } of batches) for (const { prose } of rows) count(prose);
   for (const note of notes) count(note.value);
-  const list = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
+  // Keep frequent words in the shortest token bands. Only sort within a
+  // band, so prefix compression cannot lengthen the encoded story text.
+  const byUsage = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
+  const list = [];
+  for (let i = 0, size = 26; i < byUsage.length; i += size, size *= 26)
+    list.push(...byUsage.slice(i, i + size).sort());
   const tokens = new Map(list.map((w, i) => [w, token(i)]));
   const encode = text => text.replace(word, w => tokens.get(w)).replace(/(?<=[A-Za-z]) (?=[A-Z])/g, "");
   const extras = notes.map(note => encode(note.value)).join("~");
@@ -87,16 +92,23 @@ export function packProse(code, tree) {
     cursor = end;
   }
   parts.push(code.slice(cursor));
-  // This dictionary contains only Russian words separated by spaces. Store
-  // U+0410..U+044F as single-byte 0..o and use p/q for the two forms of ё.
-  // JSON.stringify quotes backslashes. Other text and port IDs stay verbatim.
-  const compact = list.join(" ").replace(word, w => Array.from(w, c =>
-    c === "Ё" ? "p" : c === "ё" ? "q" : String.fromCharCode(c.charCodeAt(0) - 992),
-  ).join(""));
+  // Escape Cyrillic to 0..q. The remaining printable characters r..~
+  // encode the number of initial letters copied from the previous word.
+  const compact = list.map((w, i) => {
+    let shared = 0;
+    while (i && shared < 12 && shared < w.length && list[i - 1][shared] === w[shared]) shared++;
+    const rest = Array.from(w.slice(shared), c =>
+      c === "Ё" ? "p" : c === "ё" ? "q" : String.fromCharCode(c.charCodeAt(0) - 992)
+    ).join("");
+    return String.fromCharCode(114 + shared) + rest;
+  }).join("");
   const decoder = `
-    const __postalWords = ${JSON.stringify(compact)}.replace(/[0-q]/g,
+    let __prior = "";
+    const __postalWords = (${JSON.stringify(compact)}.replace(/[0-q]/g,
       c => String.fromCharCode(c === "p" ? 1025 : c === "q" ? 1105 : c.charCodeAt(0) + 992)
-    ).split(" ");
+    ).match(/[r-~][^r-~]*/g) || []).map(w =>
+      __prior = __prior.slice(0, w.charCodeAt(0) - 114) + w.slice(1)
+    );
     function __expand(text) {
       return text.replace(/[A-Z][a-z]*/g, (key, pos) => {
         let n = key.charCodeAt(0) - 65;

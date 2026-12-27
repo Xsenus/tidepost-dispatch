@@ -9,6 +9,8 @@ import { storms, stormLevel } from "../src/storm.ts";
 import { returns, returnLevel } from "../src/return-trip.ts";
 import { replay as stormPlay } from "../qa/storms.mjs";
 import { replay as returnPlay } from "../qa/returns.mjs";
+import { beacons } from "../src/beacons.ts";
+import { plays } from "../qa/beacons.mjs";
 import qa from "../qa/catalog.json" with { type: "json" };
 
 test("the release chart preserves every symbol and label at launch and delivery", async t => {
@@ -28,8 +30,9 @@ test("the release chart preserves every symbol and label at launch and delivery"
   const game = await import(url);
   const rows = levels.map((level, i) => [level, qa.levels[i].replay]).concat(
     storms.map(s => [stormLevel(s), stormPlay(s).plan, { original: levels[s.index], lane: s.lane }]),
-    returns.map(s => [returnLevel(s), returnPlay(s).plan, undefined, true]));
-  assert.equal(rows.length, 1064);
+    returns.map(s => [returnLevel(s), returnPlay(s).plan, undefined, true]),
+    beacons.map((l, i) => [l, plays[i]]));
+  assert.equal(rows.length, 1080);
   const compact = text => text.replace(/>\s+</g, "><");
   let count = 0, saved = 0;
   for (const [level, plan, storm, home] of rows) {

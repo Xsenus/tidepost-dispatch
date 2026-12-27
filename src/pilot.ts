@@ -41,6 +41,7 @@ function fault(level: Level, run: Run, selected: string) {
         return "Письмо можно забрать с такта " + (at + 1) + ".";
       return "Такт " + at + " · «" + boatName(receiver.id) + "» ждёт письмо от лодки «" + boatName(sender.id) + "».";
     }
+    case "early": return name + " прибудет до сигнала маяка.";
     case "late": return name + " не успевает к такту " + at + ".";
     case "route": return name + " · нет прямого пути на такте " + at + ".";
     case "moving": return name + " · приказ в пути на такте " + at + ".";

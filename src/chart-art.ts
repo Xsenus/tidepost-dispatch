@@ -186,6 +186,13 @@ const tower = `<use href="#rocks" x="12" y="1"/>
   <path data-beacon="" fill="#fff4a0" opacity=".13" d="M-4-29l-31-6v12L-4-27ZM7-29l31-6v12L7-27Z"/>
   <path d="M-9-25l-8 2m9-7-9-1m28 5 9 2m-9-6 8-2" stroke="#fbe899" stroke-width="1.3" stroke-linecap="round"/>`;
 
+// Keep the clocked signal independent from ordinary harbour lights.
+const timedTower = tower.replace('data-beacon=""', 'data-flash=""') +
+  `<g data-flare="" transform="translate(1 -29)">
+    <circle r="20" fill="url(#oil-light)"/>
+    <path fill="#fffde8" d="M0-10 2-2 12 0 2 2 0 10-2 2-12 0-2-2Z"/>
+  </g>`;
+
 const post = `<g data-smoke="" opacity=".82"><use href="#hearth" x="9" y="-21"/></g>
   <use href="#cottage" x="-1" y="0"/>
   <path fill="#fff2cd" stroke="#a8452e" stroke-width=".9" d="M-10-12H2v8H-10ZM-10-12l6 5 6-5" />
@@ -307,8 +314,11 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
   const ports = level.ports.map(({ id, name }, i) => {
     const [x, y] = point(id);
     const variant = (i + series) % 3;
-    const building = landmark(name, variant);
-    if (day) lights.push(lanternAtPort(building, [x, y], size));
+    const target = level.exact && level.boats.some(b => b.goal === id);
+    const building = target ? "tower" : level.exact
+      ? (["quay", "post", "fort", "mill", "warehouse", "bell", "village", "lock"] as const)[i % 8]
+      : landmark(name, variant);
+    if (day && !target) lights.push(lanternAtPort(building, [x, y], size));
     const { width, font } = labels[i];
     return `<g data-port="${id}"><g transform="translate(${x} ${y})">
       <ellipse rx="35" ry="34" fill="transparent"/>
@@ -326,7 +336,7 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
         <use href="#pine" x="${variant === 0 ? 14 : -14}" y="${variant - 4}"/>
         <use href="#pine" transform="translate(${variant === 0 ? -14 : -20},0) scale(.72)"/>
         <use href="#rocks" transform="translate(-17,4) scale(.64)"/>
-        ${buildings[building]}
+        ${target ? timedTower : buildings[building]}
         <use href="#pier-light"/>
         <path d="M-21 5h3m7 3h4m-15-1h1m25 1h3" stroke="#fffbd1" stroke-linecap="round"/>
       </g>

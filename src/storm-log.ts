@@ -16,9 +16,15 @@ export const returnKey = ({index, shift, due}: ReturnTrip, award = false) => {
   const base = levels[index];
   return "tidepost.home.v1." + [base.id, base.version, shift, ...due].join(".") + (award ? ".seal" : ".plan");
 };
-type Task = Storm | ReturnTrip;
-const keyOf = (task: Task, award = false) => "lane" in task ? stormKey(task, award) : returnKey(task, award);
-const levelOf = (task: Task) => "lane" in task ? stormLevel(task) : returnLevel(task);
+export function beaconKey(level: Level, award = false) {
+  return "tidepost.beacon.v1." + level.id + "." + level.version + (award ? ".light" : ".plan");
+}
+
+type Task = Storm | ReturnTrip | Level;
+const keyOf = (task: Task, award = false) => "lane" in task ? stormKey(task, award)
+  : "shift" in task ? returnKey(task, award) : beaconKey(task, award);
+const levelOf = (task: Task) => "lane" in task ? stormLevel(task)
+  : "shift" in task ? returnLevel(task) : task;
 
 function read(level: Level, raw: string | null) {
   if (raw && raw.length <= 1024) {
