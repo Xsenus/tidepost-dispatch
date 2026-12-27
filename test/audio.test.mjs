@@ -70,7 +70,12 @@ function device(t, permission = () => Promise.resolve()) {
     createBuffer(channels, length, rate) {
       const samples = Array.from({length: channels}, () => new Float32Array(length));
       buffers.push(...samples);
-      return { rate, pcm: samples[0], duration: length / rate, getChannelData: i => samples[i] };
+      return { rate, sampleRate: rate, length, pcm: samples[0], duration: length / rate,
+        getChannelData: i => samples[i],
+        copyFromChannel(dest, channel, at) {
+          dest.set(samples[channel].subarray(at, at + dest.length));
+        },
+      };
     }
     createBufferSource() {
       return {
@@ -516,6 +521,54 @@ test("both speeds fit the wake to the chart and strike the destination as the st
   }
 });
 
+test("a late frame trims only the lead-in, and stepping before contact cancels a started strike", async t => {
+  t.mock.method(performance, "now", () => 1000);
+  const { live, advance } = device(t);
+  const sound = new Signal(true);
+  await sound.unlock();
+  for (const [cue, lead, delay, fraction] of [
+    ["exchange", .042, 38, .34], ["souvenir", .159, 0, .98], ["rescue", .189, 30, .98],
+  ]) {
+    const point = crossing(160, "launch", cue === "exchange");
+    point.motion.started = 1000 - delay;
+    sound.play(cue, point);
+    const [, strike] = live;
+    assert.equal(strike.at, 0);
+    assert.ok(strike.offset > 0 && strike.offset < lead);
+    const hit = (lead - strike.offset) / strike.playbackRate.value;
+    assert.ok(Math.abs(hit - (.16 * fraction - delay / 1000)) < .0022, cue);
+    sound.stopVoyage();
+  }
+  sound.play("rescue", crossing(160));
+  const [, radio] = live;
+  advance(.08);
+  sound.play("step", crossing(160));
+  assert.ok(!live.has(radio));
+  assert.equal(live.size, 1);
+  sound.stopVoyage();
+});
+
+test("the final stamp wins when a same-tick relay cannot fit both contacts", async t => {
+  const { live } = device(t);
+  const sound = new Signal(true);
+  await sound.unlock();
+  const point = crossing(160, "launch", true);
+  point.motion.arriving = true;
+  sound.play("speed");
+  sound.play("hint");
+  sound.play("exchange", point);
+  assert.deepEqual([...live].map(s => s.buffer.duration), [.168, .298, .194, .49]);
+  assert.ok([...live].at(-1).route.pan.value > 0);
+  sound.stopVoyage();
+  assert.equal(live.size, 2);
+  sound.silence();
+  await sound.resume();
+  point.motion.started = performance.now() - 500;
+  sound.play("win", point);
+  assert.deepEqual([...live].map(s => s.buffer.duration), [.735]);
+  sound.silence();
+});
+
 test("a simultaneous delivery gives each boat its own wake and places one impact between them", async t => {
   const { live, panners } = device(t);
   const sound = new Signal(true);
@@ -735,6 +788,21 @@ test("all campaign, storm and return hulls stay audible at both speeds under the
         const name = level.id + "/" + tick + " at " + speed + "x (" + reward + ")";
         assert.equal([...live].filter(s => s.playbackRate.ramp).length, movers.length, name);
         assert.ok(live.size <= 4, name);
+        const arrivals = hulls.filter(h => h.arrived === tick);
+        if (!arrivals.length) continue;
+        const strikes = [...live].filter(s => !s.playbackRate.ramp && s.at >= now);
+        assert.equal(strikes.length, point.motion.pickup ? 2 : 1, name);
+        const centre = arrivals.reduce((sum, h) =>
+          sum + level.ports.find(p => p.id === h.port).xy[0], 0) / arrivals.length;
+        const pan = x => .68 * (x - 50) / 50;
+        assert.ok(Math.abs(strikes.at(-1).route.pan.value - pan(centre)) < 1e-6, name);
+        if (point.motion.pickup) {
+          const [clasp] = strikes;
+          assert.equal(clasp.buffer.duration, .36, name);
+          assert.ok(Math.abs(clasp.route.pan.value - pan(point.fromX)) < 1e-6, name);
+          const hit = clasp.at + (.042 - clasp.offset) / clasp.playbackRate.value;
+          assert.ok(Math.abs(hit - now - .34 * .32 / speed) < 1e-6, name);
+        }
       }
     }
   }

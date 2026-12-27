@@ -44,7 +44,7 @@ jobs:
           "$RUNNER_TEMP/browser/bin/python" -m pip install playwright==1.56.0
           "$RUNNER_TEMP/browser/bin/python" -m playwright install --only-shell chromium
           echo "$RUNNER_TEMP/browser/bin" >> "$GITHUB_PATH"
-      - name: Test all 16 signal schedules with touch and reduced motion
+      - name: Test all 24 signal schedules with touch and reduced motion
         run: python -u qa/beacon_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
       - name: Play all 16 captain's logs and verify saved progress
         run: python -u qa/shift_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
@@ -60,7 +60,7 @@ jobs:
         run: |
           python -u qa/sounding_edits.py --dist "$SITE"
           python -u qa/storm_smoke.py --dist "$SITE"
-      - name: Solve and play 1,080 maps through the pilot
+      - name: Solve and play 1,088 maps through the pilot
         run: python -u qa/sounding_smoke.py --dist "$SITE"
       - name: Replay 1,000 contracts and inspect motion on the bridge
         run: python -u qa/chart_replays.py --bridge --dist "$SITE"

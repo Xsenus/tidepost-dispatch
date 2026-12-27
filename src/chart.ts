@@ -61,7 +61,7 @@ function boats(level: Level, frame: Frame, fleet: BoatPose[], map: Layout, activ
         ${vessel(pose, map, fleet, selected || problem?.boats.includes(hull.id) ? highlight : undefined)}
         <circle cy="-11" r="8.3" fill="#123442" stroke="${selected ? highlight : "#fff4cd"}" stroke-width="1.3"/>
         <text y="-6.8" text-anchor="middle" font-size="12" font-weight="800" fill="white">${hull.id}</text>
-        ${marker(pose, cargo(level, frame, hull), map)}
+        ${marker(pose, cargo(level, frame, hull), map, frame)}
       </g>
     </g></g>`;
   }).join("");

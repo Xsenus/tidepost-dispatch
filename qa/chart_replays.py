@@ -32,6 +32,11 @@ PLAY = """({batch, bridge}) => {
     const svg = document.querySelector("#map svg");
     if (bridge && (!byId("bridge").open || !byId("bridge").contains(svg)))
       throw Error(id + " bridge missing");
+    const strip = byId("relays");
+    const receivers = Object.entries(expected).filter(([, boat]) => boat.from);
+    if (strip.hidden !== !receivers.length || strip.childElementCount !== receivers.length ||
+        (bridge && !byId("bridge-relays").contains(strip))) throw Error(id + " relay setup");
+    const positions = Array.from(byId("positions").children);
     const boats = Array.from(document.querySelectorAll("#boats button"));
     for (let t = 0; t < deliveryTick; t++) {
       for (const [boat, orders] of Object.entries(replay)) {
@@ -61,8 +66,24 @@ PLAY = """({batch, bridge}) => {
       byId(bridge ? "bridge-step" : "step").click();
       if (document.querySelector("#map svg") !== svg || !byId("clock").textContent.startsWith("Такт " + t + " ·"))
         throw Error(id + " wrong scene or tick " + t);
+      const current = byId("rows").querySelector(".current");
+      if (current !== byId("row-" + t) || current && current.querySelector("button").getAttribute("aria-pressed") !== "true")
+        throw Error(id + " cursor mismatch");
+      if (positions.length !== boats.length || positions.some((p, i) =>
+          byId("positions").children[i] !== p || !p.textContent.startsWith(boats[i].textContent[0] + " ·") ||
+          p.textContent.includes("доставлено") !== (expected[p.textContent[0]].arrival <= t)))
+        throw Error(id + " text positions");
       if (svg.querySelectorAll("[data-boat]").length !== boats.length)
         throw Error(id + " missing hull");
+      for (const [i, [name, boat]] of receivers.entries()) {
+        const source = expected[boat.from].arrival;
+        const wanted = t >= boat.arrival ? "done" : t >= boat.pickup ? "aboard" :
+          t > source ? "ready" : t === source ? "landing" : "waiting";
+        const ticket = strip.children[i];
+        if (!ticket.disabled || ticket.dataset.relay !== wanted ||
+            !ticket.textContent.startsWith(boat.from + " → " + name))
+          throw Error([id, name, t, "relay status", ticket.dataset.relay, wanted].join(" "));
+      }
       for (const hull of svg.querySelectorAll("[data-boat]")) {
         const animations = hull.getAnimations();
         const boat = hull.dataset.boat;
@@ -171,7 +192,27 @@ def touches(page, base):
     expect(page.locator('#move-2')).to_be_focused()
     expect(page.locator('#move-2')).to_have_value('')
     assert not errors, errors
-    print('PASS touch, undo, wait, manual dispatch, speed, tide and adaptive hint')
+    open_contract(page, "TP-0005")
+    ticket = page.locator("#relays button")
+    expect(ticket).to_be_disabled()
+    click("H")
+    expect(ticket).to_be_enabled()
+    page.locator("#bridge-toggle").tap()
+    page.locator("#bridge-relays button").tap()
+    expect(page.locator("#clock")).to_contain_text("Такт 2")
+    page.locator("#bridge-close").tap()
+    expect(page.locator("#move-2")).to_have_value("")
+    page.select_option("#move-1", "D")
+    expect(ticket).to_have_attribute("data-relay", "error")
+    ticket.tap()
+    expect(page.locator("#clock")).to_contain_text("Такт 1")
+    expect(page.locator("#move-1")).to_have_value("D")
+    page.locator("#undo").tap()
+    ticket.tap()
+    click("D")
+    expect(page.locator("#move-2")).to_have_value("D")
+    assert not errors, errors
+    print('PASS touch, undo, wait, manual dispatch, speed, tide, adaptive hint and transfer correction')
 
 
 def check(dist, channel, bridge=False):

@@ -32,7 +32,7 @@ test("the release chart preserves every symbol and label at launch and delivery"
     storms.map(s => [stormLevel(s), stormPlay(s).plan, { original: levels[s.index], lane: s.lane }]),
     returns.map(s => [returnLevel(s), returnPlay(s).plan, undefined, true]),
     beacons.map((l, i) => [l, plays[i]]));
-  assert.equal(rows.length, 1080);
+  assert.equal(rows.length, 1088);
   const compact = text => text.replace(/>\s+</g, "><");
   let count = 0, saved = 0;
   for (const [level, plan, storm, home] of rows) {

@@ -6,6 +6,7 @@ import { drawChart, settleChart } from "./chart.ts";
 import { boatMiniature } from "./chart-boats.ts";
 import { simulate, type Plan, type Run } from "./core.ts";
 import { commands, mountOrders, type Cell } from "./orders.ts";
+import { mountRelays } from "./relay.ts";
 import { fleetForecast } from "./fleet.ts";
 import { guide, crossingLabel } from "./guide.ts";
 import { debrief } from "./debrief.ts";
@@ -31,11 +32,15 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
   const picker = $<HTMLSelectElement>("storm-picker");
   const select = $<HTMLSelectElement>("storm-command");
   const grid = mountOrders($("storm-orders"), choose);
+  const showRelays = mountRelays($("storm-relays"), target => {
+    choose(target);
+    sound.play("select");
+  });
   const book = stormLog(store);
   const voyages = [
     { tasks: storms, charts: storms.map(stormLevel), names: watchNames, total: "watch-total", entry: "storm-open", last: -1 },
     { tasks: returns, charts: returns.map(returnLevel), names: homeNames, total: "return-total", entry: "return-open", last: -1 },
-    { tasks: beacons, charts: beacons, names: ["Первый сигнал", "Эстафета огней"], total: "beacon-total", entry: "beacon-open", last: -1 },
+    { tasks: beacons, charts: beacons, names: ["Первый сигнал", "Эстафета огней", "Парные огни"], total: "beacon-total", entry: "beacon-open", last: -1 },
   ];
   const band = $("beacon-band");
   let collection = voyages[0], charts = collection.charts;
@@ -143,6 +148,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
       }
     }
     const at = edit ? cell : { boat: cell.boat, tick: f.tick };
+    showRelays(level, draft, full, f, edit);
     grid.paint(level, draft, full, at, undefined, true);
     $("storm-time").textContent = "Такт " + f.tick + " из " + level.horizon;
     $("storm-phase").textContent = "Фаза " + f.tick % level.period + " · цикл " + level.period;
@@ -168,6 +174,8 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
         options.size ? boatName(cell.boat) + " в порту «" + port(hull.port) + "». Выберите светлую табличку на карте." :
         ship.from && !hull.eta && f.hulls.find(h => h.id === ship.from)!.arrived === null
           ? "Дождитесь письма от лодки «" + boatName(ship.from) + "»." :
+        ship.from && !hull.eta && f.hulls.find(h => h.id === ship.from)!.arrived === f.tick
+          ? "Выдача письма с такта " + (f.tick + 1) + "." :
         level.exact ? "Цель доступна только по сигналу. Проверьте время выхода или подождите." :
         "Сейчас нет выхода. Проверьте прилив, срок и другие лодки.");
     } else if (phase !== "result") {

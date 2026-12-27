@@ -374,6 +374,45 @@ footer { flex-wrap: wrap; border-top: 1px solid var(--line); gap: 8px 16px; marg
 .fleet [aria-pressed=true] { color: #fffef6; background: var(--teal); border-color: var(--teal) }
 .fleet [aria-pressed=true]:hover { color: white; background: #0d4e51 }
 .fleet button[data-ready] small { font-weight: 750 }
+
+/* A ticket for each handoff. The postmark follows the accepted frame. */
+.relays { display: flex; gap: 6px; min-width: 0 }
+#chart-panel .relays { margin: 7px clamp(9px,3%,18px) 0 }
+#bridge-relays .relays { margin-top: 6px }
+.relays button {
+  --wax: #987441;
+  position: relative; flex: 1; flex-direction: column; gap: 1px;
+  font: 600 12px/1.25 system-ui; font-variant-numeric: tabular-nums;
+  background: linear-gradient(125deg,#fffdf5,#faf0d3);
+  border-color: #c7ad7e; color: #594526;
+  padding: 5px 5px 5px 26px; overflow-wrap: anywhere;
+}
+.relays button:disabled { opacity: 1; border-style: dashed }
+.relays button::before {
+  content: ""; width: 15px; height: 11px; position: absolute; left: 6px;
+  border: 1px solid currentColor; border-radius: 2px;
+  background:
+    radial-gradient(circle at 50% 55%,var(--wax) 2px,transparent 2.7px),
+    linear-gradient(33deg,transparent 47%,#bc8851 48% 53%,transparent 54%) left/52% 100% no-repeat,
+    linear-gradient(-33deg,transparent 47%,#bc8851 48% 53%,transparent 54%) right/52% 100% no-repeat,#fffef5;
+}
+.relays [data-relay=error] { --wax: #be3f22; background: #ffe1cf; color: #822411; border-color: #c6683e }
+.relays [data-relay=ready], .relays [data-relay=done] {
+  --wax: #187457; background: #d6efe2; color: #124836; border-color: #55967b;
+}
+.relays [data-relay=aboard] { --wax: #116370; background: #dbefef; color: #0f4851; border-color: #62999b }
+.relays [data-relay=done]::before {
+  content: "✓"; height: 15px; border-radius: 50%; color: white; background: var(--wax);
+}
+.relays button:enabled:hover { border-color: currentColor; text-decoration: underline }
+@media (prefers-reduced-motion: no-preference) {
+  .relays button::before { transition: transform .15s ease-out }
+  .relays [data-relay=ready]::before { transform: translateY(-2px) rotate(-9deg) }
+  .relays [data-relay=aboard]::before { transform: translateX(2px) rotate(7deg) }
+}
+@media (forced-colors: active) {
+  .relays button:disabled { color: CanvasText }
+}
 .timeline {
   display: flex;
   align-items: center;

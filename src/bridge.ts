@@ -98,6 +98,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
     for (const selector of [".charthead", "#map", ".chartfoot"]) move(select(selector), "bridge-water");
     move(get("zoom"), "bridge-zoom");
     move(get("timeline"), "bridge-seek");
+    move(get("relays"), "bridge-relays");
     move(select(".course"), "bridge-plot");
     move(get("map-run"), "bridge-play");
     move(get("pilot"), "bridge-pilot");

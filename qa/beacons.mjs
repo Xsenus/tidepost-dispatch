@@ -19,6 +19,14 @@ export const plays = [
   ["HK-L--", "H-K-L-", "-K-H-X"],
   ["H-G-----", "----KD--", "-----K-Y"],
   ["HKL---------", "----MNP-----", "--------NM-Y"],
+  ["L-H----", "----RKD", "R-H----"],
+  ["HL---DN", "----DKZ", "R-N----"],
+  ["--GH-LD-N", "GH-R-----", "-----HG-X"],
+  ["LHK-------", "-----H-L-Y", "GLYW------"],
+  ["ULK-----", "----HG-U", "-----HRZ"],
+  ["-----JIHUX", "-----H-G-Z", "UHK-------"],
+  ["------RLYN", "NYLRK-----", "-------RDN"],
+  ["LRH-KG------", "-------KHR-L", "-------HYZLX"],
 ].map(rows => Object.fromEntries(rows.map((row, i) =>
   ["ABC"[i], [...row].map(port => port === "-" ? "" : port)]
 )));

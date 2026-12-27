@@ -22,6 +22,7 @@ import { mountAwards } from "./awards.ts";
 import { mountTides } from "./tide-table.ts";
 import { goals } from "./goals.ts";
 import { mountAtlas } from "./atlas.ts";
+import { mountRelays } from "./relay.ts";
 import { fleetForecast } from "./fleet.ts";
 import { lessons } from "./training.ts";
 import { mountSound } from "./sound-controls.ts";
@@ -361,6 +362,13 @@ function simulation() {
   return replay.run;
 }
 
+const showRelays = mountRelays($("relays"), cell => {
+  resetPreview();
+  active = cell.boat;
+  cursor = cell.tick;
+  render();
+  sound.play("select");
+});
 function updateFleet(full: Run) {
   const strip = $("fleet");
   strip.hidden = level.boats.length === 1;
@@ -395,6 +403,8 @@ function updateFleet(full: Run) {
   for (const [i, control] of Array.from(strip.children).entries())
     control.setAttribute("aria-pressed", String(fleet[i].id === active));
 }
+let currentRow: HTMLElement | undefined;
+let paintedOrders: string[] | undefined;
 function draw(focusTerminal = false, advanced = false) {
   const full = simulation();
   const r = atTick(full, tick);
@@ -404,19 +414,20 @@ function draw(focusTerminal = false, advanced = false) {
   options = projection?.options ?? new Map();
   preview = r.status;
   // Text counterpart to the chart; not live, so auto-play does not read every hull aloud.
-  $("positions").replaceChildren(...f.hulls.map(h => {
-    const li = document.createElement("li");
+  const positions = $("positions").children;
+  for (const [i, h] of f.hulls.entries()) {
     const where = h.arrived !== null ? "доставлено в порт " + port(h.port)
       : h.port ? "в порту " + port(h.port) : "в пути до порта " + port(h.dest) + ", прибытие на такте " + h.eta;
-    li.textContent = h.id + " · " + boatName(h.id) + ": " + where + ".";
-    return li;
-  }));
+    const label = h.id + " · " + boatName(h.id) + ": " + where + ".";
+    if (positions[i].textContent !== label) positions[i].textContent = label;
+  }
   problem = r.problem;
   drawChart($("map"), level, f, problem ?? projection?.problem, active,
     advanced ? Math.round(320 / speed) : 200, [...options.keys()], started ? undefined : plan(), full);
   const position = advanced ? passageSound(level, r.frames, tick, Math.round(320 / speed)) : undefined;
   $("course-key").hidden = started || !$("map").querySelector("[data-course]");
   updateFleet(full);
+  showRelays(level, plan(), full, f, !started);
   showGrid(full, f.tick);
   awards.update();
   tideTable(level, f.tick);
@@ -436,13 +447,21 @@ function draw(focusTerminal = false, advanced = false) {
       : problem ? "error" : handedOff ? "exchange"
       : f.hulls.some(h => h.arrived === f.tick) ? "delivery" : "step", position);
   }
-  for (let t = 0; t < level.horizon; t++) {
-    const row = $("row-" + t);
-    row.classList.toggle("current", t === f.tick);
-    row.classList.toggle("filled", !!plan()[active][t]);
-    const button = row.querySelector("button")!;
-    if (button.getAttribute("aria-pressed") !== String(t === f.tick))
-      button.setAttribute("aria-pressed", String(t === f.tick));
+  // During playback the orders don't change. Only move the highlighted
+  // row. Draft edits and boat switches supply a different command array.
+  const orders = plan()[active];
+  if (paintedOrders !== orders) {
+    paintedOrders = orders;
+    for (let t = 0; t < level.horizon; t++)
+      $("row-" + t).classList.toggle("filled", !!orders[t]);
+  }
+  const row = f.tick < level.horizon ? $("row-" + f.tick) : undefined;
+  if (row !== currentRow) {
+    currentRow?.classList.remove("current");
+    currentRow?.firstElementChild!.setAttribute("aria-pressed", "false");
+    row?.classList.add("current");
+    row?.firstElementChild!.setAttribute("aria-pressed", "true");
+    currentRow = row;
   }
   const hull = f.hulls.find(h => h.id === active)!;
   const nextPort = plan()[active][f.tick];
@@ -470,7 +489,7 @@ function draw(focusTerminal = false, advanced = false) {
     level.period === 3 || level.period === 4
       ? "Цикл: " + level.period + " фазы"
       : "Цикл: " + level.period + " фаз";
-  document.querySelectorAll(".row.error").forEach(e => {
+  $("rows").querySelectorAll(".error").forEach(e => {
     e.classList.remove("error");
     const select = e.querySelector("select");
     select?.removeAttribute("aria-invalid");
@@ -712,6 +731,7 @@ function buildBoard() {
     "Архипелаг № " + series.number + " · " + series.name + " · " + coasts[coast];
   $("title").textContent = level.title;
   $("brief").textContent = level.brief;
+  $("positions").replaceChildren(...level.boats.map(() => document.createElement("li")));
   const boats = $("boats");
   boats.replaceChildren();
   for (const b of level.boats) {
@@ -738,12 +758,14 @@ function buildBoard() {
     boats.append(btn);
   }
   const rows = $("rows");
+  currentRow = paintedOrders = undefined;
   rows.replaceChildren();
   for (let t = 0; t < level.horizon; t++) {
     const label = document.createElement("div");
     label.className = "row";
     label.id = "row-" + t;
     const cap = document.createElement("button");
+    cap.setAttribute("aria-pressed", "false");
     cap.title = "Посмотреть такт " + t + " на карте";
     cap.setAttribute("aria-label", cap.title);
     cap.onclick = () => {

@@ -14,14 +14,14 @@ function stop(sources: Set<AudioBufferSourceNode>) {
 /** Horizontal coordinates use the same 0–100 scale as the port map. */
 export interface SoundPosition { x: number; fromX?: number; boat?: string; motion?: Crossing }
 
-interface Timing { at: number; travel?: number; progress?: number }
+interface Timing { at: number; hit?: number; travel?: number; progress?: number }
 const awards = new Set<Cue>(["chapter", "seal", "souvenir", "rescue", "unison",
   "beacon", "allClear", "welcome", "homecoming"]);
 const voyage = new Set<Cue>(["start", "step", "delivery", "exchange", "collision", "tide", "error",
   "win", ...awards]);
 const priority = new Set<Cue>(["win", "radio", "error", "collision", "tide", ...awards]);
 // Start the paper or radio noise slightly early so the impact lands on time.
-const impact: Partial<Record<Cue, number>> = {
+const impact: Partial<Record<Sample, number>> = {
   exchange: .042, souvenir: .159, rescue: .189, welcome: .097, homecoming: .097,
 };
 // Holding an arrow key in a picker should not fill all four voices before
@@ -182,7 +182,7 @@ export class Signal {
   // audible bell decay across the next automatic tick.
   private cancelCrossing(nextTick?: number) {
     for (const [source, { timing, release }] of this.sailing) {
-      if (nextTick !== undefined && timing.travel === undefined && timing.at <= nextTick) continue;
+      if (nextTick !== undefined && timing.travel === undefined && (timing.hit ?? timing.at) <= nextTick) continue;
       release();
       source.stop();
     }
@@ -363,7 +363,15 @@ export class Signal {
       const speed = 2 * (buffer.duration - offset) / (timing.travel * (first + last));
       source.playbackRate.setValueAtTime(speed * first, timing.at);
       source.playbackRate.linearRampToValueAtTime(speed * last, timing.at + timing.travel);
-    } else source.playbackRate.value = rate;
+    } else {
+      source.playbackRate.value = rate;
+      if (timing?.hit !== undefined) {
+        // Trim only the paper lead-in when a short tick or a slow frame
+        // would move the clasp or stamp past its visible contact.
+        const skip = (impact[name] ?? 0) - (timing.hit - timing.at) * rate;
+        if (skip > .001) offset = this.offset(buffer, skip / buffer.duration);
+      }
+    }
     const slot = point && this.spatial(ctx, point, bus, buffer.duration / rate, timing);
     source.connect(slot?.node ?? bus);
     const release = () => {
@@ -403,17 +411,24 @@ export class Signal {
     const strike = cue !== "step";
     const lead = { ...point, phase: motion.phase, pickup: motion.pickup, arriving: strike };
     const group = [lead, ...(motion.together ?? [])];
-    const handoff = cue === "exchange";
-    const x = handoff ? point.fromX ?? point.x : cue === "unison"
-      ? group.reduce((s, p) => s + p.x, 0) / group.length : point.x;
     const instant = (this.reduced ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)"))?.matches;
     const span = instant ? 0 : Math.max(0, motion.ms / 1000);
     // Account for UI work (including saving the winning plan) since drawChart.
     const start = now - Math.max(0, performance.now() - motion.started) / 1000;
     const end = start + span;
-    // At double speed a launch or old bell can still be decaying. Only
-    // reclaim its voice if a current hull would otherwise be silent.
-    const needed = strike && end - now <= .06 ? 1 : group.length + Number(strike);
+    // A relay may finish on its first hop, or another hull can land
+    // during the transfer. Only the boats making port share the stamp.
+    const relay = cue === "exchange";
+    const mail = cue === "delivery" || cue === "win" || awards.has(cue);
+    const piers = cue === "unison" ? group : relay || mail ? group.filter(h =>
+      h === lead ? motion.arriving ?? !relay : h.arriving) : undefined;
+    const finish = !relay ? cue : piers?.length ? "delivery" : undefined;
+    const pickup = start + .34 * span;
+    const both = !!finish && !!span && pickup >= now - .02 &&
+      (relay || motion.pickup && mail);
+    // At double speed an old bell can still be decaying. Reclaim a tail
+    // only if a current hull or contact would otherwise be silent.
+    const needed = strike && end - now <= .06 ? 1 : group.length + Number(strike) + Number(both);
     if (this.effects.size + needed > 4) {
       for (const [source, { timing, release }] of this.sailing) {
         if (now - timing.at < .19) continue;
@@ -445,9 +460,19 @@ export class Signal {
       }
     }
     if (!strike) return;
-    const contact = start + span * (handoff ? .34 : .98);
-    const at = Math.max(now, contact - (impact[cue] ?? 0) / rate);
-    this.start(ctx, cue, false, bus, rate, { x }, { at });
+    const contact = (name: Cue, x: number, time: number, speed: number) => {
+      const hit = Math.max(now, time);
+      const at = Math.max(now, hit - (impact[name] ?? 0) / speed);
+      this.start(ctx, name, false, bus, speed, { x }, { at, hit });
+    };
+    if (!finish || (both && this.effects.size < 3))
+      contact("exchange", point.fromX ?? point.x, pickup, rate);
+    if (finish) {
+      const x = piers?.length ? piers.reduce((sum, p) => sum + p.x, 0) / piers.length : point.x;
+      const speed = piers?.length === 1 && piers[0] !== lead
+        ? rate * hullRate(piers[0].boat) / hullRate(point.boat) : rate;
+      contact(finish, x, start + span * .98, speed);
+    }
   }
 
   play(cue: Cue, position?: SoundPosition) {

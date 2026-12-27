@@ -48,7 +48,12 @@ def check(page, base):
     page.goto(base)
     entries = drafts()
     entries["entries"]["TP-0001"]["plan"]["A"] = ["H", "D"]
-    record = json.loads((ROOT / "qa/catalog.json").read_bytes())["levels"][536]
+    catalog = json.loads((ROOT / "qa/catalog.json").read_bytes())["levels"]
+    transfer = catalog[16]
+    entries["entries"][transfer["id"]] = {
+        "revision": transfer["version"], "completed": False, "plan": transfer["replay"],
+    }
+    record = catalog[536]
     entries["entries"][record["id"]] = {
         "revision": record["version"], "completed": False,
         "plan": {"A": ["H", "D", "", ""], "B": ["E", "", "", ""]},
@@ -131,6 +136,21 @@ def check(page, base):
     assert abs(clasp["at"] + .042 / clasp["rate"] - wake["at"]) < .025, (wake, clasp)
     assert abs(wake["end"] - wake["at"] - .32 * .66) < .025, wake
 
+    # At tick 4 the receiver leaves the dock while another boat delivers
+    # to a different island. Both impacts must survive the four-voice cap.
+    open_contract(page, "TP-0017")
+    drain()
+    for duration in (.32, .16):
+        for _ in range(3):
+            click("#step")
+        receiver, courier, clasp, bell = click("#step")
+        assert [c["ms"] for c in (receiver, courier, clasp, bell)] == [194, 158, 360, 490]
+        assert receiver["end"] == courier["end"]
+        assert abs(clasp["at"] + .042 / clasp["rate"] - receiver["at"]) < .025
+        strike([courier, bell], duration, 490, hull=158)
+        click("#rewind")
+        click("#speed")
+
     open_contract(page, "TP-0537")
     drain()
     click("#step")
@@ -150,4 +170,4 @@ if __name__ == "__main__":
     handler = partial(Handler, directory=args.dist.resolve())
     with sandbox_resources(handler, args.channel) as (origin, browser, context):
         check(context.new_page(), origin)
-        print(f"PASS Chromium {browser.version}: three hulls, 320/160 ms, chartbook replay, transfer, unison and canceled stamp")
+        print(f"PASS Chromium {browser.version}: three hulls, 320/160 ms, chartbook replay, simultaneous pickup and delivery, unison and canceled stamp")

@@ -18,11 +18,11 @@ const coasts = ["bay", "fjord", "shower", "moon", "lagoon", "aurora", "volcano",
 const geography = level => JSON.stringify(level.ports.map(p => p.xy).sort());
 const moves = plan => Object.values(plan).flat().filter(Boolean).length;
 
-test("two circuits of all eight coasts with independent, original charts", () => {
+test("three circuits of all eight coasts with independent, original charts", () => {
   const ids = new Set(levels.map(l => l.id));
   const names = new Set(levels.map(l => l.title));
   const charts = new Set(levels.map(geography));
-  assert.equal(beacons.length, 16);
+  assert.equal(beacons.length, 24);
   assert.equal(plays.length, beacons.length);
   for (const [i, level] of beacons.entries()) {
     const { id, title, brief, hint, boats } = level;
@@ -35,8 +35,9 @@ test("two circuits of all eight coasts with independent, original charts", () =>
     assert.equal((Number(chapter(id).number) - 1) % 8, i % 8);
     assert.ok(title.length <= 24 && brief.trim() && hint.trim() && hint.length <= 90, id);
     assert.equal(level.horizon, Math.max(...boats.map(b => b.due)));
-    assert.equal(boats.length, [1, 2, 2, 3][Math.floor(i / 4)]);
-    const transfers = i < 8 ? 0 : [1, 1, 1, 1, 0, 0, 2, 2][i - 8];
+    assert.equal(boats.length, [1, 2, 2, 3, 3, 3][Math.floor(i / 4)]);
+    const transfers = i < 8 ? 0 : [1, 1, 1, 1, 0, 0, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2][i - 8];
+    if (i >= 16) assert.equal(new Set(boats.map(b => b.due)).size, 2, id);
     assert.equal(boats.filter(b => b.from).length, transfers);
     assert.deepEqual(normalize(level, plays[i]), plays[i]);
     const run = simulate(level, plays[i]);
@@ -62,7 +63,7 @@ function finishWithHints(level, initial) {
 }
 
 test("ordinary deadlines admit extra wins on every chart, including relays", t => {
-  const counts = [], actions = [0, 0, 0, 0];
+  const counts = [], actions = [0, 0, 0, 0, 0, 0];
   let early = 0;
   for (const [i, level] of beacons.entries()) {
     const { id, boats } = level;
@@ -101,10 +102,10 @@ test("ordinary deadlines admit extra wins on every chart, including relays", t =
     actions[Math.floor(i / 4)] += least + boats.filter(b => b.from).length;
   }
   t.diagnostic(JSON.stringify({ counts, early, actions }));
-  assert.deepEqual(counts, [1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 2]);
-  assert.equal(early, 43);
+  assert.deepEqual(counts, [1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 2, 1, 1, 1, 2, 1, 1, 2, 1]);
+  assert.equal(early, 58);
   // Minimum departures plus compulsory handoffs in each quartet.
-  assert.deepEqual(actions, [10, 23, 25, 36]);
+  assert.deepEqual(actions, [10, 23, 25, 36, 41, 54]);
 });
 
 test("all valid voyages keep docks, mail, tide markers and labels legible", t => {
@@ -153,5 +154,5 @@ test("all valid voyages keep docks, mail, tide markers and labels legible", t =>
     }
   }
   t.diagnostic(JSON.stringify({ frames, positions }));
-  assert.deepEqual([frames, positions], [148, 332]);
+  assert.deepEqual([frames, positions], [251, 641]);
 });

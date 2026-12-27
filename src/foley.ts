@@ -519,15 +519,23 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       ring(46, 76, 718, .017, 1288);
       break;
     case "exchange":
-      // The clasp bites 42 ms after the paper leaves the sender.
-      wash(0, 119, .31, .76, .144, [0, 1, .53, .39, .75, 0]);
-      ring(42, 114, 375, .093, 251);
+      // Two short creases as the envelope slips into the pouch. The
+      // brass spring catches at 42 ms and bounces once against the lid.
+      wash(0, 39, .29, .82, .134, [0, .9, .27, 1, .18, 0]);
+      wash(42, 29, .18, .68, .071, [0, 1, .37, 0]);
+      ring(42, 114, 375, .084, 251);
+      ring(67, 54, 1281, .044, 877);
       bell(42, 315, 663);
-      wash(113, 187, .18, .64, .111, [0, .79, .45, 1, .27, 0]);
+      wash(113, 187, .18, .64, .086, [0, .79, .45, 1, .27, 0]);
       ring(127, 136, 279, .069, 176);
       break;
     case "delivery":
-      ring(0, 122, 300, .138, 186);
+      // A padded die hits the envelope, then lifts the paper by one
+      // corner just before the bell rings.
+      ring(0, 122, 300, .126, 186);
+      wash(1, 39, .14, .64, .092, [0, 1, .61, .15, 0]);
+      ring(28, 94, 193, .053, 106);
+      wash(57, 58, .28, .79, .094, [0, .31, 1, .31, .68, 0]);
       wash(17, 263, .046, .36, .131, [0, 1, .28, .51, .21, 0]);
       ring(66, 103, 466, .083, 313);
       bell(99, 387, 845);

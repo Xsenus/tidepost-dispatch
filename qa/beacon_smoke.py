@@ -1,4 +1,4 @@
-"""Verify timed harbour lights, early-arrival recovery and both beacon circuits."""
+"""Verify timed harbour lights, early-arrival recovery and all three beacon circuits."""
 import argparse
 import json
 import subprocess
@@ -19,7 +19,7 @@ REPLAY = """({rows, reduced}) => {
     if (i) e('next').click();
     const svg = e('map').firstElementChild;
     const ok = (condition, message) => { if (!condition) throw Error(id + ' ' + message); };
-    ok(e('picker').value === String(i) && text('score') === i + ' / 16', 'score');
+    ok(e('picker').value === String(i) && text('score') === i + ' / 24', 'score');
     ok(strip.children.length === arrival + 1 && strip.firstChild.hasAttribute('data-now'), 'timeline');
     for (const box of [e('room'), e('body'), e('orders'), strip])
       ok(box.scrollWidth <= box.clientWidth+1, 'overflow ' + box.id);
@@ -36,7 +36,15 @@ REPLAY = """({rows, reduced}) => {
       }
     }
     ok(calls.length === Object.keys(plan).length, 'missing orders');
-    ok(text('score') === i + ' / 16', 'draft earned a light');
+    for (const ticket of Array.from(e('relays').children)) {
+      const boat = ticket.querySelector('b').textContent.split(' → ')[1][0];
+      const first = plan[boat].findIndex(Boolean);
+      ok(!ticket.disabled, 'missing receiver');
+      ticket.click();
+      ok(e('command').value === plan[boat][first] && text('caption').endsWith('такт ' + first),
+         'jump to pickup');
+    }
+    ok(text('score') === i + ' / 24', 'draft earned a light');
     for (let t = 1; t <= arrival; t++) {
       e('step').click();
       steps++;
@@ -57,7 +65,7 @@ REPLAY = """({rows, reduced}) => {
         waves += count;
       }
     }
-    ok(e('result').classList.contains('win') && text('score') === (i+1) + ' / 16', 'award');
+    ok(e('result').classList.contains('win') && text('score') === (i+1) + ' / 24', 'award');
   }
   return {orders, signals, steps, waves};
 }"""
@@ -66,7 +74,7 @@ REPLAY = """({rows, reduced}) => {
 def check(dist, captures):
     rows = json.loads(subprocess.check_output(
         ["node", "--experimental-strip-types", "qa/beacons.mjs"], cwd=ROOT))
-    assert len(rows) == 16
+    assert len(rows) == 24
     with sandbox_resources(partial(Handler, directory=dist), None) as (url, browser, _):
         for width, height in [(320, 640), (1440, 940)]:
             reduced = width == 320
@@ -84,7 +92,7 @@ def check(dist, captures):
             page.tap("#storm-step")
             expect(page.locator("#storm-result")).to_have_class("bad")
             expect(page.locator("#storm-result")).to_contain_text("на такте 2")
-            expect(page.locator("#storm-score")).to_have_text("0 / 16")
+            expect(page.locator("#storm-score")).to_have_text("0 / 24")
             page.tap("#storm-fix")
             expect(page.locator("#storm-command")).to_be_focused()
             page.tap("#storm-undo")
@@ -128,16 +136,34 @@ def check(dist, captures):
             expect(page.locator("#move-0")).to_have_value("H")
             current = page.evaluate("Object.fromEntries(Object.entries(localStorage))")
             assert {k: v for k, v in current.items() if not k.startswith("tidepost.beacon.")} == previous
-            assert len(current) - len(previous) == 32
+            assert len(current) - len(previous) == 48
             page.reload()
-            expect(page.locator("#beacon-total")).to_have_text("16 / 16")
+            expect(page.locator("#beacon-total")).to_have_text("24 / 24")
             for entry in ["#return-open", "#storm-open"]:
                 page.click(entry)
                 expect(page.locator("#beacon-band")).to_be_hidden()
                 expect(page.locator("#storm-score")).to_have_text("0 / 32")
                 page.click("#storm-close")
             assert not errors, errors
-            print("PASS", width, stats, "early approach, recovery, pause and isolated saves")
+            # Simulate updating a device with the complete previous two
+            # circuits. Keep those exact proofs from the real UI replay.
+            old = {k: v for k, v in current.items()
+                   if any(k.startswith(f"tidepost.beacon.v1.{row['id']}.") for row in rows[:16])}
+            assert len(old) == 32
+            legacy = browser.new_page(viewport={"width": width, "height": height})
+            legacy.on("pageerror", lambda error: errors.append(str(error)))
+            legacy.goto(url)
+            legacy.evaluate("entries => Object.assign(localStorage, entries)", old)
+            legacy.reload()
+            expect(legacy.locator("#beacon-total")).to_have_text("16 / 24")
+            legacy.click("#beacon-open")
+            expect(legacy.locator("#storm-picker")).to_have_value("16")
+            expect(legacy.locator("#storm-series")).to_contain_text("Парные огни")
+            expect(legacy.locator("#storm-relays button")).to_have_count(1)
+            assert legacy.evaluate("keys => keys.every(([k,v]) => localStorage[k] === v)", list(old.items()))
+            legacy.close()
+            assert not errors, errors
+            print("PASS", width, stats, "transfer jumps, early approach, pause, isolated and legacy saves")
             page.close()
 
 

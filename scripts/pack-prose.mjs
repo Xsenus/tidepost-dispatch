@@ -56,20 +56,71 @@ function token(index) {
   return String.fromCharCode(65 + index) + tail;
 }
 
+// A second alphabet is available for pairs of words separated by one
+// ordinary space. Never borrow a punctuation mark found in the text.
+// Restrict this pass to contract prose, leaving the side notes untouched.
+function packPairs(rows) {
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  const source = rows.join("");
+  const marks = [..."!#%&()*+/=?@^_{}"].filter(c => !source.includes(c)).join("");
+  const slots = marks.length * letters.length;
+  const uses = new Map();
+  const parts = rows.map(s => s.match(/[A-Z][a-z]*|[^A-Z]+/g) ?? []);
+  for (const line of parts) {
+    for (let i = 1; i < line.length; i++) {
+      if (!/^[A-Z]/.test(line[i - 1]) || !/^[A-Z]/.test(line[i])) continue;
+      const pair = line[i - 1] + line[i];
+      if (pair.length <= 2) continue;
+      if (!uses.has(pair)) uses.set(pair, []);
+      uses.get(pair).push([line, i]);
+    }
+  }
+  const saving = (pair, count) => (pair.length - 2) * count - pair.length - 1;
+  const ranked = Array.from(uses, ([pair, hits]) => ({ pair, hits, bytes: saving(pair, hits.length) }));
+  const pairs = [];
+  for (const { pair, hits, bytes } of ranked.sort((a,b) => b.bytes - a.bytes)) {
+    const n = pairs.length;
+    if (n === slots || bytes <= 0) break;
+    // Earlier substitutions can consume either word. Two copies of the
+    // same pair can overlap in a sequence such as "да да да".
+    const free = [];
+    for (const [line, i] of hits) {
+      const last = free.at(-1);
+      if (last && last[0] === line && last[1] === i - 1) continue;
+      if (line[i - 1] + line[i] === pair) free.push([line, i]);
+    }
+    if (saving(pair, free.length) <= 0) continue;
+    pairs.push(pair);
+    const code = marks[Math.floor(n / letters.length)] + letters[n % letters.length];
+    for (const [line, i] of free) {
+      line[i - 1] = code;
+      line[i] = "";
+    }
+  }
+  return { marks, letters, pairs, lines: parts.map(line => line.join("")) };
+}
+
 export function packProse(code, tree) {
-  const batches = [], notes = [], counts = new Map();
+  const batches = [], notes = [], counts = new Map(), arrays = new Map();
   for (const statement of tree.body) {
     const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
-    if (decl?.type === "VariableDeclaration") for (const {init} of decl.declarations)
+    if (decl?.type === "VariableDeclaration") for (const {id, init} of decl.declarations) {
       if (init?.type === "ArrayExpression" || init?.type === "ObjectExpression") collect(init, batches, notes);
+      // These short strings are not individually eligible as notes.
+      if (init?.type === "ArrayExpression" && init.elements.length &&
+          init.elements.every(f => typeof f?.value === "string" && /^[А-Яа-яЁё]{1,11}$/.test(f.value)))
+        arrays.set(id.name, init);
+    }
   }
   if (!batches.length) return;
+  const dictionaries = new Set(batches.map(b => arrays.get(b.names)).filter(Boolean));
   const word = /[А-Яа-яЁё]+/g;
   function count(text) {
     for (const w of text.match(word) ?? []) counts.set(w, (counts.get(w) ?? 0) + 1);
   }
   for (const { rows } of batches) for (const { prose } of rows) count(prose);
   for (const note of notes) count(note.value);
+  for (const names of dictionaries) for (const place of names.elements) count(place.value);
   // Keep frequent words in the shortest token bands. Only sort within a
   // band, so prefix compression cannot lengthen the encoded story text.
   const byUsage = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
@@ -80,9 +131,15 @@ export function packProse(code, tree) {
   const encode = text => text.replace(word, w => tokens.get(w)).replace(/(?<=[A-Za-z]) (?=[A-Z])/g, "");
   const extras = notes.map(note => encode(note.value)).join("~");
   const edits = notes.map(({start, end}, i) => ({start, end, text: "__postalNotes[" + i + "]"}));
+  for (const { start, end, elements } of dictionaries) {
+    const ports = elements.map(place => encode(place.value)).join("~");
+    edits.push({start, end, text: "__expand(" + JSON.stringify(ports) + ")"});
+  }
+  const { marks, letters, pairs, lines } = packPairs(batches.flatMap(b => b.rows.map(r => encode(r.prose))));
+  let index = 0;
   for (const { start, end, names, rows, first } of batches) {
-    const packed = rows.map(({header, map, prose}) =>
-      header + [...map, encode(prose)].join("|")).join("\n");
+    const packed = rows.map(({header, map}) =>
+      header + [...map, lines[index++]].join("|")).join("\n");
     edits.push({start, end, text: "__postal(" + names + "," + first + "," + JSON.stringify(packed) + ")"});
   }
   const parts = [];
@@ -118,13 +175,18 @@ export function packProse(code, tree) {
       }).split("~");
     }
     const __postalNotes = __expand(${JSON.stringify(extras)});
+    const __pairs = ${JSON.stringify(pairs.join(" "))}.split(" ");
     function __postal(names, first, data) {
       return data.split("\\n").map((row, offset) => {
         const [ports, lanes, boats, text] = row.slice(1).split("|");
         const header = row.charCodeAt(0) - 48;
         const flags = header % 20;
         const id = "TP-" + String(first + offset).padStart(4,"0");
-        const [title, brief, hint] = __expand(text);
+        const prose = text.replace(/[^A-Za-z][A-Za-z]/g, key => {
+          const group = ${JSON.stringify(marks)}.indexOf(key[0]);
+          return group < 0 ? key : __pairs[group * ${letters.length} + ${JSON.stringify(letters)}.indexOf(key[1])];
+        });
+        const [title, brief, hint] = __expand(prose);
         return [id, 1 + Math.floor(header / 20), title, brief, hint, "", 1 + (flags >> 2), "", [names, ports], lanes, boats, 3 + (flags & 3)];
       });
     }
