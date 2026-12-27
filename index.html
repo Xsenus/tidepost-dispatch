@@ -2,37 +2,53 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#123e48" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#103b44" />
     <title>Приливная почта · Островное бюро</title>
   </head>
   <body>
     <a class="skip" href="#planner">К расписанию</a>
     <header class="mast">
-      <div class="logo">
-        <b aria-hidden="true">≋</b
-        ><span>Приливная почта<small>Островное бюро доставки</small></span>
+      <div class="wrap">
+        <div class="logo">
+          <svg width="54" height="54" viewBox="0 0 56 56" aria-hidden="true">
+            <circle cx="28" cy="28" r="26" fill="#164e56" stroke="#f4cf84" stroke-width="1.5"/>
+            <path fill="#f9eac6" d="M27 8 11 30l16-4zm3 4v14l13 3zM10 32l17-4 19 4-5 6H15z"/>
+            <path fill="#ed7952" d="M30 7l10 3-10 3zM13 33h29l-6 4H19z"/>
+            <path d="M12 41q4-3 8 0t8 0 8 0 8 0m-25 5q4-3 8 0t8 0" fill="none" stroke="#9adbd2" stroke-linecap="round" stroke-width="2"/>
+          </svg>
+          <span>Приливная почта<small>Островное бюро доставки</small></span>
+        </div>
+        <div class="score">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 6l9 7 9-7m-18 13 6-6m12 6-6-6"/></svg>
+          <span>Доставлено <strong id="progress"></strong></span>
+        </div>
+        <div class="mix" role="group" aria-label="Настройки звука">
+          <button id="sound" aria-label="Звуки действий" title="Звуки действий" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+            <span>Эффекты</span>
+          </button>
+          <button id="ambient" aria-label="Шум моря" title="Шум моря" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q2-3 5 0t5 0 5 0 5 0M2 13q2-3 5 0t5 0 5 0 5 0M2 18q2-3 5 0t5 0 5 0 5 0"/><path class="off" d="m4 3 16 18"/></svg>
+            <span>Море</span>
+          </button>
+        </div>
       </div>
-      <span class="edition" id="atlas">ПОЛЕВОЙ АТЛАС · 01</span>
     </header>
-    <main>
+    <main class="wrap">
       <section class="top">
-        <div>
-          <p class="eyebrow" id="kicker"></p>
+        <div class="briefing">
+          <div class="eyebrow">
+            <span id="kicker"></span>
+            <span class="difficulty">Сложность <span id="tier"></span></span>
+          </div>
           <h1 id="title" tabindex="-1"></h1>
           <p id="brief"></p>
           <nav class="deck-links" aria-label="Перейти на рабочее место">
             <a href="#chart-panel">К карте</a><a href="#planner">К расписанию</a>
           </nav>
         </div>
-        <div
-          class="catalog-navigation"
-          role="group"
-          aria-label="Выбор контракта"
-        >
+        <div class="catalog-navigation" role="group" aria-label="Выбор контракта">
           <div class="selectbox">
             <label for="chapters">Глава</label>
             <select id="chapters" aria-describedby="catalog-note"></select>
@@ -42,19 +58,39 @@
             <select id="levels" aria-describedby="catalog-note"></select>
           </div>
           <p id="catalog-note" role="status"></p>
+          <div class="chapter-progress">
+            <div id="stamps" aria-hidden="true"></div><span id="chapter-score"></span>
+          </div>
         </div>
       </section>
       <div class="workbench">
         <section class="chart" id="chart-panel" tabindex="-1" aria-label="Карта и прогноз">
           <div class="charthead">
-            <strong>Карта фарватеров</strong><span id="clock"></span>
+            <strong>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m17 7-3 7-7 3 3-7zM10 10l4 4"/></svg>
+              <span>Карта фарватеров</span>
+            </strong>
+            <span id="clock"></span>
+            <div id="tides" aria-hidden="true"></div>
           </div>
           <div id="map"></div>
           <div class="chartfoot">
-            <span><i></i> Постоянный проход</span
-            ><span><i class="dash"></i> Окно прилива</span>
+            <span><i></i>Постоянный проход</span>
+            <span><i class="dash"></i>Окно прилива</span>
+            <span><b aria-hidden="true">×</b>Закрыто</span>
+            <span id="tide-period"></span>
           </div>
-          <p class="tide-period"><span id="tide-period"></span></p>
+          <div class="course">
+            <div id="course-note" role="status"></div>
+            <div class="course-buttons">
+              <button id="map-run" class="primary">Пуск</button>
+              <button id="wait">Ждать</button>
+              <button id="undo">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6m-6-6h11q7 0 7 8"/></svg>
+                Отменить
+              </button>
+            </div>
+          </div>
           <details>
             <summary>Маршруты и окна прилива текстом</summary>
             <h3>Лодки на текущем такте</h3>
@@ -64,38 +100,40 @@
           </details>
         </section>
         <section class="editor" id="planner" tabindex="-1" aria-labelledby="planner-title">
-          <h2 id="planner-title">Расписание</h2>
+          <div class="editor-heading">
+            <h2 id="planner-title">Расписание</h2>
+            <button id="hint" aria-expanded="false" aria-controls="advice">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9zm0 3h6m-5 2h4M12 17v-6L9 8m3 3 3-3"/></svg>
+              Подсказка
+            </button>
+          </div>
+          <div class="hints" hidden id="hints">
+            <p id="advice"></p>
+            <p id="focus-clue"></p>
+            <p id="why-clue" hidden></p>
+            <p id="move-clue" hidden></p>
+            <button id="more-clue"></button>
+          </div>
           <div id="boats" class="boats" role="group" aria-label="Выбор лодки"></div>
-          <p id="mission"></p>
-          <p id="start-windows"></p>
+          <div class="letter">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15H2zM2 5l10 9L22 5M2 20l7-8m13 8-7-8"/></svg>
+            <div><p id="mission"></p><p id="start-windows"></p></div>
+          </div>
           <div id="rows"></div>
           <div class="actions">
-            <button class="primary" id="run">Пуск</button
-            ><button id="step">Шаг</button><button id="rewind">В начало</button>
+            <button class="primary" id="run">Пуск</button>
+            <button id="step">Шаг</button><button id="rewind">В начало</button>
+            <button id="speed" title="Скорость воспроизведения">1×</button>
           </div>
           <div id="result" role="status" aria-live="polite" tabindex="-1"></div>
           <div id="result-actions" class="result-actions" hidden>
-            <button type="button" id="next-contract" class="primary" hidden>
-              Следующий контракт
-            </button>
-            <button
-              type="button"
-              id="review-error"
-              aria-describedby="result"
-              hidden
-            >
-              К такту ошибки
-            </button>
+            <button type="button" id="next-contract" class="primary" hidden>Следующий контракт</button>
+            <button type="button" id="review-error" aria-describedby="result" hidden>К такту ошибки</button>
           </div>
-          <button id="sound" class="plain" aria-pressed="false">
-            Звук: выкл.
-          </button>
-          <button id="hint" class="plain" aria-expanded="false" aria-controls="advice">Подсказка</button>
-          <p id="advice" hidden></p>
         </section>
       </div>
       <footer>
-        <span id="series-footer"></span><span id="save-state" role="status"></span>
+        <span id="atlas"></span><span id="series-footer"></span><span id="save-state" role="status"></span>
       </footer>
     </main>
     <script type="module" src="/src/ui.ts"></script>

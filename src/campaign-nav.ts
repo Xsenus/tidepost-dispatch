@@ -47,6 +47,7 @@ export function mountCampaignNavigation(
     return op;
   };
   function updateNote() {
+    note.classList.toggle("browsing", active.group.number !== shown);
     note.textContent =
       active.group.number === shown
         ? "Открыт контракт " + active.id.slice(3) + "."

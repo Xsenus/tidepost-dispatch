@@ -96,6 +96,17 @@ def same_contract_edits_and_clear(tabs):
     expect(a.locator("#levels option:checked")).to_contain_text("✓")
 
 
+def stale_identical_move_is_not_undoable(tabs):
+    a, b = tabs()
+    enter_route(a)
+    finish(a)
+    original = stored(a)
+    move(b, 0, "H")
+    expect(b.locator("#undo")).to_be_disabled()
+    expect(b.locator("#move-1")).to_have_value("D")
+    assert stored(b) == original
+
+
 def stale_win_keeps_newer_draft(tabs):
     a, b = tabs(enter_route)  # Both initially see the same unsolved plan.
     a.locator("#step").click()
@@ -134,7 +145,8 @@ def check(dist, only_repro, channel):
     cases = [selection_keeps_win]
     if not only_repro:
         cases += [different_contract_edits, same_contract_edits_and_clear,
-                  stale_win_keeps_newer_draft, newer_revision_bytes_are_untouched]
+                  stale_win_keeps_newer_draft, stale_identical_move_is_not_undoable,
+                  newer_revision_bytes_are_untouched]
     failures = []
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=dist)) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()

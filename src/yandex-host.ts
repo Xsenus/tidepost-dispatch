@@ -47,6 +47,7 @@ async function boot() {
   document.documentElement.lang = locale(requested);
   const {portalPreview:preview} = await import("./ui.ts");
   const board = document.querySelector("main")!;
+  const mast = document.querySelector("header")!;
   const boardStatus = document.querySelector("#result")!;
   const subscriptions = new Map<() => void, () => void>();
   let hiddenDuringPortalPause = false, portalPaused = false, receiving = true;
@@ -55,11 +56,12 @@ async function boot() {
     // on()/off() may synchronously deliver a queued callback. Drop it before unlocking.
     receiving = false;
     portalPaused = false;
-    board.inert = false;
+    board.inert = mast.inert = false;
     removePageListeners();
   }
   function useLocalGame() {
     deactivate();
+    preview.resumeSound();
     const existing = document.querySelector("#portal-status");
     if (existing) return;
     const notice = document.createElement("p");
@@ -86,11 +88,12 @@ async function boot() {
         if (event === "game_api_pause" && !portalPaused) {
           hiddenDuringPortalPause = document.hidden;
           portalPaused=true;
-          board.inert=true;
+          board.inert=mast.inert=true;
           preview.silence();
         } else if (event === "game_api_resume" && portalPaused) {
           portalPaused=false;
-          board.inert=false;
+          board.inert=mast.inert=false;
+          preview.resumeSound();
         }
         fn();
       };

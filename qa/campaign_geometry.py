@@ -1,9 +1,53 @@
-"""Keep TP-0217's independent diagonals distinguishable on the real map."""
+"""Check playback motion and distinguish independent diagonals on the real map."""
 import threading
 from functools import partial
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 from browser_smoke import ROOT, Handler, open_contract
+
+def check_motion(page):
+    open_contract(page, "TP-0001")
+    page.select_option("#move-0", "H")
+    page.select_option("#move-1", "D")
+    for motion, duration in [("reduce", 0), ("no-preference", 320), ("no-preference", 160)]:
+        page.emulate_media(reduced_motion=motion)
+        page.click("#rewind")
+        if duration == 160:
+            page.click("#speed")
+        # Inspect WAAPI in the click task, before the first compositor tick.
+        # Seeking the animation must never change the clock or rebuild islands.
+        info = page.evaluate("""() => {
+            const map = document.querySelector('#map svg');
+            const boat = () => map.querySelector('[data-boat="A"]');
+            const island = map.querySelector('[data-port="H"]');
+            const start = boat().getBoundingClientRect().x;
+            document.querySelector('#step').click();
+            const move = boat().getAnimations()[0];
+            const duration = move?.effect.getTiming().duration ?? 0;
+            if (move) {
+                move.pause();
+                move.currentTime = duration / 2;
+            }
+            const middle = boat().getBoundingClientRect().x;
+            move?.finish();
+            const end = boat().getBoundingClientRect().x;
+            const preserved = island === document.querySelector('#map [data-port="H"]');
+            const firstTick = document.querySelector('#clock').textContent;
+            document.querySelector('#step').click();
+            const delivered = boat().querySelector('[data-delivered]');
+            return {start, middle, end, duration, preserved, firstTick,
+                    badge: !!delivered, badgeAnimations: delivered?.getAnimations().length};
+        }""")
+        assert info["duration"] == duration and info["preserved"], info
+        assert info["badge"] and info["badgeAnimations"] == int(duration > 0), info
+        assert info["firstTick"].startswith("Такт 1") and info["start"] < info["end"], info
+        if duration:
+            assert info["start"] < info["middle"] < info["end"], info
+        else:
+            assert info["middle"] == info["end"], info
+        assert "win" in page.locator("#result").get_attribute("class"), info
+    print("PASS TP-0001: immediate, 1× and 2× playback with stable ports and delivery badge")
+
 
 def check():
     assert (ROOT/"dist"/"index.html").is_file()
@@ -18,9 +62,10 @@ def check():
                 page.goto(f"http://127.0.0.1:{server.server_port}",wait_until="networkidle")
                 open_contract(page,"TP-0217")
                 info=page.locator("#map svg").evaluate("""svg => {
-                    const group=svg.querySelector(":scope > g");
-                    const lines=[...group.children].filter(el=>el.tagName==="path");
-                    const islands=[...group.children].filter(el=>el.querySelector('path[fill="#e4d298"]'));
+                    const lines=[...svg.querySelectorAll("path[data-lane]")];
+                    if(lines.some(line=>!/^M[\\d.,]+L[\\d.,]+$/.test(line.getAttribute("d"))))
+                       throw Error("TP-0217 expects six straight channels");
+                    const islands=[...svg.querySelectorAll("[data-port] > g")];
                     const origin=(name) => {
                        const island=islands.find(el=>el.querySelector("text").textContent===name);
                        const {e:x,f:y}=island.transform.baseVal.getItem(0).matrix;
@@ -46,8 +91,9 @@ def check():
                     const screen=svg.getScreenCTM();
                     const sx=X.matrixTransform(screen);
                     const onIsland=islands.some(el=>{
-                       const shape=el.querySelector('path[fill="#e4d298"]');
-                       return shape.isPointInFill(sx.matrixTransform(shape.getScreenCTM().inverse()));
+                       const shore=el.querySelector('use[href="#shore"]');
+                       const shape=svg.querySelector("[data-shore]");
+                       return shape.isPointInFill(sx.matrixTransform(shore.getScreenCTM().inverse()));
                     });
                     const dist=(p,a,b)=>{
                        const d=minus(b,a), e=minus(p,a), dot=(a,b)=>a.x*b.x+a.y*b.y;
@@ -66,6 +112,7 @@ def check():
                 assert not info["onIsland"] and info["branchDistance"]>=12 and info["labelDistance"]>=12, (width,info)
                 page.locator("#map svg").screenshot(path=results/f"tp0217-map-{width}.png")
                 print(f"PASS {width}x{height}: visible X; branches and labels separate {info}")
+                check_motion(page)
                 page.close()
             browser.close()
         server.shutdown()
