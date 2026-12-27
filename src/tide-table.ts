@@ -23,8 +23,9 @@ export function describe(row: Window[], tick: number, period: number) {
     (next ? "Ближайший выход на такте " + next.tick + "." : "Других окон в расписании нет.");
 }
 
-// This panel is lazy. Scrubbing a tide never writes orders, simulates a win
-// for credit or opens a hidden editor on narrow screens.
+// Sync the channel picker on contract changes. A native details toggle is
+// queued, so it can run after the user selects a channel on reopening.
+// Only build the larger table of departure times while the panel is open.
 export function mountTides(jump: (tick: number) => void) {
   const panel = document.querySelector<HTMLDetailsElement>("#passages")!;
   const pick = document.querySelector<HTMLSelectElement>("#channel")!;
@@ -34,9 +35,12 @@ export function mountTides(jump: (tick: number) => void) {
   let times: Window[] = [];
   let at = 0;
   function refresh() {
-    if (!panel.open || !level) return;
+    if (!level) return;
     if (displayed !== level) {
       displayed = level;
+      shown = undefined;
+      grid.replaceChildren();
+      note.textContent = "";
       const port = (id: string) => level.ports.find(p => p.id === id)!.name;
       pick.replaceChildren(...level.lanes.map((e,i) =>
         new Option(port(e.a) + " ↔ " + port(e.b) + " · " + e.length + (e.length === 1 ? " такт" : " такта"), String(i))));
@@ -44,6 +48,7 @@ export function mountTides(jump: (tick: number) => void) {
       pick.selectedIndex = Math.max(0, level.lanes.findIndex(e =>
         e.phases.length < level.period && (e.a === start || e.b === start)));
     }
+    if (!panel.open) return;
     const lane = level.lanes[pick.selectedIndex];
     if (shown !== lane) {
       shown = lane;
