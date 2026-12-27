@@ -156,6 +156,7 @@ export interface BoatPose {
   x: number;
   y: number;
   reverse: boolean;
+  mail?: Point;
 }
 
 export function poses(level: Level, map: Layout, frame: Frame, previous: BoatPose[] = []): BoatPose[] {

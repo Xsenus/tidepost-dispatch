@@ -65,7 +65,8 @@ export const mailSymbols = `<defs>
 
 // At a narrow crossing the mast may touch a neighbouring nameplate.
 // Keep the seal beside the hull there, leaving the sail letter visible.
-export function mailOffset(pose: BoatPose, map: Layout): Point {
+export function mailOffset(pose: BoatPose, map: Layout, occupied?: Point[]): Point {
+  if (!occupied && pose.mail) return pose.mail;
   const s = Math.max(1, map.size);
   const side = pose.reverse ? -1 : 1;
   const candidates: Point[] = [[6 * side, -28], [-8 * side, -26], [-8 * side, -25],
@@ -73,10 +74,23 @@ export function mailOffset(pose: BoatPose, map: Layout): Point {
     [-14 * side, -2], [14 * side, -2]];
   return candidates.find(([dx, dy]) => {
     const x = pose.x + dx * s, y = pose.y + dy * s;
-    return x >= 9 * s && x <= 500 - 9 * s && y >= 9 * s &&
+    return x >= 9 * s && x <= 500 - 9 * s && y >= 9 * s && y <= 265 - 9 * s &&
+      !occupied?.some(([u, v]) => Math.abs(x - u) < 18 * s && Math.abs(y - v) < 18 * s) &&
       map.labels.every(label => Math.abs(x - label.x) >= label.width / 2 + 9 * s ||
         Math.abs(y - label.y) >= label.font * .76 + 9 * s);
   }) ?? candidates[0];
+}
+
+// poses() puts stationary boats first. Reserve each visible envelope's
+// footprint after the turn, then reuse it for the icon and both flight ends.
+export function placeMail(level: Level, frame: Frame, fleet: BoatPose[], map: Layout) {
+  const occupied: Point[] = [];
+  const scale = Math.max(1, map.size);
+  for (const pose of fleet) {
+    const [dx, dy] = pose.mail = mailOffset(pose, map, occupied);
+    if (cargo(level, frame, pose.hull) !== "waiting")
+      occupied.push([pose.x + scale * dx, pose.y + scale * dy]);
+  }
 }
 
 export function marker(pose: BoatPose, state: Cargo, map: Layout, frame?: Frame) {

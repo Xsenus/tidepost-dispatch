@@ -5,7 +5,7 @@ import { rigging, tack, shipSymbols, vessel, wakeFrames } from "./chart-boats.ts
 import { coursePreview, flagInk, pennant, previewInk } from "./chart-preview.ts";
 import { shoreEffects } from "./chart-weather.ts";
 import { crossing, underway, type Sample } from "./chart-motion.ts";
-import { cargo, sender, marker, mailOffset, mailDescription, mailSymbols, letterFlight, stamping } from "./chart-mail.ts";
+import { cargo, sender, marker, mailOffset, placeMail, mailDescription, mailSymbols, letterFlight, stamping } from "./chart-mail.ts";
 import { canSail } from "./planning.ts";
 import { chapter } from "./levels.ts";
 import { ocean, scenery } from "./chart-art.ts";
@@ -51,6 +51,7 @@ function lanes(level: Level, map: Layout, tick: number, fleet: BoatPose[], legs:
 }
 
 function boats(level: Level, frame: Frame, fleet: BoatPose[], map: Layout, active?: string, problem?: Problem) {
+  placeMail(level, frame, fleet, map);
   return fleet.map(pose => {
     const { hull, x, y } = pose;
     const scale = Math.max(1, map.size);

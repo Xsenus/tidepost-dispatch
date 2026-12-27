@@ -4,9 +4,11 @@ import manifest from "../qa/catalog.json" with { type: "json" };
 import { levels } from "../src/levels.ts";
 import { simulate } from "../src/core.ts";
 import { layout, poses } from "../src/chart-layout.ts";
-import { cargo, marker, mailDescription, mailOffset, mailSymbols, letterFlight, sender, stamping } from "../src/chart-mail.ts";
+import { voyages } from "../qa/commission-plans.mjs";
+import { cargo, marker, placeMail, mailDescription, mailOffset, mailSymbols, letterFlight, sender, stamping } from "../src/chart-mail.ts";
 
 function separate(level, frame, fleet, map) {
+  placeMail(level, frame, fleet, map);
   const s = Math.max(1, map.size), occupied = [];
   for (const pose of fleet) {
     if (cargo(level, frame, pose.hull) === "waiting") continue;
@@ -72,6 +74,34 @@ test("Mail badges stay separate during playback and direct seeks. Simultaneous s
   }
   assert.ok(left && right && shared);
   t.diagnostic(`${positions} mail positions, ${groups} simultaneous deliveries, ${shared} at one port, ${left + right} transfers`);
+});
+
+test("Alternate berths keep letters apart even when a nearby label blocks the mast", t => {
+  let runs = 0, shifts = 0;
+  for (const number of [110, 300, 383, 396, 444]) {
+    const level = levels[number - 1], map = layout(level);
+    for (const { run } of voyages(level)) {
+      let prior = [];
+      for (const frame of run.frames) {
+        const fleet = poses(level, map, frame, prior);
+        for (const p of fleet) {
+          const old = prior.find(b => b.hull.id === p.hull.id);
+          if (old) p.reverse = Math.abs(old.x - p.x) > 3 ? old.x > p.x : old.reverse;
+        }
+        for (const group of [fleet, poses(level, map, frame)]) {
+          separate(level, frame, group, map);
+          for (const p of group) {
+            const [dx, dy] = mailOffset({ ...p, mail: undefined }, map);
+            if (dx !== p.mail[0] || dy !== p.mail[1]) shifts++;
+          }
+        }
+        prior = fleet;
+      }
+      runs++;
+    }
+  }
+  assert.ok(shifts > 0);
+  t.diagnostic(JSON.stringify({runs, shifts}));
 });
 
 function alpha(keys, time) {
