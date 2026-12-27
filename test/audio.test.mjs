@@ -29,6 +29,10 @@ function device(t, permission = () => Promise.resolve()) {
       const gain = {
         cancelScheduledValues() {},
         setValueAtTime(value) { this.value = value; },
+        linearRampToValueAtTime(value, at) {
+          this.ramp = { from: this.value, to: value, at };
+          this.value = value;
+        },
         setTargetAtTime(value, time, smoothing) {
           assert.ok(value > 0 && value <= 1 && smoothing > 0);
           this.value = value;
@@ -52,7 +56,11 @@ function device(t, permission = () => Promise.resolve()) {
           assert.ok(this.connected);
           live.add(this);
         },
-        stop() {
+        stop(when = 0) {
+          if (when > now) {
+            this.stopsAt = when;
+            return;
+          }
           assert.equal(this.connected, false);
           assert.ok(live.delete(this));
         },
@@ -63,7 +71,12 @@ function device(t, permission = () => Promise.resolve()) {
       };
     }
   };
-  return { live, stats, buffers, gains, advance: dt => { now += dt; },
+  function advance(dt) {
+    now += dt;
+    for (const source of [...live])
+      if (source.stopsAt <= now) source.end();
+  }
+  return { live, stats, buffers, gains, advance,
     loops: () => [...live].filter(s => s.loop) };
 }
 
@@ -142,15 +155,21 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   const effects = new Set();
   for (const cue of ["select", "paper", "start", "step", "exchange",
                      "delivery", "win", "error", "rewind", "pause", "hint", "wait",
-                     "plot", "speed", "contract", "tide", "collision", "chapter"]) {
+                     "plot", "speed", "contract", "tide", "collision", "chapter", "expedition", "seal"]) {
     sound.play(cue);
     const effect = [...live].find(s => !s.loop);
     effects.add(effect.buffer.pcm);
     effect.end();
   }
-  assert.equal(effects.size, 18);
-  assert.equal(buffers.length, 21);
-  assert.ok(buffers.reduce((n, pcm) => n + pcm.byteLength, 0) < 2_000_000);
+  assert.equal(effects.size, 20);
+  assert.equal(buffers.length, 23);
+  assert.ok(buffers.reduce((n, pcm) => n + pcm.byteLength, 0) < 2_400_000);
+  for (let chapter = 1; chapter <= 8; chapter++) {
+    sound.scene(chapter % 4);
+    advance(.7);
+  }
+  assert.equal(buffers.length, 29);
+  assert.ok(buffers.reduce((n, pcm) => n + pcm.byteLength, 0) < 4_800_000);
   function peak(pcm) {
     assert.equal(pcm[0], 0);
     assert.equal(pcm.at(-1), 0);
@@ -159,14 +178,14 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     return value;
   }
   const worst = 4 * Math.max(...[...effects].map(peak)) +
-    peak(buffers[0]) + Math.max(peak(buffers[1]), peak(buffers[2]));
+    peak(buffers[0]) + Math.max(...buffers.filter(pcm => pcm.length > 90000).map(peak));
   assert.ok(worst < 1);
   for (let i = 0; i < 20; i++) { advance(.05); sound.play("step"); }
   assert.equal(live.size, 6);
   assert.equal(loops().length, 2);
   sound.play("win");
   assert.equal(live.size, 3);
-  assert.equal(buffers.length, 21);
+  assert.equal(buffers.length, 29);
 });
 
 test("failure to resume leaves the board usable and silent", async t => {
@@ -178,19 +197,19 @@ test("failure to resume leaves the board usable and silent", async t => {
   assert.equal(live.size, 0);
 });
 
-test("smooth gain changes reuse two buses and preserve the exact wave position", async t => {
+test("smooth gain changes reuse both buses and three layer gains and preserve the exact wave position", async t => {
   const { live, stats, gains, loops, advance, buffers } = device(t);
   const sound = new Signal();
   await sound.setVolume("effects", 42);
   await sound.setVolume("sea", 65);
   const waves = loops();
-  assert.equal(gains.length, 2);
+  assert.equal(gains.length, 5);
   assert.equal(gains[0].value, .42 ** 1.5);
   assert.equal(gains[1].value, .65 ** 1.5);
   assert.notDeepEqual(buffers[1].slice(20, 90), buffers[2].slice(20, 90));
   for (let n = 1; n <= 100; n++) await sound.setVolume("sea", n);
   assert.deepEqual(loops(), waves);
-  assert.equal(gains.length, 2);
+  assert.equal(gains.length, 5);
   advance(13);
   await sound.setVolume("sea", 0);
   assert.equal(live.size, 0);
@@ -204,7 +223,7 @@ test("smooth gain changes reuse two buses and preserve the exact wave position",
   await sound.toggleAmbient();
   for (const source of loops()) assert.equal(source.offset, 13 % source.buffer.duration);
   assert.equal(stats.contexts, 1);
-  assert.equal(gains.length, 2);
+  assert.equal(gains.length, 5);
 });
 
 test("a burst of repeated input produces one cue with variation between gestures", async t => {
@@ -238,4 +257,44 @@ test("the first restored tap plays once, even when media permission arrives late
   sound.silence();
   await sound.resume();
   assert.equal(live.size, 0);
+});
+
+test("a common swell continues across scenes, only the latest weather change queues", async t => {
+  const { stats, loops, advance, gains, buffers } = device(t);
+  const sound = new Signal(false, true);
+  sound.scene(1);
+  sound.scene(0);
+  assert.equal(stats.contexts, 0);
+  await sound.unlock();
+  const [swell, bay] = loops();
+  assert.equal(swell.buffer.duration, 11.3);
+  assert.equal(bay.buffer.duration, 11.9);
+  advance(2);
+  sound.scene(1);
+  assert.deepEqual(gains[3].ramp, { from: 1, to: 0, at: 2.65 });
+  assert.deepEqual(gains[4].ramp, { from: 0, to: 1, at: 2.65 });
+  assert.equal(loops().length, 3);
+  for (let i = 0; i < 40; i++) sound.scene(i % 4);
+  advance(.64);
+  assert.equal(loops().length, 3);
+  advance(.02);
+  assert.deepEqual(loops().map(s => s.buffer.duration), [11.3, 8.3, 9.1]);
+  advance(.66);
+  assert.equal(loops()[0], swell);
+  assert.equal(loops()[1].buffer.duration, 9.1);
+  assert.equal(gains[2].value, .52);
+  assert.equal(buffers.length, 7); // No rain buffer was needed.
+  sound.scene(2);
+  sound.silence();
+  assert.equal(loops().length, 0);
+  advance(3);
+  sound.scene(3);
+  await sound.resume();
+  assert.deepEqual(loops().map(s => s.buffer.duration), [11.3, 9.1]);
+  assert.equal(gains.length, 5);
+  assert.equal(buffers.length, 9);
+  sound.scene(1);
+  await sound.setVolume("sea", 0);
+  advance(1);
+  assert.equal(loops().length, 0);
 });

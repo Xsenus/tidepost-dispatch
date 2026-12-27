@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect
 
-from browser_smoke import Handler, ROOT
+from browser_smoke import Handler, ROOT, open_contract
 from yandex_preview_smoke import sandbox_resources
 
 
@@ -22,6 +22,7 @@ PROBE = """
     get devices() { return contexts.length; },
     get state() { return contexts[0]?.state; },
     get waves() { return [...live].filter(node => node.loop).length; },
+    get layers() { return [...live].filter(node => node.loop).map(node => node.buffer.duration); },
     visibility(hidden, pageEvent) {
       if (pageEvent) {
         window.dispatchEvent(new PageTransitionEvent(hidden ? "pagehide" : "pageshow",
@@ -50,7 +51,7 @@ PROBE = """
   };
   proto.stop = function(...args) {
     stop.apply(this, args);
-    live.delete(this);
+    if (!args[0] || args[0] <= this.context.currentTime) live.delete(this);
   };
 })();
 """
@@ -101,7 +102,7 @@ def check(page, base):
       const [a,b] = audioProbe.gains;
       return Math.abs(a.value - .78 ** 1.5) < .001 && Math.abs(b.value - .65 ** 1.5) < .001;
     }""")
-    assert page.evaluate("audioProbe.loops === 2 && audioProbe.gains.length === 2")
+    assert page.evaluate("audioProbe.loops === 2 && audioProbe.gains.length === 5")
     sea.press("Home")
     settings(True, False)
     assert page.evaluate("audioProbe.waves === 0")
@@ -145,7 +146,7 @@ def check(page, base):
                 page.wait_for_function("audioProbe.state === 'suspended'")
             else:
                 waves_only()
-    assert page.evaluate("audioProbe.devices === 1 && audioProbe.loops === 62 && audioProbe.gains.length === 2")
+    assert page.evaluate("audioProbe.devices === 1 && audioProbe.loops === 62 && audioProbe.gains.length === 5")
     assert page.evaluate("audioProbe.effects") == effects
 
     sound.click()
@@ -165,6 +166,22 @@ def check(page, base):
     settings(False, False)
     step.click()
     assert page.evaluate("audioProbe.devices === 0")
+    # Check each chapter group and confirm that the old loop is gone
+    # after a real crossfade. Only the weather layer may be replaced.
+    ambient.click()
+    waves_only()
+    assert page.evaluate("audioProbe.layers") == [11.3, 11.9]
+    for contract, duration in (("TP-0009", 8.3), ("TP-0017", 7.9), ("TP-0025", 9.1), ("TP-0033", 11.9)):
+        open_contract(page, contract)
+        page.wait_for_function(
+            "duration => audioProbe.waves === 2 && audioProbe.layers[1] === duration",
+            arg=duration, timeout=5000,
+        )
+        assert page.evaluate("audioProbe.layers[0] === 11.3")
+    assert page.evaluate("audioProbe.loops === 6 && audioProbe.gains.length === 5")
+    open_contract(page, "TP-0009")
+    ambient.click()
+    page.wait_for_function("audioProbe.active === 0 && audioProbe.state === 'suspended'")
     assert not errors, errors
 
 
@@ -177,4 +194,4 @@ if __name__ == "__main__":
     handler = partial(Handler, directory=args.dist.resolve())
     with sandbox_resources(handler, args.channel) as (origin, browser, context):
         check(context.new_page(), origin)
-        print(f"PASS Chromium {browser.version}: Web Audio, 30 pauses, saved preferences, silent play")
+        print(f"PASS Chromium {browser.version}: Web Audio, 30 pauses, four coastlines, saved preferences, silent play")

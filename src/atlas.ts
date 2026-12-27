@@ -33,7 +33,7 @@ export function search(entries: Entry[], query: string, tag: string, pending: bo
 
 export function mountAtlas(active: () => string, done: (id: string) => boolean,
   launch: (index: number, lesson: number) => void, pause: () => void, click: () => void,
-  earned: (level: Level) => Category[]) {
+  earned: (level: Level) => Category[], showTrips: () => void, tripSound: () => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const dialog = get<HTMLDialogElement>("logbook");
   const query = get<HTMLInputElement>("lookup");
@@ -42,6 +42,7 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
   const pages = get("log-pages");
   const school = get("school");
   const catalog = get("catalog");
+  const trips = get("trips");
   const list = get("matches");
   let entries: Entry[] | undefined;
   let matched: Entry[] = [];
@@ -106,11 +107,28 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
     }
     showPage(current ? Math.floor(matched.findIndex(e => e.id === active()) / pageSize) : 0);
   }
-  function show(training: boolean) {
+  function show(tab: "school" | "catalog" | "trips") {
+    const travel = tab === "trips", training = tab === "school";
+    trips.setAttribute("aria-pressed", String(travel));
+    list.hidden = travel;
+    get("voyages").hidden = !travel;
     school.setAttribute("aria-pressed", String(training));
-    catalog.setAttribute("aria-pressed", String(!training));
-    get("filters").hidden = get("award-summary").hidden = training;
+    catalog.setAttribute("aria-pressed", String(tab === "catalog"));
+    get("filters").hidden = get("award-summary").hidden = training || travel;
     get("lesson-note").hidden = !training;
+    if (travel) {
+      pages.hidden = get("empty-log").hidden = true;
+      tripSound();
+      showTrips();
+      return;
+    }
+    entries ??= buildIndex();
+    if (!collection.length) {
+      collection = levels.map(l => done(l.id) ? earned(l) : []);
+      const total = (key: Category) => collection.filter(row => row.includes(key)).length + " / " + levels.length;
+      get("fast-count").textContent = "Экспресс " + total("fastest");
+      get("short-count").textContent = "Точный курс " + total("fewest");
+    }
     if (training) {
       const chosen = lessons.map(l => entries![l.index]);
       list.replaceChildren(...chosen.map(row));
@@ -119,21 +137,17 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
       pages.hidden = get("empty-log").hidden = true;
     } else filter(true);
   }
-  function open(training = false) {
+  function open(tab: "school" | "catalog" | "trips" = "catalog") {
     if (dialog.open || document.querySelector("main")?.inert) return;
     pause();
-    click();
-    entries ??= buildIndex();
-    collection = levels.map(l => done(l.id) ? earned(l) : []);
-    const total = (key: Category) => collection.filter(row => row.includes(key)).length + " / " + levels.length;
-    get("fast-count").textContent = "Экспресс " + total("fastest");
-    get("short-count").textContent = "Точный курс " + total("fewest");
+    if (tab !== "trips") click();
+    collection = [];
     query.value = tag.value = "";
     pending.checked = false;
-    get("stamp-count").textContent = entries.filter(e => done(e.id)).length + " / " + entries.length;
-    show(training);
+    get("stamp-count").textContent = levels.filter(e => done(e.id)).length + " / " + levels.length;
+    show(tab);
     dialog.showModal();
-    (training ? school : catalog).focus({ preventScroll: true });
+    get(tab).focus({ preventScroll: true });
     dialog.scrollTop = 0;
   }
   query.oninput = tag.onchange = pending.onchange = () => filter();
@@ -143,8 +157,9 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
   };
   get("back-page").onclick = () => showPage(page - 1);
   get("forward-page").onclick = () => showPage(page + 1);
-  catalog.onclick = () => show(false);
-  school.onclick = () => show(true);
+  catalog.onclick = () => show("catalog");
+  school.onclick = () => show("school");
+  trips.onclick = () => show("trips");
   get("reset-filter").onclick = () => {
     query.value = tag.value = "";
     pending.checked = false;
@@ -152,7 +167,8 @@ export function mountAtlas(active: () => string, done: (id: string) => boolean,
     query.focus();
   };
   get("open-log").onclick = () => open();
-  get("lesson-list").onclick = () => open(true);
+  get("lesson-list").onclick = () => open("school");
+  for (const id of ["open-trips", "trip-list", "trip-finish"]) get(id).onclick = () => open("trips");
   get("close-log").onclick = () => dialog.close();
   dialog.onclick = event => {
     if (event.target !== dialog) return;

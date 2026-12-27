@@ -1,4 +1,4 @@
-"""Run after npm run build. Verify the game's 18 event sounds in headless Chromium."""
+"""Run after npm run build. Verify the game's 20 event sounds in headless Chromium."""
 import argparse
 import json
 import os
@@ -17,6 +17,7 @@ MILLISECONDS = {
     "delivery": 490, "win": 735, "error": 205, "rewind": 180,
     "wait": 148, "plot": 164, "hint": 298, "pause": 132, "speed": 168,
     "contract": 310, "collision": 312, "tide": 400, "chapter": 988,
+    "expedition": 469, "seal": 856,
 }
 CLIPS = """
 (() => {
@@ -47,6 +48,11 @@ def drafts():
     entries["TP-0002"]["plan"]["A"] = ["H", "D", ""]
     entries["TP-0003"]["plan"]["A"] = ["", "", ""]
     entries["TP-0004"]["plan"]["B"] = ["H", "C", "", ""]
+    # TP-0003 already has its stamp. Leave just the final stop of the
+    # first expedition unfinished and ready to replay.
+    for number in (697, 529, 770, 786):
+        r = records[number - 1]
+        entries[r["id"]] = {"revision": r["version"], "plan": r["replay"], "completed": number != 786}
     return {"version": 2, "entries": entries, "selected": "TP-0001"}
 
 
@@ -93,7 +99,14 @@ def check(page, base):
         check_action(level, "contract")
         for name in sounds:
             check_action("#step", name)
-    assert seen == set(MILLISECONDS) and len(set(MILLISECONDS.values())) == 18
+    check_action("#open-trips", "expedition")
+    assert page.locator("#trip-select").input_value() == "0"
+    check_action("#stops button[data-id=TP-0786]", "contract")
+    assert page.locator("#levels").input_value() == "TP-0786"
+    for name in ("step", "step", "step", "step", "seal"):
+        check_action("#step", name)
+    assert page.locator("#trip-finish").is_visible()
+    assert seen == set(MILLISECONDS) and len(set(MILLISECONDS.values())) == 20
     assert page.evaluate("audioProbe.devices === 1 && !audioProbe.loops && !audioProbe.active")
     assert not errors, errors
 
@@ -107,4 +120,4 @@ if __name__ == "__main__":
     handler = partial(Handler, directory=args.dist.resolve())
     with sandbox_resources(handler, args.channel) as (origin, browser, context):
         check(context.new_page(), origin)
-        print(f"PASS Chromium {browser.version}: 18 distinct cues, no live sources at the end")
+        print(f"PASS Chromium {browser.version}: 20 distinct cues, no live sources at the end")

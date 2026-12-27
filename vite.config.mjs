@@ -1,3 +1,5 @@
+import { packProse } from "./scripts/pack-prose.mjs";
+
 // The runtime decoder lives in src/campaign.ts. Build a separate dictionary
 // per file, in declaration order, so parallel module transforms stay deterministic.
 function packPorts(list, names) {
@@ -33,6 +35,9 @@ function playableRecipes() {
     name: "tidepost-playable-recipes",
     apply: "build",
     enforce: "post", // parse the JS after Vite strips the TypeScript types
+    renderChunk(code) {
+      if (code.includes("TP-")) return packProse(code, this.parse(code));
+    },
     transform(code, id) {
       if (!/\/src\/campaign(?:-[a-z-]+)?\.ts$/.test(id) || !code.includes("TP-")) return;
       const edits = [];

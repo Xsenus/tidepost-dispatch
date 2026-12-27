@@ -1,163 +1,5 @@
-// Original Foley synthesized once per sound. No downloads, timers or render-loop work.
-const durationMs = {
-  select: 105, paper: 185, start: 385, step: 235, exchange: 360,
-  delivery: 490, win: 735, error: 205, rewind: 180,
-  wait: 148, plot: 164, hint: 298, pause: 132, speed: 168, contract: 310,
-  collision: 312, tide: 400, chapter: 988,
-  swell: 11300, foam: 8700,
-};
-type Sample = keyof typeof durationMs;
-export type Cue = Exclude<Sample, "swell" | "foam">;
-
-function synthesize(ctx: AudioContext, name: Sample) {
-  const rate = name === "swell" || name === "foam" ? 12000 : 24000;
-  const ms = rate / 1000;
-  const buffer = ctx.createBuffer(name === "foam" ? 2 : 1, durationMs[name] * ms, rate);
-  let pcm = buffer.getChannelData(0);
-
-  // Damped resonance with an optional sweep, e.g. a drop of water.
-  function ring(at: number, length: number, hz: number, gain: number, endHz = hz) {
-    const count = length * ms, attack = 4 * ms;
-    let phase = 0;
-    for (let i = 0; i < count; i++) {
-      const t = i / count;
-      const level = gain * Math.min(1, i / attack) * (1 - t) ** 3;
-      pcm[at * ms + i] += level * Math.sin(phase);
-      phase += (2 * Math.PI / rate) * (hz + (endHz - hz) * t);
-    }
-  }
-
-  // Band-limited noise. The gap between two smoothing rates sets its colour.
-  function wash(at: number, length: number, low: number, high: number,
-                gain: number, shape: number[], variation = 0) {
-    let seed = length + at + 1 + variation, body = 0, bass = 0;
-    const count = length * ms;
-    for (let i = 0; i < count; i++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      body += high * (seed / 2147483648 - 1 - body);
-      bass += low * (body - bass);
-      const pos = i * (shape.length - 1) / (count - 1);
-      const k = Math.min(Math.floor(pos), shape.length - 2);
-      const x = pos - k;
-      const level = shape[k] + x * x * (3 - 2 * x) * (shape[k + 1] - shape[k]);
-      pcm[at * ms + i] += gain * level * (body - bass);
-    }
-  }
-
-  function bell(at: number, length: number, hz: number) {
-    // Short inharmonic overtones leave room for the next tick.
-    ring(at, length, hz, 0.084);
-    ring(at, Math.round(length * 0.58), hz * 2.71, 0.026);
-    ring(at, Math.round(length * 0.31), hz * 4.14, 0.012);
-  }
-
-  switch (name) {
-    case "select":
-      ring(0, 100, 395, 0.12, 305);
-      ring(0, 48, 865, 0.065);
-      break;
-    case "paper":
-      wash(0, 180, 0.29, 0.86, 0.14, [0, 1, 0.3, 0.62, 0.15, 0]);
-      break;
-    case "wait":
-      ring(0, 75, 580, 0.084, 402);
-      ring(84, 62, 390, 0.095, 285);
-      break;
-    case "plot":
-      // Short pencil stroke, then the wooden tip lifting off.
-      wash(0, 111, 0.42, 0.92, 0.115, [0, 1, .47, .83, .62, .75, 0]);
-      ring(96, 66, 610, .119, 487);
-      break;
-    case "hint":
-      wash(0, 205, .34, .89, .12, [0, .6, .47, 1, .22, 0]);
-      bell(92, 200, 935);
-      break;
-    case "pause":
-      ring(0, 86, 285, .113, 191);
-      wash(18, 70, .15, .77, .08, [0, 1, .43, 0]);
-      ring(72, 57, 412, .06);
-      break;
-    case "speed":
-      // Three teeth of the speed lever's ratchet.
-      for (const at of [0, 59, 105]) {
-        ring(at, 52, 755, .095, 460);
-        wash(at, 35, .25, .85, .115, [0, 1, .28, 0]);
-      }
-      break;
-    case "contract":
-      wash(0, 275, .24, .74, .128, [0, .62, .09, 1, .51, .13, .28, 0]);
-      ring(192, 115, 272, .11, 152);
-      break;
-    case "start":
-      bell(0, 380, 458);
-      wash(15, 290, 0.07, 0.35, 0.09, [0, 1, 0.7, 0.3, 0]);
-      break;
-    case "step":
-      wash(0, 230, 0.05, 0.26, 0.10, [0, 1, 0.38, 0.45, 0]);
-      ring(39, 90, 360, 0.043, 720);
-      break;
-    case "exchange":
-      wash(0, 140, 0.31, 0.76, 0.14, [0, 0.6, 1, 0.3, 0]);
-      bell(76, 280, 663);
-      break;
-    case "delivery":
-      ring(0, 108, 300, 0.098, 205);
-      bell(24, 460, 845);
-      break;
-    case "chapter":
-      // A larger press, a second mechanical click and a long resonating bell.
-      ring(0, 165, 215, .145, 99);
-      wash(8, 245, .14, .65, .08, [0, 1, .37, .29, .68, 0]);
-      ring(128, 110, 377, .13, 236);
-      bell(205, 780, 619);
-      ring(205, 698, 626, .033);
-      break;
-    case "win":
-      // The thud of the postmark, paper and a brass counter bell.
-      ring(0, 165, 195, 0.18, 90);
-      ring(4, 80, 521, 0.085, 355);
-      wash(4, 195, 0.12, 0.73, 0.12, [0, 1, 0.35, 0.5, 0]);
-      bell(110, 620, 754);
-      break;
-    case "collision":
-      ring(0, 180, 226, .15, 115);
-      ring(26, 116, 462, .072, 269);
-      wash(39, 261, .08, .37, .134, [0, 1, .21, .47, 0]);
-      break;
-    case "tide":
-      wash(0, 389, .13, .5, .109, [0, .4, 1, .8, .4, 0]);
-      ring(35, 279, 461, .087, 207);
-      break;
-    case "error":
-      ring(0, 125, 237, 0.135, 155);
-      ring(85, 115, 171, 0.112, 116);
-      break;
-    case "rewind":
-      wash(0, 175, 0.22, 0.74, 0.14, [0, 0.18, 0.45, 1, 0]);
-      ring(112, 66, 520, 0.093, 345);
-      break;
-    case "swell":
-      wash(0, durationMs.swell, 0.035, 0.22, 0.067,
-        [0, 0.58, 1, 0.49, 0.39, 0.73, 0.35, 0.94, 0.71, 0.46, 0.79, 0.4, 0]);
-      break;
-    case "foam":
-      // A wide, light spray on top of a centred low swell. The two sides
-      // have independent ripples and different peaks within each wave.
-      for (let side = 0; side < 2; side++) {
-        pcm = buffer.getChannelData(side);
-        wash(0, durationMs.foam, .24, .68, .024,
-          side ? [0, .48, .75, .23, .65, .23, .57, .86, .37, .33, .97, .32, 0]
-            : [0, .83, .3, .21, .61, .4, .36, 1, .49, .16, .69, .28, 0], side);
-        for (const at of side ? [1386, 4523, 7610] : [912, 3021, 6494]) {
-          wash(at, 393, .05, .4, .022, [0, 1, .48, .21, .29, 0]);
-          ring(at + 74, 98, 380 + at % 113, .008, 880);
-          ring(at + 172, 71, 635, .005, 940);
-        }
-      }
-      break;
-  }
-  return buffer;
-}
+import { scenes, synthesize, type Cue, type Sample } from "./foley.ts";
+export type { Cue } from "./foley.ts";
 
 function stop(sources: Set<AudioBufferSourceNode>) {
   for (const source of sources) {
@@ -190,6 +32,10 @@ export class Signal {
   private last = new Map<Cue, { at: number; variant: number }>();
   private seaTime = 0;
   private seaStart = 0;
+  private setting = 0;
+  private coast?: { swell: GainNode; weather: GainNode[] };
+  private foreground?: { scene: number; slot: number; source: AudioBufferSourceNode };
+  private fading = false;
 
   constructor(enabled = false, ambient = false, levels = defaults) {
     this.enabled = enabled;
@@ -239,8 +85,12 @@ export class Signal {
       if (this.ambient && !this.waves.size) {
         this.seaStart = ctx.currentTime;
         this.mix("sea", true);
-        this.start(ctx, "swell", true);
-        this.start(ctx, "foam", true);
+        if (!this.coast) {
+          this.coast = { swell: ctx.createGain(), weather: [ctx.createGain(), ctx.createGain()] };
+          for (const bus of [this.coast.swell, ...this.coast.weather]) bus.connect(this.buses.sea);
+        }
+        this.start(ctx, "swell", true, this.coast.swell);
+        this.changeWeather();
       }
       const pending = this.pending;
       this.pending = undefined;
@@ -283,8 +133,58 @@ export class Signal {
     stop(this.effects);
   }
 
+  /** Rendering may call this repeatedly. A silent game allocates nothing. */
+  scene(index: number) {
+    if (!scenes[index] || index === this.setting) return;
+    this.setting = index;
+    this.changeWeather();
+  }
+
+  private changeWeather() {
+    const ctx = this.ctx, coast = this.coast, old = this.foreground;
+    if (!ctx || !coast || !this.ambient || !this.ready || this.hidden ||
+        this.fading || old?.scene === this.setting) return;
+    const scene = scenes[this.setting];
+    const slot = old?.slot === 0 ? 1 : 0;
+    const bus = coast.weather[slot];
+    try {
+      // Mute the spare slot before connecting it, even if synthesis takes
+      // longer than one audio block on a slow device.
+      bus.gain.cancelScheduledValues(ctx.currentTime);
+      bus.gain.setValueAtTime(old ? 0 : 1, ctx.currentTime);
+      const source = this.start(ctx, scene.sample, true, bus);
+      const now = ctx.currentTime, end = now + .65;
+      this.foreground = { scene: this.setting, slot, source };
+      coast.swell.gain.cancelScheduledValues(now);
+      if (old) coast.swell.gain.setTargetAtTime(scene.swell, now, .19);
+      else coast.swell.gain.setValueAtTime(scene.swell, now);
+      if (!old) return;
+      bus.gain.setValueAtTime(0, now);
+      // Linear, complementary ramps bound the sum. If the player skips
+      // chapters faster than the fade, follow only the last requested one.
+      this.fading = true;
+      bus.gain.linearRampToValueAtTime(1, end);
+      const outgoing = coast.weather[old.slot].gain;
+      outgoing.setValueAtTime(1, now);
+      outgoing.linearRampToValueAtTime(0, end);
+      old.source.onended = () => {
+        this.waves.delete(old.source);
+        old.source.disconnect();
+        this.fading = false;
+        this.changeWeather();
+      };
+      old.source.stop(end);
+    } catch {
+      this.ambient = false;
+      this.stopSea();
+      if (!this.enabled) this.sleep();
+    }
+  }
+
   private stopSea() {
     if (this.ctx && this.waves.size) this.seaTime += this.ctx.currentTime - this.seaStart;
+    this.foreground = undefined;
+    this.fading = false;
     stop(this.waves);
   }
 
@@ -314,7 +214,7 @@ export class Signal {
     return this.activate();
   }
 
-  private start(ctx: AudioContext, name: Sample, loop: boolean, rate = 1) {
+  private start(ctx: AudioContext, name: Sample, loop: boolean, bus: GainNode, rate = 1) {
     let buffer = this.samples.get(name);
     if (!buffer) {
       buffer = synthesize(ctx, name);
@@ -325,13 +225,15 @@ export class Signal {
     source.buffer = buffer;
     source.loop = loop;
     source.playbackRate.value = rate;
-    source.connect(this.buses![loop ? "sea" : "effects"]);
+    source.connect(bus);
     source.onended = () => {
       sources.delete(source);
       source.disconnect();
     };
-    source.start(0, loop ? this.seaTime % buffer.duration : 0);
+    const position = this.seaTime + (ctx.currentTime - this.seaStart);
+    source.start(0, loop ? position % buffer.duration : 0);
     sources.add(source);
+    return source;
   }
 
   play(cue: Cue) {
@@ -345,13 +247,13 @@ export class Signal {
     const last = this.last.get(cue);
     if (last && at - last.at < .045) return;
     if (this.effects.size >= 4) {
-      if (!["win", "chapter", "error", "collision", "tide"].includes(cue)) return;
+      if (!["win", "chapter", "seal", "error", "collision", "tide"].includes(cue)) return;
       stop(this.effects);
     }
     try {
       const variant = last ? (last.variant + 1) % 4 : 0;
       this.last.set(cue, { at, variant });
-      this.start(this.ctx, cue, false, [1, .949, 1.044, .978][variant]);
+      this.start(this.ctx, cue, false, this.buses!.effects, [1, .949, 1.044, .978][variant]);
     } catch {
       // A broken audio device must never interrupt stamping or saving.
       this.unavailable();

@@ -20,7 +20,9 @@ function lanes(level: Level, map: Layout, tick: number, fleet: BoatPose[], legs:
         : open
           ? '<circle r="3.4" fill="#ffcf63"/>'
           : '<path d="M-3-3L3 3M-3 3L3-3" stroke="#fff0cc" stroke-width="2.2"/>';
+      const turning = !error && tick > 0 && open !== canSail(lane, level.period, tick - 1);
       gates.push(`<g transform="translate(${buoy})" stroke-linecap="round">
+        ${turning ? `<circle data-tide-turn="${open ? "open" : "closed"}" r="11" stroke="${open ? "#ffdf76" : "#defcf3"}" stroke-width="1.3" opacity="0"/>` : ""}
         <circle r="${open && !error ? 6 : 8}" fill="${error ? "#b13419" : "#0b4254"}" stroke="${open && !error ? "#ffcf63" : "#fff0cc"}" stroke-width="1.5"/>${mark}
       </g>`);
     }
@@ -56,16 +58,27 @@ function boats(level: Level, frame: Frame, fleet: BoatPose[], map: Layout, activ
         <ellipse cy="6" rx="16" ry="3.4" fill="#0a4855" opacity=".61"/>
         ${selected || problem?.boats.includes(hull.id) ? `<ellipse cy="5" rx="17" ry="5.4" fill="none" stroke="${highlight}" stroke-width="1.7"/>` : ""}
         <g transform="scale(${reverse ? -1 : 1} 1)" stroke-linejoin="round">
-          <path data-wake="" opacity="0" fill="none" stroke="#d6ffef" stroke-width="1.5" stroke-linecap="round"
-            d="M-34 2q9 5 21 2m-18 6q12 2 20-4m-14 7h4m-16-4h1m3-3h2"/>
+          <g data-wake="" opacity="0">
+            <path fill="#97fff4" opacity=".56" d="M-8 6l-27-5 6 4-8 3 9 1-6 4 22-5Z"/>
+            <path fill="none" stroke="#ebfff5" stroke-width="1.45" stroke-linecap="round"
+              d="M-34 2q9 5 21 2m-18 6q12 2 20-4m-14 7h4m-16-4h1m3-3h2M-43 2h2m3 11h4M12 6l5-3m-3 5h4"/>
+          </g>
           <path d="M-1 0v-32" stroke="#482c2c" stroke-width="1.7"/>
           <path d="${flag}" fill="${color}" stroke="#fff0c4" stroke-width=".8"/>
-          <path d="M-3-24Q-14-15-14-3L-3-5Z" fill="#ffe9b6" stroke="#654637" stroke-width=".7"/>
-          <path d="M0-25Q12-16 14-4L0-2Z" fill="#fff9e3" stroke="#654637" stroke-width=".8"/>
-          <path d="M5-18Q13-8 13-4L9-4Z" fill="${color}"/>
-          <path d="M-15-2Q0 0 16-3L10 6H-10Z" fill="${shadow}" stroke="#153543" stroke-width="1.3"/>
+          <g data-sails="">
+            <path d="M-3-24Q-16-15-15-3L-3-5Z" fill="#ffefbc" stroke="#654637" stroke-width=".85"/>
+            <path d="M-4-22Q-15-15-14-4L-4-6Z" fill="#ebb071"/>
+            <path d="M-3-24Q-11-15-11-5L-3-7Z" fill="#fff9d7"/>
+            <path d="M0-25Q14-18 14-4L0-2Z" fill="#fffbee" stroke="#654637" stroke-width=".8"/>
+            <path d="M3-21Q12-11 10-4L0-3Z" fill="#ffdf9c"/>
+            <path d="M3-22Q13-15 13-5L10-4Q11-12 3-22Z" fill="${color}"/>
+            <path d="M0-25l16 22" fill="none" stroke="#694435" stroke-width=".65"/>
+          </g>
+          <path d="M-15-3Q0 0 17-4L10 6H-10Z" fill="${shadow}" stroke="#153543" stroke-width="1.3"/>
           <path d="M-14-2Q0 0 15-3L11 3-10 4Z" fill="${color}"/>
-          <path d="M-14-1Q0 2 15-2" fill="none" stroke="#fff4ca" stroke-width="1.9"/>
+          <path d="M-15-2Q0 1 16-3" fill="none" stroke="#fff4ca" stroke-width="1.8"/>
+          <path d="M-10 1l2 4m18-5-2 5M14 0l3-4" stroke="#ffd57b" stroke-width="1.4"/>
+          <path d="M-5 1.7h.1m4.9.2h.1m4.9-.5h.1" stroke="#32283b" stroke-width="2.1" stroke-linecap="round"/>
           <path d="M-16 6l6 1 4-1 7 1 6-1 6 1 4-2" fill="none" stroke="#cbfff3" stroke-width="1.3"/>
         </g>
         <circle cy="-11" r="8.3" fill="#123442" stroke="${selected ? highlight : "#fff4cd"}" stroke-width="1.3"/>
@@ -90,9 +103,12 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
       [data-port][data-open]:hover rect { fill: #ffc863; stroke: #fff4cd; stroke-width: 2 }
     </style>
     ${mailSymbols}
-    ${ocean(Number(series), sparse)}
+    ${ocean(Number(series), sparse, map)}
     ${shoals}
-    ${map.title === undefined ? "" : `<text x="${map.title}" y="29" fill="#dbf4e7" font-size="10" letter-spacing="2">ПОРТОВАЯ СЛУЖБА</text>`}
+    ${map.title === undefined ? "" : `<g>
+      <path transform="translate(${map.title},15)" d="M-7 4l4-4h133l4 4v11l-4 4H-3l-4-4Z" fill="#113746" stroke="#f9dfa2" opacity=".92"/>
+      <text x="${map.title}" y="29" fill="#fff6cf" font-size="10" letter-spacing="2">ПОРТОВАЯ СЛУЖБА</text>
+    </g>`}
     ${map.stamp === undefined || sparse ? "" : `<text x="${map.stamp}" y="242" text-anchor="end" fill="#dbf4e7" font-size="10">АРХ. ${series}</text>`}
     <g data-routes="" fill="none" stroke-linecap="round">${lanes(level, map, frame.tick, fleet, legs, problem)}</g>
     ${ports}
@@ -131,7 +147,22 @@ function breeze(scene: Scene, duration: number) {
     { transform: "translateX(3px)", opacity: .95 },
     { transform: "translateX(0)", opacity: .59 },
   ], options);
-  if (duration < 300) return; // No rapid beacon flashes at double speed.
+  animate(scene, svg.querySelector("[data-foam]"), [
+    { opacity: .48, transform: "translateY(0)" },
+    { opacity: .92, transform: "translateY(2px)" },
+    { opacity: .48, transform: "translateY(0)" },
+  ], options);
+  if (duration < 300) return; // Avoid rapid flashes and weather shifts at double speed.
+  animate(scene, svg.querySelector("[data-squall]"), [
+    { transform: "translate(6px,-12px)" }, { transform: "translate(0,0)" },
+  ], duration);
+  animate(scene, svg.querySelector("[data-glint]"), [
+    { transform: "translateX(0)" }, { transform: "translateX(3px)", opacity: .54 },
+    { transform: "translateX(0)" },
+  ], options);
+  if (duration >= 1000) animate(scene, svg.querySelector("[data-clouds]"), [
+    { transform: "translateX(-5px)" }, { transform: "translateX(0)" },
+  ], options);
   animate(scene, svg.querySelector("[data-drift]"), [
     { transform: "translate(0,0)" }, { transform: "translate(4px,-2px)" },
     { transform: "translate(0,0)" },
@@ -150,6 +181,15 @@ function breeze(scene: Scene, duration: number) {
 function sail(scene: Scene, before: BoatPose[], duration: number) {
   const { map, level, fleet, svg } = scene;
   const previous = before.map(pose => pose.hull);
+  // Rings follow actual changes to navigability, including long crossings.
+  // Keep the final tide symbol legible throughout.
+  if (duration >= 300) for (const ring of svg.querySelectorAll("[data-tide-turn]")) {
+    const opening = ring.getAttribute("data-tide-turn") === "open";
+    animate(scene, ring, [
+      { transform: "scale(.82)", opacity: 0 }, { transform: "scale(1)", opacity: .8 },
+      { transform: "scale(1.36)", opacity: 0 },
+    ], { duration, direction: opening ? "normal" : "reverse" });
+  }
   for (const pose of fleet) {
     const { hull, x, y } = pose;
     const start = before.find(b => b.hull.id === hull.id)!;
@@ -190,10 +230,15 @@ function sail(scene: Scene, before: BoatPose[], duration: number) {
     frames.push(key([x, y]));
     const boat = svg.querySelector(`[data-boat="${hull.id}"]`)!;
     animate(scene, boat, frames, { duration, easing: source ? "linear" : "cubic-bezier(.37,0,.26,1)" });
-    if (lane !== -1)
-      animate(scene, boat.querySelector("[data-wake]"),
-        [{ opacity: 0 }, { opacity: 0, offset: source ? .34 : .05 }, { opacity: .9 }, { opacity: 0 }], duration,
-      );
+    if (lane !== -1) {
+      animate(scene, boat.querySelector("[data-wake]"), [
+        { opacity: 0 }, { opacity: 0, transform: "scaleX(.48)", offset: source ? .34 : .05 },
+        { opacity: .92, transform: "scaleX(1)" }, { opacity: 0, transform: "scaleX(1.06)" },
+      ], duration);
+      if (duration >= 300) animate(scene, boat.querySelector("[data-sails]"), [
+        { transform: "scaleX(1)" }, { transform: "scaleX(1.09)" }, { transform: "scaleX(1)" },
+      ], { duration, easing: "ease-in-out" });
+    }
     if (source || delivery) {
       const letter = boat.querySelector("[data-letter]")!;
       if (transfer) letter.setAttribute("data-transfer", transfer);

@@ -5,7 +5,7 @@ import { layout, poses } from "../src/chart-layout.ts";
 import { mailOffset } from "../src/chart-mail.ts";
 import { itinerary } from "../src/chart-route.ts";
 import { chart } from "../src/chart.ts";
-import { levels } from "../src/levels.ts";
+import { chapter, levels } from "../src/levels.ts";
 import { empty, simulate } from "../src/core.ts";
 
 function firstFrame(level) {
@@ -24,6 +24,12 @@ test("Map margins and decorative text stay clear of all possible docked boats", 
   for (const level of levels) {
     const frame = firstFrame(level);
     const svg = chart(level, frame);
+    const atmospheres = ["bay", "fjord", "shower", "moon"];
+    const sky = atmospheres[(Number(chapter(level.id).number) - 1) % atmospheres.length];
+    assert.equal(svg.match(/data-atmosphere="(\w+)"/)?.[1], sky, level.id);
+    assert.equal(svg.includes("data-squall="), ["fjord", "shower"].includes(sky), level.id);
+    assert.equal(svg.match(/href="#wash"/g)?.length, level.ports.length, level.id);
+    assert.doesNotMatch(svg, /NaN|Infinity|<filter|<animate|<image/, level.id);
     const title = Number(svg.match(/<text x="(\d+)" y="29"/)?.[1]);
     const stamp = Number(svg.match(/<text x="(\d+)" y="242"/)?.[1]);
     const positions = Array.from(svg.matchAll(/<g data-(?:port|boat)="\w+"><g transform="translate\(([\d.]+) ([\d.]+)\)">/g));
@@ -50,6 +56,17 @@ test("Tide symbols check the full departure window and highlight a blocked cross
   assert.equal(run.problem.code, "phase");
   assert.match(chart(level, run.frames.at(-1), run.problem), /data-lane="0" data-tide="closed"/);
   assert.match(chart(level, run.frames.at(-1), run.problem), /stroke="#ff8954"/);
+  // The problem takes precedence over a normal change of tide.
+  assert.equal((chart(level, run.frames.at(-1)).match(/data-tide-turn=/g) ?? []).length,
+    (chart(level, run.frames.at(-1), run.problem).match(/data-tide-turn=/g) ?? []).length + 1);
+});
+
+test("A tide ring appears only on the tick when a channel opens or closes", () => {
+  const level = levels.find(l => l.id === "TP-0002");
+  const { frames } = simulate(level, empty(level));
+  const rings = frames.map(frame =>
+    Array.from(chart(level, frame).matchAll(/data-tide-turn="(\w+)"/g), m => m[1]));
+  assert.deepEqual(rings, [[], [], ["open"], ["closed"]]);
 });
 
 test("Every chart keeps tides, unrelated lanes and replay boats clear of port names", () => {
@@ -146,4 +163,32 @@ test("Every replay route traces the right hull to its goal without adding waitin
       }
     }
   }
+});
+
+test("Tide changes match full crossing windows in every reference voyage", t => {
+  const replays = new Map(manifest.levels.map(({ id, replay }) => [id, replay]));
+  let frames = 0, opened = 0, closed = 0;
+  for (const level of levels) {
+    const windowOpen = (lane, tick) => {
+      for (let i = 0; i < lane.length; i++)
+        if (!lane.phases.includes((tick + i) % level.period)) return false;
+      return true;
+    };
+    for (const frame of simulate(level, replays.get(level.id)).frames) {
+      const { tick } = frame;
+      const svg = chart(level, frame);
+      const expected = [];
+      for (const lane of level.lanes) {
+        const open = windowOpen(lane, tick);
+        if (!tick || windowOpen(lane, tick - 1) === open) continue;
+        expected.push(open ? "open" : "closed");
+        if (open) opened++;
+        else closed++;
+      }
+      const rings = Array.from(svg.matchAll(/data-tide-turn="(\w+)"/g), m => m[1]);
+      assert.deepEqual(rings, expected, level.id + " at " + tick);
+      frames++;
+    }
+  }
+  t.diagnostic(`${frames} chart frames, ${opened} channels opened and ${closed} closed`);
 });

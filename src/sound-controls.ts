@@ -1,5 +1,6 @@
 import "./mix.css";
 import trackUrl from "./music/harbor.mp3?url";
+import { scenes } from "./foley.ts";
 import { Music } from "./music.ts";
 import { defaults, Signal, type Channel } from "./audio.ts";
 
@@ -25,6 +26,14 @@ class Mixer extends Signal {
   constructor(prefs: string, storage?: Storage) {
     super(prefs === "10" || prefs === "11", prefs === "01" || prefs === "11", loadLevels(storage));
     this.music = new Music(trackUrl, storage);
+  }
+
+  override scene(index: number) {
+    if (!scenes[index]) return;
+    super.scene(index);
+    const label = document.querySelector('label[for="sea-level"]');
+    const title = scenes[index].label;
+    if (label && label.textContent !== title) label.textContent = title;
   }
 
   override silence() {

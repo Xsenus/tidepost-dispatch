@@ -102,3 +102,20 @@ test("an intervening tab write is never replaced with a stale personal best", ()
   assert.deepEqual(book.personal(l).fastest.plan,fastest);
   assert.deepEqual(logbook(storage).personal(l).fastest.plan,fastest);
 });
+
+test("a cross-tab update only invalidates the changed level, a clear invalidates all", () => {
+  const store = memory();
+  const book = logbook(store);
+  const [one, two] = levels;
+  const cached = book.personal(two);
+  book.personal(one);
+  const key = recordKey(one, "fastest");
+  store.setItem(key, JSON.stringify(manifest[0].replay));
+  book.invalidate(key);
+  assert.equal(book.personal(one).fastest.fastest, 2);
+  assert.equal(book.personal(two), cached);
+  store.items.clear();
+  book.invalidate(null);
+  assert.deepEqual(book.personal(one), {});
+  assert.notEqual(book.personal(two), cached);
+});

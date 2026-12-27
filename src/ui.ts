@@ -1,7 +1,10 @@
 import "./style.css";
 import "./atlas.css";
 import "./awards.css";
+import "./expedition.css";
+import { mountTrips } from "./expedition-view.ts";
 import { mountAwards } from "./awards.ts";
+import { mountTides } from "./tide-table.ts";
 import { goals } from "./goals.ts";
 import { mountAtlas } from "./atlas.ts";
 import { fleetForecast } from "./fleet.ts";
@@ -122,6 +125,7 @@ function status(msg: string, kind = "") {
 const plan = () => state.entries[level.id].plan;
 function nextContract() {
   if (preview !== "won") return undefined;
+  if (trips.active()) return trips.next();
   if (lesson >= 0) {
     const next = lessons[lesson + 1];
     return next ? levels[next.index] : undefined;
@@ -163,10 +167,11 @@ function focusResultTarget(target: HTMLElement) {
 }
 function updateResultActions() {
   const hasNext = !!nextContract();
-  $("next-contract").textContent = lesson < 0 ? "Следующий контракт" : "Следующий урок";
+  trips.result(preview === "won");
+  $("next-contract").textContent = trips.active() ? "Следующая остановка" : lesson < 0 ? "Следующий контракт" : "Следующий урок";
   $("next-contract").hidden = !hasNext;
   $("review-error").hidden = !problem;
-  $("result-actions").hidden = !hasNext && !problem;
+  $("result-actions").hidden = !hasNext && !problem && $("trip-finish").hidden && $("retry-goal").hidden;
   if (problem) {
     const target = reviewTarget(level, plan(), problem, active);
     $("review-error").textContent = target.beforeDeadline
@@ -239,6 +244,22 @@ const awards = mountAwards({
   select: selectCommand, sound: () => sound.play("paper"),
 }, store);
 
+const trips = mountTrips({
+  complete: id => state.entries[id].completed, medals: awards.medals,
+  launch(index, trip) {
+    atlas.close();
+    openAt(index, -1, trip);
+  },
+  sound: () => sound.play("paper"),
+});
+trips.restore(level.id);
+const tideTable = mountTides(at => {
+  sound.play("select");
+  resetPreview();
+  cursor = at;
+  draw();
+});
+
 function updateFleet() {
   const strip = $("fleet");
   strip.hidden = level.boats.length === 1;
@@ -294,17 +315,21 @@ function draw(focusTerminal = false, advanced = false) {
   $("course-key").hidden = started || !$("map").querySelector("[data-course]");
   updateFleet();
   awards.update();
+  tideTable(level, f.tick);
   const seek = $<HTMLInputElement>("seek");
   seek.max = String(level.horizon);
   seek.value = String(f.tick);
   seek.setAttribute("aria-valuetext", "Такт " + f.tick + " из " + level.horizon + ", фаза " + f.tick % level.period);
   $("seek-time").textContent = f.tick + " из " + level.horizon;
-  if (advanced) {
+  const victory = advanced && r.status === "won";
+  const lastStop = victory && trips.last();
+  const chapterWin = victory && finishesChapter();
+  if (advanced && !victory) {
     const handedOff = f.tick > 0 && level.boats.some(
       b => b.from && plan()[b.id].findIndex(Boolean) === f.tick - 1,
     );
     sound.play(problem?.code === "collision" ? "collision" : problem?.code === "phase" ? "tide"
-      : problem ? "error" : r.status === "won" ? (finishesChapter() ? "chapter" : "win") : handedOff ? "exchange"
+      : problem ? "error" : handedOff ? "exchange"
       : f.hulls.some(h => h.arrived === f.tick) ? "delivery" : "step");
   }
   for (let t = 0; t < level.horizon; t++) {
@@ -388,6 +413,7 @@ function draw(focusTerminal = false, advanced = false) {
     }
     const writable = canWrite && !historicDrafts.has(level.id);
     const saved = advanced ? awards.record(writable) : true;
+    if (victory) sound.play(lastStop && !trips.remaining() ? "seal" : chapterWin ? "chapter" : "win");
     const score = document.createElement("strong");
     score.className = "challenge";
     const early = goals(level).fastest;
@@ -408,10 +434,15 @@ function draw(focusTerminal = false, advanced = false) {
   if (r.status === "won") updateProgress();
   if (focusTerminal && r.status !== "planned") {
     focusResultTarget(
-      $(problem ? "review-error" : nextContract() ? "next-contract" : "result"),
+      problem ? $("review-error") : winTarget(),
     );
   }
   return r.status;
+}
+function winTarget() {
+  if (!$("trip-finish").hidden) return $("trip-finish");
+  if (!$("retry-goal").hidden) return $("retry-goal");
+  return nextContract() ? $("next-contract") : $("result");
 }
 function updateProgress() {
   $("progress").textContent = levels.filter(l => complete(l.id)).length + " / " + levels.length;
@@ -506,6 +537,7 @@ function renderGraduation() {
   $("result").append(summary);
 }
 function renderLesson() {
+  trips.banner();
   const item = lessons[lesson];
   $("lesson").hidden = !item;
   if (item) {
@@ -517,6 +549,7 @@ function buildBoard() {
   zoom(false);
   renderLesson();
   const series = chapter(level.id);
+  sound.scene((Number(series.number) - 1) % 4);
   $("atlas").textContent = "ПОЛЕВОЙ АТЛАС · " + series.number;
   $("tier").textContent = (study.get(level.id)?.tier ?? 1) + " из 5";
   $("tides").replaceChildren(...Array.from({ length: level.period }, (_, phase) => {
@@ -667,6 +700,7 @@ const navigation = mountCampaignNavigation(
     level = levelById.get(id)!;
     history.length = 0;
     if (levels[lessons[lesson]?.index] !== level) lesson = -1;
+    trips.checkSelection(id);
     sound.play("contract");
     active = level.boats[0].id;
     state.selected = id;
@@ -675,9 +709,11 @@ const navigation = mountCampaignNavigation(
     render();
   },
 );
-function openAt(index: number, training: number) {
+function openAt(index: number, training: number, expedition = -1) {
   lesson = training;
-  if (!navigation.open(levels[index].id)) {
+  const id = levels[index].id;
+  trips.join(expedition, id);
+  if (!navigation.open(id)) {
     const chapters = $<HTMLSelectElement>("chapters");
     const here = chapter(level.id).number;
     if (chapters.value !== here) {
@@ -692,7 +728,19 @@ function openAt(index: number, training: number) {
   }
   focusResultTarget($("title"));
 }
-const atlas = mountAtlas(() => level.id, complete, openAt, pause, () => sound.play("paper"), awards.medals);
+const atlas = mountAtlas(() => level.id, complete, openAt, pause, () => sound.play("paper"),
+  awards.medals, trips.open, () => sound.play("expedition"));
+$("leave-trip").onclick = () => openAt(levels.indexOf(level), -1);
+$("retry-goal").onclick = () => {
+  if (!trips.active()) return;
+  const goal = trips.remaining();
+  if (!goal || goal === "stamp") return;
+  resetPreview();
+  draw();
+  const badge = $("award-" + goal);
+  if (badge.getAttribute("aria-expanded") !== "true") badge.click();
+  focusResultTarget($("coach"));
+};
 $("leave-school").onclick = () => openAt(levels.indexOf(level), -1);
 $("seek").oninput = () => {
   const target = $<HTMLInputElement>("seek").valueAsNumber;
@@ -723,7 +771,7 @@ $("step").onclick = () => {
 };
 $("next-contract").onclick = () => {
   const next = nextContract();
-  if (next) openAt(levels.indexOf(next), lesson < 0 ? -1 : lesson + 1);
+  if (next) openAt(levels.indexOf(next), lesson < 0 ? -1 : lesson + 1, trips.current());
 };
 $("review-error").onclick = () => {
   if (!problem) return;
@@ -737,7 +785,7 @@ $("review-error").onclick = () => {
 };
 $("map-run").onclick = () => {
   if (problem) $("review-error").click();
-  else if (preview === "won") focusResultTarget(nextContract() ? $("next-contract") : $("result"));
+  else if (preview === "won") focusResultTarget(winTarget());
   else $("run").click();
 };
 $("run").onclick = () => {
@@ -807,6 +855,19 @@ $("save-state").textContent = canWrite
   ? "Прогресс на этом устройстве"
   : "Временная сессия: сохранение недоступно";
 render();
+
+// Restore large logbooks in short idle slices after the first paint. Opening
+// the atlas early runs the same validation synchronously for uncached records.
+if (store && typeof window.requestIdleCallback === "function") {
+  const pending = levels.filter(l => complete(l.id));
+  const prepare = (idle: IdleDeadline) => {
+    const until = performance.now() + 4;
+    while (pending.length && idle.timeRemaining() > 1 && performance.now() < until)
+      awards.medals(pending.pop()!);
+    if (pending.length) window.requestIdleCallback(prepare);
+  };
+  if (pending.length) window.requestIdleCallback(prepare);
+}
 
 // Imported by the opt-in portal entry only; dropped from the standalone bundle.
 export const portalPreview = {

@@ -1,13 +1,14 @@
+import { skyline } from "./chart-sky.ts";
 import type { Level } from "./core.ts";
 import type { Layout } from "./chart-layout.ts";
 
 // Original cut-paper scenery in viewBox units. Reuse small silhouettes instead
 // of filters or raster textures. Everything is local, including offline builds.
 const themes = [
-  ["#0b4962", "#117d89", "#27aaa6", "#4ad9c0", "#96bc4b", "#24634d"],
-  ["#183965", "#216b92", "#4c9eb7", "#88d8ea", "#d0e6dd", "#355376"],
-  ["#194a54", "#26736e", "#4b9680", "#9be1a1", "#e1be4e", "#935c2b"],
-  ["#121c44", "#202f5f", "#305b79", "#63bac6", "#799696", "#203259"],
+  ["#073c61", "#067892", "#20b7b2", "#53f1cc", "#96bc4b", "#24634d"],
+  ["#1a2d59", "#275f94", "#599ec4", "#96e0ee", "#d0e6dd", "#355376"],
+  ["#253855", "#595471", "#b16e71", "#ffc57c", "#e1be4e", "#935c2b"],
+  ["#091032", "#19275b", "#305687", "#5cc3ca", "#799696", "#203259"],
 ];
 
 const foliage = [
@@ -66,6 +67,10 @@ function definitions(region: number) {
       <path d="M10 8h2m8-2h2" stroke="#ffe1a1" stroke-linecap="round" stroke-width="1.3"/>
     </g>
     <path id="shoal" d="M-40 4Q-47-3-35-10L-22-14 -9-13Q6-19 21-14L33-11Q41-9 39-4Q48 4 32 11L17 14 8 19 -9 19 -18 15Q-34 16-40 4Z"/>
+    <g id="wash" fill="none" stroke="#eaffea" stroke-linecap="round">
+      <path d="M-48-3q-4 5 5 10m-5-13 2-2m7 19q9 5 17 5m5 3 4 1m24 1 17-5m4-1q8-2 11-7m3-3v-2" stroke-width="1.2"/>
+      <path d="M-47 10l3 2m6 3 2 1m8 2h3m7 4h2m17 1h4m19-2h2m9-4h3m8-6 2-3" stroke-width=".8"/>
+    </g>
     <g id="gulls" stroke="#edfff4" stroke-width="1.6" stroke-linecap="round" fill="none">
       <path d="M-8 0q6-1 8 4 2-6 9-6m-2 13q4 0 5 3 1-4 6-4M-23 8q3-1 5 2 1-3 5-3"/>
     </g>
@@ -93,7 +98,7 @@ const waters = [
    <circle cx="7" cy="9" r="1.1" fill="#f8df84"/>`,
 ];
 
-export function ocean(series: number, sparse: boolean) {
+export function ocean(series: number, sparse: boolean, map: Layout) {
   const region = (series - 1) % themes.length;
   return `${definitions(region)}
     <defs><g id="drift">${waters[region]}</g></defs>
@@ -105,25 +110,33 @@ export function ocean(series: number, sparse: boolean) {
       <path d="M500 265H213Q269 260 330 232T500 182Z"/>
     </g>
     <rect width="500" height="265" fill="url(#sea)"/>
+    ${skyline(series, map)}
     <g data-ripples="" fill="none" stroke="#d4ffee" stroke-linecap="round" stroke-width="1.3" opacity=".59">
       <path d="M114 37h11m-7 3h4m227 53h7m-4 3h13M136 177h9m4 0h3M307 222h12m-23 3h14M458 149h9m-5 3h2M30 112h7m-3 3h5"/>
     </g>
     <g data-drift="" opacity="${sparse ? .9 : .47}">
-      <use href="#drift" x="148" y="215"/><use href="#drift" x="321" y="45"/>
+      <use href="#drift" x="148" y="215"/><use href="#drift" x="333" y="77"/>
       <use href="#drift" transform="translate(29,159) scale(.64)"/>
       <use href="#drift" transform="translate(364,210) scale(.8)"/>
     </g>
     ${sparse ? `<g>
       <g data-gulls="">
-        <use href="#gulls" x="150" y="57"/><use href="#gulls" x="380" y="40" opacity=".75"/>
+        <use href="#gulls" x="149" y="60"/><use href="#gulls" x="370" y="51" opacity=".94"/>
         <use href="#gulls" x="295" y="187" opacity=".66"/>
       </g>
-      <g transform="translate(475,273) scale(1.6)">
-        <use href="#shoal" fill="url(#reef)" stroke="#b8ead7" stroke-width=".7"/>
-        <use href="#shore"/><use href="#pine" x="2" y="-5"/><use href="#pine" x="13" y="-8"/><use href="#pine" x="-7" y="1"/>
-        <use href="#rocks" x="-20" y="-3"/>
+      <g transform="translate(461,265) scale(1.55)">
+        <path fill="url(#reef)" stroke="#b8ead7" stroke-width=".8" d="M-63 0q6-8 23-7 11-1 13-5 8-6 25-6 10-5 30-4V0Z"/>
+        <path d="M-50-2q17 0 26-7t19-3l11-3" fill="none" stroke="#9cffe1"/>
+        <path fill="#495f61" d="M-38 2l9-6 14-2 7-7 16-2 5-5 17 1V1Z"/>
+        <path fill="#eab773" d="M-38 2l9-6 14-2 7-7 16-2-9 3-5 6-16 4-3 3Z"/>
+        <path fill="#63894a" d="M-18 2l16-7 8-8 20-4V2Z"/>
+        <use href="#pine" transform="translate(17,-7) scale(1.5)"/>
+        <use href="#pine" transform="translate(8,-8) scale(1.19)"/>
+        <use href="#pine" transform="translate(-1,-4) scale(.81)"/>
+        <use href="#rocks" x="-14" y="-1"/><use href="#rocks" x="6" y="-2"/>
+        <use href="#rocks" x="23" y="-1"/>
       </g>
-      <use href="#rocks" x="413" y="239"/><path d="M405 241h16m-21 3h7" stroke="#b9f4dc"/>
+      <use href="#rocks" x="368" y="248"/><path d="M360 250h16m-21 3h7" stroke="#b9f4dc"/>
       ${rose}</g>` : ""}
     <rect x="8" y="8" width="484" height="249" rx="4" stroke="#daedce" opacity=".57" stroke-width=".8" fill="none"/>
     <path stroke="#f5dc9f" stroke-width="1.3" fill="none" d="M8 32V12q0-4 4-4h20M468 8h20q4 0 4 4v20M492 233v20q0 4-4 4h-20M32 257H12q-4 0-4-4v-20"/>
@@ -184,6 +197,9 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
       <use href="#shoal" fill="url(#reef)" stroke="#beffe7" stroke-width="1.2"/>
       <path fill="none" stroke="#dcffec" stroke-width="1.4" stroke-linecap="round" d="M-32 6l8 5 3 1m7 2 8 2m27-4 8-3 3-3m-67-7 3-4M0 17h5"/>
     </g>`).join("");
+  const foam = `<g data-foam="" opacity=".48">${level.ports.map(({ id }) =>
+    `<use href="#wash" transform="translate(${point(id)}) scale(${size})"/>`,
+  ).join("")}</g>`;
   const ports = level.ports.map(({ id, name }, i) => {
     const [x, y] = point(id);
     const variant = (i + series) % 3;
@@ -208,5 +224,5 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
       </g>
     </g></g>`;
   }).join("");
-  return { shoals, ports };
+  return { shoals: shoals + foam, ports };
 }

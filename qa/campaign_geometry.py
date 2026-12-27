@@ -38,13 +38,16 @@ def check_motion(page):
             const arrows = map.querySelectorAll('[data-course]').length;
             const waves = map.querySelector('[data-ripples]').getAnimations().length;
             const wake = boat().querySelector('[data-wake]').getAnimations().length;
+            const sails = boat().querySelector('[data-sails]').getAnimations().length;
+            const foam = map.querySelector('[data-foam]').getAnimations().length;
             document.querySelector('#step').click();
             const delivered = boat().querySelector('[data-delivered]');
-            return {start, middle, end, duration, preserved, firstTick, arrows, waves, wake,
+            return {start, middle, end, duration, preserved, firstTick, arrows, waves, wake, sails, foam,
                     badge: !!delivered, badgeAnimations: delivered?.getAnimations().length};
         }""")
         assert info["duration"] == duration and info["preserved"], info
         assert not info["arrows"] and info["waves"] == info["wake"] == int(duration > 0), info
+        assert info["sails"] == int(duration == 320) and info["foam"] == int(duration > 0), info
         assert info["badge"] and info["badgeAnimations"] == int(duration > 0), info
         assert info["firstTick"].startswith("Такт 1") and info["start"] < info["end"], info
         if duration:
@@ -134,6 +137,48 @@ def check_mail(page):
     print("PASS TP-0005: letter, transfer, postmark, reduced motion, 1×, 2×, rewind and preview")
 
 
+def check_weather(page):
+    if not page.locator("#speed").text_content().startswith("1"):
+        page.click("#speed")
+    for contract, weather in [("TP-0002", "bay"), ("TP-0009", "fjord"),
+                              ("TP-0017", "shower"), ("TP-0025", "moon")]:
+        open_contract(page, contract)
+        for motion in ("no-preference", "reduce"):
+            page.emulate_media(reduced_motion=motion)
+            info = page.evaluate("""() => {
+                const map = document.querySelector('#map svg');
+                const sky = map.querySelector('[data-atmosphere]');
+                const step = () => document.querySelector('#step').click();
+                const all = () => map.getAnimations({subtree: true});
+                const count = attr => map.querySelector('[data-' + attr + ']')?.getAnimations().length ?? 0;
+                document.querySelector('#rewind').click();
+                step();
+                const result = {weather: sky.dataset.atmosphere, foam: count('foam'),
+                    glint: count('glint'), rain: count('squall')};
+                if (sky.dataset.atmosphere === 'bay') {
+                    step();
+                    result.open = count('tide-turn');
+                    result.rising = map.querySelector('[data-tide-turn]')?.dataset.tideTurn;
+                    step();
+                    result.closed = count('tide-turn');
+                    result.falling = map.querySelector('[data-tide-turn]')?.dataset.tideTurn;
+                }
+                result.kept = sky === document.querySelector('#map [data-atmosphere]');
+                result.finite = all().every(a => a.effect.getComputedTiming().endTime <= 500);
+                document.querySelector('#rewind').click();
+                result.pending = all().length;
+                return result;
+            }""")
+            enabled = int(motion != "reduce")
+            assert info["weather"] == weather and info["kept"] and info["finite"], info
+            assert not info["pending"] and info["glint"] == info["foam"] == enabled, info
+            assert info["rain"] == enabled * int(weather in ("fjord", "shower")), info
+            if weather == "bay":
+                assert info["open"] == info["closed"] == enabled, info
+                assert info["rising"] == "open" and info["falling"] == "closed", info
+    print("PASS four horizons, precipitation, foam, glint, opening and closing tide rings")
+
+
 def check():
     assert (ROOT/"dist"/"index.html").is_file()
     results=ROOT/"qa"/"output"
@@ -199,6 +244,7 @@ def check():
                 print(f"PASS {width}x{height}: visible X; branches and labels separate {info}")
                 check_motion(page)
                 check_mail(page)
+                check_weather(page)
                 page.close()
             browser.close()
         server.shutdown()

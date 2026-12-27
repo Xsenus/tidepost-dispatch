@@ -112,7 +112,7 @@ export function mountAwards(game: Game, store?: Storage) {
 
   window.addEventListener("storage", event => {
     if (event.key !== null && !event.key.startsWith(recordPrefix)) return;
-    book.invalidate();
+    book.invalidate(event.key);
     if (event.key === null || event.key.startsWith(recordPrefix + game.level().id + ".")) paint();
   });
 

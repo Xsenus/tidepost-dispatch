@@ -63,6 +63,10 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zm7-2v16m6 2V5"/></svg>
               Атлас
             </button>
+            <button id="open-trips" aria-haspopup="dialog" aria-controls="logbook">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3c5-4 10 4 16 0v10c-6 4-11-4-16 0"/></svg>
+              Экспедиции
+            </button>
             <div id="stamps" aria-hidden="true"></div><span id="chapter-score"></span>
           </div>
         </div>
@@ -71,6 +75,11 @@
         <div><strong id="lesson-title"></strong><p id="lesson-advice"></p></div>
         <button id="lesson-list" aria-haspopup="dialog">Все уроки</button>
         <button id="leave-school">К кампании</button>
+      </section>
+      <section id="trip-brief" hidden aria-label="Экспедиция">
+        <div><strong id="trip-title"></strong><span id="stop-goal"></span><p id="stop-tip"></p></div>
+        <button id="trip-list" aria-haspopup="dialog" aria-controls="logbook">К маршруту</button>
+        <button id="leave-trip">К кампании</button>
       </section>
       <div class="workbench">
         <section class="chart" id="chart-panel" tabindex="-1" aria-label="Карта и прогноз">
@@ -110,8 +119,13 @@
             <span>Прогноз</span><input id="seek" aria-label="Такт прогноза" type="range" min="0" step="1" value="0"/>
             <span id="seek-time"></span>
           </label>
-          <details>
-            <summary>Маршруты и окна прилива текстом</summary>
+          <details id="passages">
+            <summary>Окна прилива и маршруты</summary>
+            <label for="channel">Когда можно выйти в пролив</label>
+            <select id="channel"></select>
+            <p class="window-explain">Выберите такт для прогноза. Стрелка показывает такт прибытия, × означает закрытый пролив. Здесь учтён только прилив.</p>
+            <div id="windows" role="group" aria-label="Такты отправления"></div>
+            <p id="window-note" role="status"></p>
             <h3>Лодки на текущем такте</h3>
             <ul id="positions"></ul>
             <h3>Проходы между портами</h3>
@@ -173,6 +187,8 @@
           <div id="result" role="status" aria-live="polite" tabindex="-1"></div>
           <div id="result-actions" class="result-actions" hidden>
             <button type="button" id="next-contract" class="primary" hidden>Следующий контракт</button>
+            <button type="button" id="trip-finish" class="primary" aria-haspopup="dialog" hidden>Итоги экспедиции</button>
+            <button type="button" id="retry-goal" hidden>К цели экспедиции</button>
             <button type="button" id="review-error" aria-describedby="result" hidden>К такту ошибки</button>
           </div>
         </section>
@@ -189,7 +205,24 @@
         <div class="log-tabs">
           <button id="catalog" aria-pressed="true">Контракты</button>
           <button id="school" aria-pressed="false">Школа штурмана</button>
+          <button id="trips" aria-pressed="false">Экспедиции</button>
         </div>
+        <section id="voyages" hidden aria-label="Выбор экспедиции">
+          <div class="trip-picker">
+            <button id="trip-prev" aria-label="Предыдущая экспедиция">←</button>
+            <select id="trip-select" aria-label="Экспедиция"></select>
+            <button id="trip-next" aria-label="Следующая экспедиция">→</button>
+          </div>
+          <div class="trip-page">
+            <div id="trip-view" aria-hidden="true"></div>
+            <div class="trip-story">
+              <strong id="trip-count"></strong>
+              <span id="trip-info"></span>
+              <p id="trip-intro"></p>
+            </div>
+            <div id="stops"></div>
+          </div>
+        </section>
         <div id="filters">
           <input type="search" id="lookup" maxlength="88" aria-label="Номер, название, глава или порт" placeholder="№, название, глава или порт"/>
           <select id="filter" aria-label="Тип задания или сложность">

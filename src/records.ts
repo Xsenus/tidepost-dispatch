@@ -54,11 +54,15 @@ export function logbook(storage?: Store) {
     const cached = cache.get(level);
     if (cached) return cached;
     const scores: Records = { ...temporary.get(level) };
+    let previous: string | undefined, checked: Voyage | undefined;
     for (const key of categories) {
       try {
         const raw = storage?.getItem(recordKey(level, key));
-        const found = raw && read(level, raw);
-        if (found && improves(key, found, scores[key])) scores[key] = found;
+        if (!raw) continue;
+        // The same plan often wins both medals. Replay identical bytes once.
+        if (raw !== previous) checked = read(level, raw);
+        previous = raw;
+        if (checked && improves(key, checked, scores[key])) scores[key] = checked;
       } catch { /* A blocked store still permits in-memory play. */ }
     }
     cache.set(level, scores);
@@ -94,5 +98,10 @@ export function logbook(storage?: Store) {
     cache.delete(level);
     return { entry, saved: saved && !temporary.has(level) };
   }
-  return { personal, submit, invalidate: () => cache.clear() };
+  function invalidate(key?: string | null) {
+    if (key == null) return cache.clear();
+    const id = key.slice(recordPrefix.length).split(".", 1)[0];
+    for (const level of cache.keys()) if (level.id === id) cache.delete(level);
+  }
+  return { personal, submit, invalidate };
 }
