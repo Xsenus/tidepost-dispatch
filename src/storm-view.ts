@@ -1,0 +1,400 @@
+import "./storm.css";
+import { levels, boatName } from "./levels.ts";
+import { drawChart, settleChart } from "./chart.ts";
+import { boatMiniature } from "./chart-boats.ts";
+import { simulate, type Plan, type Run } from "./core.ts";
+import { commands, mountOrders, type Cell } from "./orders.ts";
+import { fleetForecast } from "./fleet.ts";
+import { guide, crossingLabel } from "./guide.ts";
+import { debrief } from "./debrief.ts";
+import { windows } from "./tide-table.ts";
+import { forecast } from "./planning.ts";
+import { crossings } from "./records.ts";
+import { passageSound } from "./position.ts";
+import { storms, stormLevel } from "./storm.ts";
+import { stormLog } from "./storm-log.ts";
+import type { Signal } from "./audio.ts";
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const series = ["Бухта шквалов", "Каменные ворота", "Почтовый пролив", "Мыс трёх ветров"];
+const number = (i: number) => String(i + 1).padStart(2, "0");
+type Edit = Cell & { before: string; after: string; next: number };
+
+export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampaign: () => void, home: () => number) {
+  const room = $<HTMLDialogElement>("storm-room");
+  const map = $("storm-map"), main = $("map");
+  const picker = $<HTMLSelectElement>("storm-picker");
+  const select = $<HTMLSelectElement>("storm-command");
+  const grid = mountOrders($("storm-orders"), choose);
+  const book = stormLog(store);
+  const charts = storms.map(stormLevel);
+  const parked = document.createDocumentFragment();
+  const mix = document.querySelector<HTMLElement>(".mast .mix")!;
+  const marker = document.createComment("mixer");
+  const past: Edit[] = [], future: Edit[] = [];
+  let current = -1, tick = 0, speed = 1, timer = 0;
+  let phase: "plan" | "running" | "paused" | "result" = "plan";
+  let level = charts[0], draft: Plan, full: Run, cell: Cell;
+  let log: ReturnType<typeof book.open>;
+  let calls: ReturnType<typeof fleetForecast>;
+  let flags: boolean[], options = new Map<string, number>();
+  const port = (id: string) => level.ports.find(p => p.id === id)!.name;
+
+  function progress() {
+    flags = storms.map(book.saved);
+    $("storm-score").textContent = $("watch-total").textContent = flags.filter(Boolean).length + " / " + storms.length;
+  }
+  function route() {
+    progress();
+    const groups = series.map(name => {
+      const group = document.createElement("optgroup");
+      group.label = name;
+      return group;
+    });
+    charts.forEach((l, i) => groups[i >> 3].append(
+      new Option(number(i) + " · " + l.title + (flags[i] ? " ✓" : ""), String(i)),
+    ));
+    picker.replaceChildren(...groups);
+    picker.value = String(current);
+    const start = current - current % 8;
+    $("storm-series").textContent = "Серия " + (1 + (current >> 3)) + " / 4 · " + series[current >> 3];
+    $("storm-lights").replaceChildren(...charts.slice(start, start + 8).map((l, offset) => {
+      const i = start + offset;
+      const b = document.createElement("button");
+      b.title = number(i) + " · " + l.title + (flags[i] ? " · огонь зажжён" : "");
+      b.setAttribute("aria-label", b.title);
+      b.toggleAttribute("data-lit", flags[i]);
+      if (i === current) b.setAttribute("aria-current", "step");
+      b.textContent = number(i);
+      b.onclick = () => {
+        if (i !== current) load(i);
+        picker.focus({ preventScroll: true });
+      };
+      return b;
+    }));
+  }
+
+  function controls() {
+    const live = phase === "running";
+    $("storm-run").textContent = live ? "Пауза" : phase === "paused" ? "Дальше" : phase === "result" ? "Повтор" : "Пуск";
+    $("storm-step").toggleAttribute("disabled", phase === "result");
+    $("storm-undo").toggleAttribute("disabled", live || !past.length);
+    $("storm-redo").toggleAttribute("disabled", live || !future.length);
+    $("storm-tip").toggleAttribute("disabled", live);
+    $("storm-save").textContent = log.local() ? "Изменения остаются только в этой вкладке." : "";
+    select.disabled = phase !== "plan" || cell.tick >= level.horizon;
+  }
+  function pause() {
+    if (!room.open) return;
+    clearTimeout(timer);
+    if (phase === "running") {
+      phase = "paused";
+      controls();
+    }
+    sound.stopVoyage();
+    settleChart(map);
+  }
+  function close() {
+    if (!room.open) return;
+    pause();
+    map.replaceChildren();
+    main.append(parked);
+    marker.replaceWith(mix);
+    room.close();
+    sound.scene(home());
+    $("storm-open").focus({ preventScroll: true });
+  }
+  function message(text: string, kind = "") {
+    $("storm-result").className = kind;
+    $("storm-result").textContent = text;
+    $("storm-next").hidden = kind !== "win";
+    $("storm-fix").hidden = kind !== "bad";
+  }
+  function hideHint() {
+    $("storm-hint").hidden = true;
+    $("storm-tip").setAttribute("aria-expanded", "false");
+  }
+  function paint(advance = false) {
+    const edit = phase === "plan";
+    const preview = edit ? forecast(level, draft, cell.tick, cell.boat, full) : undefined;
+    const f = preview?.frame ?? full.frames[tick];
+    const task = storms[current];
+    options = preview?.options ?? new Map();
+    const blocked = phase === "result" ? full.problem : preview?.problem;
+    drawChart(map, level, f, blocked, cell.boat, advance ? 320 / speed : 160,
+      [...options.keys()], edit ? draft : undefined, full, { original: levels[task.index], lane: task.lane });
+    const at = edit ? cell : { boat: cell.boat, tick: f.tick };
+    grid.paint(level, draft, full, at, undefined, true);
+    $("storm-time").textContent = "Такт " + f.tick + " из " + level.horizon;
+    $("storm-phase").textContent = "Фаза " + f.tick % level.period + " · цикл " + level.period;
+    $("storm-caption").textContent = boatName(cell.boat) + " · такт " + Math.min(at.tick, level.horizon - 1);
+    select.value = draft[cell.boat][Math.min(at.tick, level.horizon - 1)];
+    for (const [i, b] of level.boats.entries()) {
+      const btn = $("storm-fleet").children[i];
+      btn.setAttribute("aria-pressed", String(b.id === cell.boat));
+      btn.toggleAttribute("data-delivered", f.hulls[i].arrived !== null);
+    }
+    const hull = f.hulls.find(h => h.id === cell.boat)!;
+    $("storm-wait").toggleAttribute("disabled", !edit || !!blocked || !hull.port ||
+      hull.arrived !== null || f.tick >= level.horizon);
+    if (edit) {
+      const ship = level.boats.find(b => b.id === cell.boat)!;
+      const end = full.status === "won" && f.tick === full.frames.at(-1)!.tick;
+      message(end ? "План готов. Нажмите «Пуск», чтобы зажечь огонь." :
+        blocked ? "Проверьте приказы с такта " + f.tick + ". Можно запустить рейс для разбора." :
+        hull.arrived !== null ? "Письмо у цели. Выберите следующую лодку." :
+        !hull.port ? "В пути до порта «" + port(hull.dest) + "» · такт " + hull.eta + "." :
+        options.size ? boatName(cell.boat) + " в порту «" + port(hull.port) + "». Выберите светлую табличку на карте." :
+        ship.from && !hull.eta && f.hulls.find(h => h.id === ship.from)!.arrived === null
+          ? "Дождитесь письма от лодки «" + boatName(ship.from) + "»." :
+        "Сейчас нет выхода. Проверьте прилив, срок и другие лодки.");
+    } else if (phase !== "result") {
+      message("Доставлено " + f.hulls.filter(h => h.arrived !== null).length + " из " + f.hulls.length);
+    }
+    controls();
+  }
+
+  function choose(next: Cell) {
+    pause();
+    phase = "plan";
+    cell = next;
+    hideHint();
+    paint();
+  }
+  function recalculate(plan: Plan) {
+    draft = plan;
+    full = simulate(level, draft);
+    calls = fleetForecast(level, draft, full);
+  }
+  function update(edit: Edit, undo = false) {
+    const { boat, tick, next } = edit;
+    const row = [...draft[boat]];
+    const dest = undo ? edit.before : edit.after;
+    if (row[tick] !== dest) {
+      row[tick] = dest;
+      recalculate({ ...draft, [boat]: row });
+      log.save(draft);
+    }
+    choose({ boat, tick: undo ? tick : next });
+  }
+  function order(after: string, chart = false) {
+    if (phase !== "plan" || cell.tick >= level.horizon) return;
+    const before = draft[cell.boat][cell.tick];
+    if (before === after && !chart) return;
+    const next = chart ? options.get(after) ?? cell.tick + 1 : cell.tick;
+    const entry = { ...cell, before, after, next };
+    past.push(entry);
+    if (past.length > 64) past.shift();
+    future.length = 0;
+    update(entry);
+    const target = level.ports.find(p => p.id === (after || before));
+    sound.play(after ? "plot" : before ? "erase" : "wait", target ? { x: target.xy[0], boat: cell.boat } : undefined);
+  }
+  function undo(redo: boolean) {
+    if (phase === "running") return;
+    const entry = (redo ? future : past).pop();
+    if (!entry) return;
+    (redo ? past : future).push(entry);
+    update(entry, !redo);
+    sound.play(redo ? "redo" : "rewind");
+  }
+
+  function zoom(on: boolean) {
+    $("storm-zoom").setAttribute("aria-pressed", String(on));
+    map.classList.toggle("wide", on);
+    if (on) map.tabIndex = 0;
+    else map.removeAttribute("tabindex");
+  }
+  function tides() {
+    const panel = $<HTMLDetailsElement>("storm-tides");
+    panel.open = false;
+    const host = $("storm-windows");
+    host.replaceChildren();
+    panel.ontoggle = () => {
+      if (!panel.open || host.childElementCount) return;
+      for (const lane of level.lanes) {
+        const row = document.createElement("div"), title = document.createElement("strong");
+        title.textContent = port(lane.a) + " ↔ " + port(lane.b);
+        row.append(title);
+        for (const {tick, eta, closed, beyond} of windows(lane, level.period, level.horizon)) {
+          if (closed !== undefined || beyond) continue;
+          const slot = document.createElement("button");
+          slot.textContent = tick + " → " + eta;
+          slot.setAttribute("aria-label", title.textContent + ", выход " + tick + ", прибытие " + eta);
+          slot.onclick = () => {
+            choose({boat: cell.boat, tick});
+            panel.open = false;
+            select.focus();
+          };
+          row.append(slot);
+        }
+        if (row.childElementCount === 1) row.append("Нет окон");
+        host.append(row);
+      }
+    };
+  }
+  function load(i: number, open = false) {
+    pause();
+    current = i;
+    route();
+    zoom(false);
+    level = charts[i];
+    tides();
+    const task = storms[i], pass = levels[task.index].lanes[task.lane];
+    $("storm-pass").textContent = "Закрыт пролив " + port(pass.a) + " — " + port(pass.b);
+    $("storm-cause").textContent = task.cause;
+    $("storm-fleet").replaceChildren(...level.boats.map(b => {
+      const btn = document.createElement("button");
+      btn.innerHTML = boatMiniature(b.id);
+      const name = document.createElement("b");
+      const itinerary = document.createElement("span");
+      name.textContent = b.id + " · " + boatName(b.id);
+      itinerary.textContent = port(b.start) + " → " + port(b.goal) + " · до " + b.due +
+        (b.from ? " · от " + b.from : "");
+      btn.append(name, itinerary);
+      btn.onclick = () => {
+        const target = calls.find(c => c.id === b.id)!;
+        choose({ boat: b.id, tick: target.tick });
+        sound.play("select");
+      };
+      return btn;
+    }));
+    log = book.open(task);
+    recalculate(log.plan);
+    past.length = future.length = 0;
+    commands(level, select);
+    const first = level.boats.find(b => !b.from && calls.find(c => c.id === b.id)?.arrival === null);
+    choose({ boat: (first ?? level.boats[0]).id, tick: 0 });
+    sound.play(open ? "watch" : "patrol");
+    room.scrollTop = document.querySelector(".storm-plan")!.scrollTop = 0;
+  }
+  function start() {
+    sound.stopVoyage();
+    tick = 0;
+    hideHint();
+    $<HTMLDetailsElement>("storm-tides").open = false;
+    phase = "paused";
+    paint();
+    sound.play("start");
+  }
+  function advance() {
+    if (!room.open) return;
+    if (document.hidden || document.body.inert || document.querySelector("main")?.inert) return pause();
+    tick = Math.min(tick + 1, full.frames.length - 1);
+    if (tick === full.frames.length - 1) phase = "result";
+    paint(true);
+    const point = passageSound(level, full.frames, tick, 320 / speed);
+    if (phase !== "result") {
+      const handoff = level.boats.some(b => b.from && draft[b.id].findIndex(Boolean) === tick - 1);
+      sound.play(handoff ? "exchange" : full.frames[tick].hulls.some(h => h.arrived === tick) ? "delivery" : "step", point);
+      if (phase === "running") timer = window.setTimeout(advance, 430 / speed);
+      return;
+    }
+    if (full.status === "won") {
+      const fresh = !flags[current];
+      book.award(storms[current], draft);
+      route();
+      const all = flags.every(Boolean);
+      const reward = all ? "Горят все 32 огня!" : (fresh ? "Маяк зажжён!" : "Письма доставлены!");
+      message(reward + " Такт " + tick + " · " + crossingLabel(crossings(draft, tick)) + ".", "win");
+      $("storm-next").textContent = all ? "В кампанию" : "Дальше";
+      sound.play(all && fresh ? "allClear" : fresh ? "beacon" : "win", point);
+    } else {
+      const issue = debrief(level, draft, full).issue!;
+      message(issue.title + ". " + issue.reason, "bad");
+      $("storm-fix").onclick = () => {
+        choose({ boat: issue.boat, tick: issue.tick });
+        $("storm-tip").click();
+        $("storm-advice").textContent = issue.advice;
+        select.focus();
+      };
+      const code = full.problem?.code;
+      sound.play(code === "collision" ? "collision" : code === "phase" ? "tide" : "error", point);
+    }
+    controls();
+    const target = $(full.status === "won" ? "storm-next" : "storm-fix");
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }
+  $("storm-run").onclick = () => {
+    if (phase === "running") {
+      pause();
+      sound.play("pause");
+      return;
+    }
+    if (phase !== "paused") start();
+    phase = "running";
+    controls();
+    timer = window.setTimeout(advance, 430 / speed);
+  };
+  $("storm-step").onclick = () => {
+    pause();
+    if (phase === "plan") start();
+    advance();
+  };
+  $("storm-speed").onclick = () => {
+    speed = speed === 1 ? 2 : 1;
+    $("storm-speed").textContent = speed + "×";
+    sound.play("speed");
+  };
+  $("storm-back").onclick = () => {
+    choose({ boat: cell.boat, tick: 0 });
+    sound.play("rewind");
+  };
+  $("storm-next").onclick = () => {
+    if (flags.every(Boolean)) return close();
+    let i = current;
+    do i = (i + 1) % charts.length; while (flags[i]);
+    load(i);
+    picker.focus({ preventScroll: true });
+  };
+  $("storm-tip").onclick = () => {
+    if (!$("storm-hint").hidden) return hideHint();
+    $("storm-tip").setAttribute("aria-expanded", "true");
+    $("storm-hint").hidden = false;
+    $("storm-advice").textContent = storms[current].hint;
+    $("storm-help").hidden = false;
+    $("storm-help").textContent = "Показать ход";
+    sound.play("hint");
+  };
+  $("storm-help").onclick = () => {
+    const clue = guide(level, draft, cell.boat);
+    if (clue.target) choose(clue.target);
+    $("storm-tip").setAttribute("aria-expanded", "true");
+    $("storm-hint").hidden = false;
+    $("storm-help").hidden = true;
+    $("storm-advice").textContent = clue.action;
+    (clue.target ? select : $("storm-run")).focus();
+    sound.play("paper");
+  };
+  select.onchange = () => order(select.value);
+  picker.onchange = () => load(Number(picker.value));
+  map.onclick = e => {
+    const id = e.target instanceof Element && e.target.closest("[data-open][data-port]")?.getAttribute("data-port");
+    if (id && options.has(id)) order(id, true);
+  };
+  $("storm-wait").onclick = () => order("", true);
+  $("storm-undo").onclick = () => undo(false);
+  $("storm-redo").onclick = () => undo(true);
+  $("storm-zoom").onclick = () => zoom(!map.classList.contains("wide"));
+  window.matchMedia("(max-width: 720px)").addEventListener("change", () => zoom(false));
+  $("storm-close").onclick = close;
+  room.oncancel = e => { e.preventDefault(); close(); };
+  room.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !$("mixer").hidden) e.preventDefault();
+  }, true);
+  $("storm-open").onclick = () => {
+    if (room.open || document.querySelector("main")?.inert) return;
+    pauseCampaign();
+    while (main.firstChild) parked.append(main.firstChild);
+    mix.before(marker);
+    $("storm-mix").append(mix);
+    progress();
+    room.showModal();
+    sound.scene(8);
+    load(current < 0 ? Math.max(0, flags.indexOf(false)) : current, true);
+    picker.focus({ preventScroll: true });
+  };
+  progress();
+  return { close, pause };
+}

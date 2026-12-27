@@ -6,6 +6,7 @@ import "./radio.css";
 import "./album.css";
 import "./pilot.css";
 import "./unison.css";
+import { mountStorm } from "./storm-view.ts";
 import { mountBridge } from "./bridge.ts";
 import { mountUnison } from "./unison-view.ts";
 import { mountPilot } from "./pilot-view.ts";
@@ -279,6 +280,7 @@ const tideTable = mountTides(at => {
 });
 
 const radio = mountRadio(sound, store, pause, () => (Number(chapter(level.id).number) - 1) % 8, reason);
+const storm = mountStorm(sound, store, pause, () => (Number(chapter(level.id).number) - 1) % 8);
 const album = mountAlbum({
   level: () => level, pause, sound, select: selectCommand, plan,
   launch(index) { openAt(index, -1); },
@@ -970,12 +972,14 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     pause();
     radio.pause();
+    storm.pause();
     sound.silence();
   } else resumeSound();
 });
 window.addEventListener("pagehide", () => {
   pause();
   radio.pause();
+  storm.pause();
   sound.silence();
 });
 window.addEventListener("pageshow", resumeSound);
@@ -1001,7 +1005,7 @@ if (store && typeof window.requestIdleCallback === "function") {
 export const portalPreview = {
   running: () => running,
   stop: () => { pause(); sound.silence(); },
-  silence: () => { bridge.close(false); album.close(); radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
+  silence: () => { storm.close(); bridge.close(false); album.close(); radio.close(); atlas.close(); settleChart($("map")); sound.silence(); },
   resumeSound,
   resume: () => { if (!running && preview === "planned") $("run").click(); },
 };

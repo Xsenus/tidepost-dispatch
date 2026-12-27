@@ -1,3 +1,4 @@
+import { chartLayout, barrierInk, type StormChart } from "./chart-storm.ts";
 import { rigging, shipSymbols, vessel, wakeFrames } from "./chart-boats.ts";
 import { coursePreview, flagInk, pennant, previewInk } from "./chart-preview.ts";
 import { shoreEffects } from "./chart-weather.ts";
@@ -6,9 +7,11 @@ import { cargo, sender, marker, mailOffset, mailDescription, mailSymbols, letter
 import { canSail } from "./planning.ts";
 import { chapter } from "./levels.ts";
 import { ocean, scenery } from "./chart-art.ts";
-import { layout, poses, type BoatPose, type Layout } from "./chart-layout.ts";
+import { poses, type BoatPose, type Layout } from "./chart-layout.ts";
 import { arrows, chartLabel, itinerary, type Leg } from "./chart-route.ts";
 import type { Level, Frame, Plan, Problem, Run } from "./core.ts";
+
+export type { StormChart } from "./chart-storm.ts";
 
 function lanes(level: Level, map: Layout, tick: number, fleet: BoatPose[], legs: Leg[], problem?: Problem) {
   const gates: string[] = [];
@@ -67,7 +70,8 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
   const series = chapter(level.id).number;
   const sparse = level.ports.length <= 3 && level.ports.every(p => map.point(p.id)[1] < 137);
   const { shoals, ports } = scenery(level, map, Number(series));
-  return `<svg viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame)}" font-family="system-ui,sans-serif">
+  const closed = map.barrier ? ". " + map.barrier.label : "";
+  return `<svg${map.barrier ? ` data-storm="${map.barrier.lane}"` : ""} viewBox="0 0 500 265" role="img" aria-label="${chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) + closed}" font-family="system-ui,sans-serif">
     <style>
       [data-port]:not([data-open]) [data-tip] { display: none }
       [data-port][data-goal] rect { fill: #852f29; stroke: #ffde95; stroke-width: 1.4 }
@@ -85,9 +89,10 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
     ${shoals}
     ${map.title === undefined ? "" : `<g>
       <path transform="translate(${map.title},15)" d="M-7 4l4-4h133l4 4v11l-4 4H-3l-4-4Z" fill="#113746" stroke="#f9dfa2" opacity=".92"/>
-      <text x="${map.title}" y="29" fill="#fff6cf" font-size="10" letter-spacing="2">ПОРТОВАЯ СЛУЖБА</text>
+      <text x="${map.title}" y="29" fill="#fff6cf" font-size="10" letter-spacing="2">${map.barrier ? "ШТОРМОВАЯ ВАХТА" : "ПОРТОВАЯ СЛУЖБА"}</text>
     </g>`}
-    ${map.stamp === undefined || sparse ? "" : `<text x="${map.stamp}" y="242" text-anchor="end" fill="#dbf4e7" font-size="10">АРХ. ${series}</text>`}
+    ${map.stamp === undefined || sparse || map.barrier ? "" : `<text x="${map.stamp}" y="242" text-anchor="end" fill="#dbf4e7" font-size="10">АРХ. ${series}</text>`}
+    ${map.barrier ? barrierInk(map.barrier) : ""}
     <g data-approach="" pointer-events="none" stroke-linecap="round"></g>
     <g data-routes="" fill="none" stroke-linecap="round">${lanes(level, map, frame.tick, fleet, legs, problem)}</g>
     ${ports}
@@ -96,13 +101,14 @@ function sheet(level: Level, map: Layout, frame: Frame, fleet: BoatPose[], legs:
   </svg>`;
 }
 
-export function chart(level: Level, frame: Frame, problem?: Problem, active?: string, draft?: Plan): string {
-  const map = layout(level);
+export function chart(level: Level, frame: Frame, problem?: Problem, active?: string, draft?: Plan, storm?: StormChart): string {
+  const map = chartLayout(level, storm);
   return sheet(level, map, frame, poses(level, map, frame), itinerary(level, draft, active), problem, active);
 }
 
 interface Scene {
   level: Level;
+  storm?: StormChart;
   map: Layout;
   tick: number;
   fleet: BoatPose[];
@@ -302,20 +308,21 @@ export function settleChart(container: HTMLElement) {
 
 /** Keep the expensive stationary art and geometry mounted across ticks. */
 export function drawChart(container: HTMLElement, level: Level, frame: Frame, problem?: Problem,
-  active?: string, duration = 320, destinations: readonly string[] = [], draft?: Plan, full?: Run) {
+  active?: string, duration = 320, destinations: readonly string[] = [], draft?: Plan, full?: Run, storm?: StormChart) {
   const legs = itinerary(level, draft, active, full);
   let scene = scenes.get(container);
   if (scene?.pointing) clearPoint(scene);
   const motion = duration > 0 && !document.hidden && !container.closest("[inert]") && !!container.animate &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!scene || scene.level !== level || scene.svg.parentElement !== container) {
+  if (!scene || scene.level !== level || scene.svg.parentElement !== container ||
+      scene.storm?.original !== storm?.original || scene.storm?.lane !== storm?.lane) {
     settleChart(container);
-    const map = layout(level);
+    const map = chartLayout(level, storm);
     const fleet = poses(level, map, frame);
     container.innerHTML = sheet(level, map, frame, fleet, legs, problem, active);
     const svg = container.querySelector("svg")!;
     scene = {
-      level, map, fleet, tick: frame.tick, svg, animations: [], motion: new Map(),
+      level, storm, map, fleet, tick: frame.tick, svg, animations: [], motion: new Map(),
       routes: svg.querySelector("[data-routes]")!, vessels: svg.querySelector("[data-fleet]")!,
       ports: svg.querySelectorAll("[data-port]"), caption: "", animateGuide: false,
     };
@@ -371,6 +378,7 @@ export function drawChart(container: HTMLElement, level: Level, frame: Frame, pr
   const moved = flag?.x !== scene.flag?.x || flag?.y !== scene.flag?.y;
   scene.flag = flag;
   scene.caption = chartLabel(level, frame.tick, legs, active) + mailDescription(level, frame) +
+    (scene.map.barrier ? ". " + scene.map.barrier.label : "") +
     (goal ? ". Цель лодки " + active + " — «" + level.ports.find(p => p.id === goal)!.name + "»" : "");
   scene.svg.setAttribute("aria-label", scene.caption);
   for (const port of scene.ports) {

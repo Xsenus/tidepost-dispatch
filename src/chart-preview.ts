@@ -12,6 +12,10 @@ const inside = ({ x, y, w, h }: Box) =>
 function obstacles(level: Level, map: Layout, fleet: BoatPose[]) {
   const s = Math.max(1, map.size);
   const boxes: Box[] = map.labels.map(l => ({ x: l.x, y: l.y, w: l.width / 2, h: l.font * .76 }));
+  if (map.barrier) {
+    const { x, y, width } = map.barrier;
+    boxes.push({ x, y, w: width, h: 13 });
+  }
   for (const [i, track] of map.tracks.entries()) {
     if (level.lanes[i].phases.length === level.period) continue;
     const [x, y] = track.buoy;

@@ -185,7 +185,8 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
                      "plot", "speed", "contract", "tide", "collision", "chapter", "expedition", "seal",
                      "radio", "rescue", "erase", "album", "leaf", "souvenir",
                      "navigator", "window", "unison", "wake", "hold", "bridge", "review", "scrub",
-                     "redo", "strokeB", "wakeB", "strokeC", "wakeC"]) {
+                     "redo", "strokeB", "wakeB", "strokeC", "wakeC",
+                     "watch", "patrol", "beacon", "allClear"]) {
     sound.play(cue);
     const effect = [...live].find(s => !s.loop);
     const pcm = effect.buffer.pcm;
@@ -195,21 +196,21 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
     assert.ok(detail ? rmsDb >= -40 && rmsDb < -35 : rmsDb >= -35 && rmsDb <= -28, cue + " " + rmsDb + " dBFS");
     effect.end();
   }
-  assert.equal(effects.size, 39);
-  assert.equal(buffers.length, 42);
+  assert.equal(effects.size, 43);
+  assert.equal(buffers.length, 46);
   const bytes = channels => channels.reduce((n, pcm) => n + pcm.byteLength, 0);
   assert.ok(bytes(buffers) < 3_100_000);
-  assert.equal(scenes.length, 8);
+  assert.equal(scenes.length, 9);
   for (let chapter = 1; chapter < scenes.length; chapter++) {
     sound.scene(chapter);
     advance(.7);
   }
-  assert.equal(buffers.length, 56);
+  assert.equal(buffers.length, 62);
   const swell = buffers[0];
   // The fake retains every generated channel for analysis. The real
   // cache keeps three stereo pairs. Bound it using the three longest.
   const coasts = buffers.filter(pcm => !effects.has(pcm) && pcm !== swell);
-  assert.equal(coasts.length, 16);
+  assert.equal(coasts.length, 18);
   for (let i = 0; i < coasts.length; i += 2) {
     const left = coasts[i], right = coasts[i + 1];
     assert.equal(left.length, right.length);
@@ -236,7 +237,7 @@ test("the cue cache stays small, with silent seams and headroom at maximum overl
   assert.equal(loops().length, 2);
   sound.play("win");
   assert.equal(live.size, 3);
-  assert.equal(buffers.length, 56);
+  assert.equal(buffers.length, 62);
 });
 
 test("failure to resume leaves the board usable and silent", async t => {
@@ -721,4 +722,96 @@ test("all replay hulls stay audible at both speeds under the four-voice limit", 
   assert.equal(stats.contexts, 1);
   assert.equal(panners.length, 4);
   assert.equal(gains.length, 3);
+});
+
+test("storm surf is balanced, seamless and has a diffuse low rumble without impulse peaks", async t => {
+  const { stats, loops, buffers } = device(t);
+  const sound = new Signal(false, true);
+  sound.scene(8);
+  await sound.resume();
+  sound.play("watch");
+  assert.equal(stats.contexts, 0);
+  await sound.unlock();
+  assert.deepEqual(loops().map(s => s.buffer.duration), [11.3, 15.7]);
+  const [, left, right] = buffers;
+  const { rate } = loops()[1].buffer;
+  const energy = [];
+  for (const pcm of [left, right]) {
+    let low = 0, thunder = 0, reference = 0, sum = 0, maxJump = 0;
+    for (let i = 0; i < pcm.length; i++) {
+      // Monitor the bass on either side of the pressure front.
+      low += .035 * (pcm[i] - low);
+      const at = i / rate;
+      if (at >= 5 && at < 7) thunder += low * low;
+      if (at >= 9 && at < 11) reference += low * low;
+      if (i) maxJump = Math.max(maxJump, Math.abs(pcm[i] - pcm[i-1]));
+      sum += pcm[i] ** 2;
+    }
+    assert.equal(pcm[0], 0);
+    assert.equal(pcm.at(-1), 0);
+    assert.ok(maxJump < .06, maxJump);
+    assert.ok(thunder > 2 * reference && thunder < 12 * reference, thunder / reference);
+    for (let from = 0; from + rate <= pcm.length; from += rate / 4) {
+      const power = pcm.subarray(from, from + rate).reduce((n, x) => n + x * x, 0) / rate;
+      assert.ok(10 * Math.log10(power) < -36);
+    }
+    energy.push(sum);
+  }
+  const dot = left.reduce((n, x, i) => n + x * right[i], 0);
+  assert.ok(Math.abs(dot / Math.sqrt(energy[0] * energy[1])) < .25);
+  assert.ok(Math.abs(10 * Math.log10(energy[0] / energy[1])) < 1);
+});
+
+test("entering and leaving a storm reuses the last coast across fades, pause and mute", async t => {
+  const { live, loops, stats, buffers, gains, advance } = device(t);
+  const sound = new Signal(true, true);
+  sound.scene(5);
+  await sound.unlock();
+  const [swell, home] = loops();
+  sound.scene(8);
+  const storm = loops().at(-1);
+  assert.equal(storm.buffer.duration, 15.7);
+  for (let i = 0; i < 32; i++) {
+    sound.scene(8);
+    sound.scene(5);
+    advance(.7);
+    advance(.7);
+    assert.equal(loops().length, 2);
+    assert.equal(loops()[0], swell);
+    assert.equal(loops()[1].buffer, home.buffer);
+  }
+  sound.scene(8);
+  sound.silence();
+  assert.equal(live.size, 0);
+  advance(7);
+  await sound.resume();
+  assert.equal(loops()[1].buffer, storm.buffer);
+  await sound.setVolume("sea", 0);
+  sound.scene(5);
+  assert.equal(live.size, 0);
+  await sound.toggleAmbient();
+  assert.equal(loops()[1].buffer, home.buffer);
+  assert.equal(buffers.length, 5);
+  assert.equal(gains.length, 5);
+  assert.equal(stats.contexts, 1);
+});
+
+test("lighting a beacon or completing a watch always leaves room for the final contact", async t => {
+  const { live } = device(t);
+  const sound = new Signal(true);
+  await sound.unlock();
+  for (const [cue, length] of [["beacon", .809], ["allClear", 1.234]]) {
+    sound.play("watch");
+    sound.play("patrol");
+    sound.play("speed");
+    sound.play("paper");
+    assert.equal(live.size, 4);
+    sound.play(cue, departures(320));
+    assert.equal(live.size, 4);
+    const finish = [...live].at(-1);
+    assert.equal(finish.buffer.duration, length);
+    assert.equal(finish.at, .98 * .32);
+    sound.stopVoyage();
+    assert.equal(live.size, 0);
+  }
 });

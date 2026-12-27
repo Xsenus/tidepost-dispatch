@@ -1,3 +1,4 @@
+import type { Barrier } from "./chart-storm.ts";
 import type { Frame, Hull, Level } from "./core.ts";
 
 export type Point = [number, number];
@@ -148,7 +149,7 @@ export function layout(level: Level) {
   });
   return { size, point, labels, tracks, title, stamp };
 }
-export type Layout = ReturnType<typeof layout>;
+export type Layout = ReturnType<typeof layout> & { barrier?: Barrier };
 
 export interface BoatPose {
   hull: Hull;
@@ -205,6 +206,14 @@ export function poses(level: Level, map: Layout, frame: Frame, previous: BoatPos
           const [px, ay] = map.point(p.id);
           const gap = Math.max(Math.abs(u - px) - 31 * scale, Math.abs(py - 8 - ay) - 25 * scale);
           score += 12 * Math.max(0, -gap);
+        }
+        if (map.barrier) {
+          // A closure remains readable even while a vessel crosses the old
+          // channel on an independent route. Try another point on this arc.
+          const { x, y, width } = map.barrier;
+          const gap = Math.max(Math.abs(u - x) - width - 18 * scale,
+            Math.abs(py - 11 * scale - y) - 35 * scale);
+          score += 18 * Math.max(0, -gap);
         }
         for (const other of fleet) {
           const gap = Math.max(Math.abs(u - other.x) - 32 * scale, Math.abs(py - other.y) - 36 * scale);

@@ -9,8 +9,9 @@ const durationMs = {
   navigator: 427, window: 278, unison: 876, wake: 207, hold: 127,
   bridge: 319, review: 254, scrub: 78, redo: 136,
   strokeB: 221, wakeB: 194, strokeC: 187, wakeC: 158,
+  watch: 647, patrol: 291, beacon: 809, allClear: 1234,
   swell: 11300, bay: 11900, fjord: 8300, rain: 7900, moon: 9100,
-  lagoon: 8700, aurora: 10700, basalt: 8900, reef: 9700,
+  lagoon: 8700, aurora: 10700, basalt: 8900, reef: 9700, storm: 15700,
 };
 export const scenes = [
   { sample: "bay", label: "Бухта и чайки", swell: 1 },
@@ -21,13 +22,21 @@ export const scenes = [
   { sample: "aurora", label: "Северное сияние", swell: .45 },
   { sample: "basalt", label: "Вулканический берег", swell: .73 },
   { sample: "reef", label: "Светящийся риф", swell: .46 },
+  { sample: "storm", label: "Штормовая вахта", swell: .82 },
 ] as const;
 export type Sample = keyof typeof durationMs;
 export type Cue = Exclude<Sample, "swell" | (typeof scenes)[number]["sample"]>;
 
+// Preserve the bright upper band of paper, pencil and ratchet transients.
+// The remaining one-shots use damped resonances well below 9 kHz.
+const bright = new Set<Sample>(["paper", "plot", "erase", "rewind", "leaf", "contract",
+  "hint", "review", "redo", "speed"]);
+
 export function synthesize(ctx: AudioContext, name: Sample) {
   const stereo = scenes.some(s => s.sample === name);
-  const rate = name === "swell" || stereo ? 12000 : 24000;
+  // A longer, low-frequency storm loop fits in the same stereo cache.
+  const rate = name === "storm" ? 8000 : name === "swell" || stereo ? 12000
+    : bright.has(name) ? 24000 : 18000;
   const ms = rate / 1000;
   const buffer = ctx.createBuffer(stereo ? 2 : 1, durationMs[name] * ms, rate);
   let pcm = buffer.getChannelData(0);
@@ -148,6 +157,58 @@ export function synthesize(ctx: AudioContext, name: Sample) {
       ring(0, 87, 331, .113, 562);
       wash(24, 110, .35, .76, .117, [0, .53, .27, 1, .52, 0]);
       ring(68, 65, 741, .068, 533);
+      break;
+    case "watch":
+      // Run the storm flag up the mast: taut line, canvas and a loose
+      // shackle knocking against the mast in a gust.
+      ring(0, 143, 255, .123, 136);
+      wash(8, 626, .077, .36, .103, [0, .36, .89, .51, 1, .47, .61, .26, 0]);
+      for (const at of [46, 113, 166, 208]) {
+        wash(at, 57, .17, .65, .094, [0, 1, .43, 0]);
+        ring(at, 70, 357 + at, .068, 271);
+      }
+      ring(275, 143, 232, .124, 156);
+      ring(304, 341, 1163, .071, 1122);
+      ring(311, 237, 2419, .023);
+      break;
+    case "patrol":
+      // Ratchet of the course wheel, followed by the pin dropping home.
+      for (const at of [0, 51, 88]) {
+        ring(at, 61, 525 - at, .087, 271);
+        wash(at, 43, .22, .73, .103, [0, 1, .39, 0]);
+      }
+      ring(134, 152, 304, .126, 184);
+      ring(149, 131, 976, .047, 871);
+      wash(160, 118, .07, .45, .088, [0, .4, 1, .34, 0]);
+      break;
+    case "beacon":
+      // Heavy contactor and a bright, glassy ring inside the lantern.
+      ring(0, 176, 214, .151, 111);
+      ring(24, 122, 408, .079, 233);
+      wash(11, 202, .11, .56, .106, [0, 1, .37, .64, 0]);
+      bell(123, 683, 1061);
+      ring(123, 562, 1070, .041);
+      ring(137, 375, 1983, .024);
+      wash(158, 571, .15, .53, .064, [0, .28, 1, .64, .29, 0]);
+      break;
+    case "allClear":
+      // The last shutter locks, then a distant foghorn with breath and
+      // slightly detuned overtones swells over the receding surf.
+      ring(0, 185, 198, .148, 104);
+      wash(8, 289, .08, .44, .117, [0, 1, .26, .79, .38, 0]);
+      bell(101, 537, 1061);
+      ring(101, 475, 1070, .038);
+      wash(191, 1036, .045, .32, .062, [0, .21, .97, .83, .66, .49, .24, 0]);
+      {
+        let phase = 0;
+        for (let i = 0; i < 982 * ms; i++) {
+          const t = i / (982 * ms);
+          const envelope = Math.min(1, t * 4) * (1 - t * t) ** 2;
+          phase += (2 * Math.PI / rate) * (164 + 6 * t - 22 * t * t);
+          pcm[241 * ms + i] += .056 * envelope *
+            (Math.sin(phase) + .61 * Math.sin(phase * 2.014) + .28 * Math.sin(phase * 3.04));
+        }
+      }
       break;
     case "navigator":
       // Slide open a chart drawer and release a spring-loaded compass.
@@ -373,6 +434,36 @@ export function synthesize(ctx: AudioContext, name: Sample) {
     case "swell":
       wash(0, durationMs.swell, 0.035, 0.22, 0.067,
         [0, 0.58, 1, 0.49, 0.39, 0.73, 0.35, 0.94, 0.71, 0.46, 0.79, 0.4, 0]);
+      break;
+    case "storm":
+      for (let side = 0; side < 2; side++) {
+        pcm = buffer.getChannelData(side);
+        // Two air masses overlap. The high gust crosses the bow from
+        // port to starboard, with a lower wind in the opposite direction.
+        wash(0, durationMs.storm, .025, .193, .057,
+          side ? [0, .43, .81, .86, .48, .22, .41, .77, .57, .93, .49, .21, 0]
+            : [0, .81, .97, .45, .26, .48, .65, .52, .83, .38, .56, .71, 0], side);
+        wash(468 + side * 831, 12562, .22, .64, .021,
+          [0, .37, .96, .55, .25, .11, .38, .28, .67, .57, 1, .41, 0], 813 + side);
+
+        // Water hitting the breakwater rolls up, breaks and recedes.
+        // Each crest reaches the two sides at a different time.
+        const crests = side ? [975, 3540, 7821, 11126, 13500] : [416, 3966, 8280, 10652, 13068];
+        for (const at of crests) {
+          wash(at, 1993, .035, .34, .047, [0, .19, .41, 1, .71, .53, .58, .22, 0]);
+          wash(at + 495, 1078, .27, .82, .018, [0, .48, 1, .51, .64, .19, 0]);
+        }
+
+        // Distant thunder. A soft-edged low rumble with the same pressure
+        // front in both ears, followed by two separate diffuse reflections.
+        const at = 4678 + side * 17;
+        wash(at, 3671, .023, .078, side ? .115 : .133,
+          [0, .21, .92, 1, .57, .72, .32, .45, .18, .28, .1, 0], 17 * (1 - side));
+        wash(at + 413 + side * 91, 3046, .011, .047, .103,
+          [0, .66, .42, .91, .65, .38, .27, .1, 0]);
+        wash(at + 1517 - side * 68, 2361, .035, .12, .052,
+          [0, .34, .85, .42, .61, .25, 0]);
+      }
       break;
     case "bay":
       for (let side = 0; side < 2; side++) {

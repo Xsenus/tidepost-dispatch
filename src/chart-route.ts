@@ -41,6 +41,10 @@ export function chartLabel(level: Level, tick: number, legs: Leg[], active?: str
 export function arrows(level: Level, map: Layout, fleet: BoatPose[], legs: Leg[]) {
   if (!legs.length) return "";
   const occupied: Point[] = [];
+  if (map.barrier) {
+    const { x, y, width } = map.barrier;
+    occupied.push([x, y], [x - width + 8, y], [x + width - 8, y]);
+  }
   for (const [i, lane] of level.lanes.entries())
     if (lane.phases.length !== level.period) occupied.push(map.tracks[i].buoy);
 

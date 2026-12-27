@@ -16,9 +16,9 @@ export interface SoundPosition { x: number; fromX?: number; boat?: string; motio
 
 interface Timing { at: number; travel?: number }
 const voyage = new Set<Cue>(["start", "step", "delivery", "exchange", "collision", "tide", "error",
-  "win", "chapter", "seal", "souvenir", "rescue", "unison"]);
+  "win", "chapter", "seal", "souvenir", "rescue", "unison", "beacon", "allClear"]);
 const priority = new Set<Cue>(["win", "chapter", "seal", "souvenir", "radio", "rescue",
-  "unison", "error", "collision", "tide"]);
+  "unison", "beacon", "allClear", "error", "collision", "tide"]);
 // The stamp and the radio answer start with a short lead-in before impact.
 const impact: Partial<Record<Cue, number>> = { exchange: .042, souvenir: .159, rescue: .189 };
 

@@ -36,7 +36,7 @@ PROBE = """
   window.AudioContext = class extends AudioContext {
     constructor(...args) { super(...args); contexts.push(this); }
     createBuffer(channels, length, rate) {
-      if (channels === 2 && rate === 12000) probe.coasts++;
+      if (channels === 2 && (rate === 12000 || rate === 8000)) probe.coasts++;
       return super.createBuffer(channels, length, rate);
     }
     createGain() {

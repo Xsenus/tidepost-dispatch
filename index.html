@@ -19,6 +19,49 @@
           </svg>
           <span>Приливная почта<small>Островное бюро доставки</small></span>
         </div>
+        <button id="storm-open" aria-haspopup="dialog" aria-controls="storm-room">
+          <svg viewBox="0 0 158 58" width="158" height="58" aria-hidden="true">
+            <defs>
+              <linearGradient id="squall-sky" x2="0%" y2="100%">
+                <stop stop-color="#213f60"/><stop offset=".64" stop-color="#659dab"/><stop offset="1" stop-color="#f5a972"/>
+              </linearGradient>
+              <linearGradient id="squall-light">
+                <stop stop-color="#fff7bb" stop-opacity=".98"/><stop offset="1" stop-color="#ffeaa5" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="squall-edge">
+                <stop stop-color="#132f48" stop-opacity="0"/><stop offset="1" stop-color="#132f48"/>
+              </linearGradient>
+              <radialGradient id="squall-glow">
+                <stop stop-color="#fff9ae"/><stop offset="1" stop-color="#ffce74" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <path fill="url(#squall-sky)" d="M0 0h158v58H0z"/>
+            <path fill="#1c3851" d="M0 0h158v16l-16-4q-6 8-18 6t-16-7q-18 2-23-6l-23-4-10 5-16-2-9 7q-18-2-25 5H0Z"/>
+            <path fill="#adcfd6" opacity=".63" d="M0 20q7-6 16-3t10-2l12-2-11 6-12 1-7 4H0Zm69-11 19 4 8 3 18 1 11 5-24-2-11-4Z"/>
+            <path fill="#335165" d="m0 26 16-5 13 10 20 3 13-6 9 2 13-6 13 5 22-6 4 20H0Z"/>
+            <path fill="#294052" d="M0 28 6 27 35 37 46 31 51 35 76 36 94 32 117 30V40H0Z"/>
+            <path fill="#177480" d="M0 38h158v20H0z"/>
+            <path fill="#0d415c" d="m0 46 15-6 15 6 45 3 24-9 20 6 39-3v15H0Z"/>
+            <path fill="#162f3b" d="m4 51 10-5 13 2 9-9 5 1 6-8 14-1 10 11 12-1 10 9 13 8H0Z"/>
+            <path fill="#91564a" d="M32 46 46 33l9-2 6 4-9 3-6 6-2-3Zm24-5 7-3 3 5-4-1-5 6-3-2Z"/>
+            <g fill="#f8d9a2" stroke="#3f3236" stroke-width=".9">
+              <path d="M45 36 49 14h8l4 22z"/>
+              <path d="M47 14v-3h12v3z"/>
+              <path d="M49 11V6h8v5z" fill="#fff49b"/>
+              <path d="M47 6 53 1 59 6Z" fill="#e15a3e"/>
+              <path d="M37 37v-7l4-4 5 4v7z"/>
+              <path d="m34 30 7-6 6 5-1 2-5-4-5 5z" fill="#cf4632"/>
+            </g>
+            <path fill="#c84330" d="M49 16h8l1 6H48zm-2 11h12l1 6H46Z"/>
+            <path fill="#0b3540" d="M51 24h2v3h-2zm0 6h3v6h-3z"/>
+            <path fill="url(#squall-light)" d="M54 8 145-3v34L54 10z"/>
+            <circle class="watch-glow" fill="url(#squall-glow)" cx="53" cy="9" r="16"/>
+            <path stroke="#cedfe1" fill="none" stroke-width="1.3" d="m11 33 10 1m-1 5 11-1m-31 5 9-2 14 3m-21 6 13-3 8 4 6-2m-15 5 9-1 7 2 14-4 19 3m8-10 8-2 13 8 16-6m-31 9 15-1 7 2"/>
+            <path stroke="#b0dae0" stroke-width=".65" opacity=".65" d="M7 7 2 14m16-9-5 8m13-9-6 9m21-3-5 7m-4 1-4 6m44-18-5 6m-53 9-6 9m19-2-7 10m52-14-5 7m14-10-4 7m8 3-6 6"/>
+            <path fill="url(#squall-edge)" d="M60 0h98v58H60z"/>
+          </svg>
+          <span>Штормовая вахта<small>Зажгите маяки · <b id="watch-total">0 / 32</b></small></span>
+        </button>
         <div class="score">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 6l9 7 9-7m-18 13 6-6m12 6-6-6"/></svg>
           <span>Доставлено <strong id="progress"></strong></span>
@@ -257,6 +300,74 @@
       <footer>
         <span id="atlas"></span><span id="series-footer"></span><span id="save-state" role="status"></span>
       </footer>
+      <dialog id="storm-room" aria-labelledby="storm-title">
+        <div id="storm-body">
+          <header class="watch-head">
+            <div>
+              <span class="watch-cap" id="storm-series"></span>
+              <h2 id="storm-title">Штормовая вахта</h2>
+            </div>
+            <div id="storm-meter" aria-label="Зажжено огней"><span id="storm-score"></span> <span>огней</span></div>
+            <div id="storm-mix"></div>
+            <button id="storm-close" aria-label="Закрыть вахту" title="В кампанию">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+            </button>
+          </header>
+          <div class="watch-route">
+            <select id="storm-picker" aria-label="Выбрать штормовой рейс"></select>
+            <div id="storm-lights" role="group" aria-label="Рейсы в этой серии"></div>
+          </div>
+          <section class="storm-sea" aria-label="Карта шторма">
+            <div class="storm-time"><strong id="storm-time"></strong><span id="storm-phase"></span>
+              <button id="storm-zoom" aria-label="Увеличить карту" aria-pressed="false">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg>
+              </button>
+            </div>
+            <div id="storm-map"></div>
+            <div class="storm-controls">
+              <button id="storm-run" class="primary">Пуск</button>
+              <button id="storm-step">Шаг</button>
+              <button id="storm-back">В начало</button>
+              <button id="storm-speed" aria-label="Скорость рейса">1×</button>
+            </div>
+            <div class="storm-report">
+              <div id="storm-result" role="status" tabindex="-1"></div>
+              <button id="storm-next" hidden>Следующий рейс</button>
+              <button id="storm-fix" hidden>К приказу</button>
+            </div>
+            <details id="storm-tides">
+              <summary>Окна прилива</summary>
+              <p>Выберите такт выхода. Время справа — прибытие. Таблица учитывает только прилив, перекрытый пролив закрыт на весь рейс.</p>
+              <div id="storm-windows"></div>
+            </details>
+          </section>
+          <section class="storm-plan" aria-label="План обхода">
+            <div id="storm-notice">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V3l15 2-5 5 5 5-15-2"/></svg>
+              <div><strong id="storm-pass"></strong><p id="storm-cause"></p></div>
+            </div>
+            <div id="storm-fleet" role="group" aria-label="Выбрать лодку"></div>
+            <div id="storm-guide">
+              <button id="storm-tip" aria-expanded="false" aria-controls="storm-hint">Подсказка</button>
+              <button id="storm-wait">Ждать</button>
+              <button id="storm-undo" aria-label="Отменить" title="Отменить">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6m-6-6h11q7 0 7 8"/></svg>
+              </button>
+              <button id="storm-redo" aria-label="Вернуть отменённый ход" title="Вернуть">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6m6-6H10q-7 0-7 8"/></svg>
+              </button>
+            </div>
+            <div id="storm-hint" hidden>
+              <p id="storm-advice"></p>
+              <button id="storm-help">Показать ход</button>
+            </div>
+            <label for="storm-command" id="storm-caption"></label>
+            <select id="storm-command"></select>
+            <div id="storm-orders" class="order-grid" role="group" aria-label="Приказы по тактам"></div>
+            <p id="storm-save" role="status"></p>
+          </section>
+        </div>
+      </dialog>
       <dialog id="bridge" aria-labelledby="bridge-title">
         <div id="bridge-body">
           <header id="bridge-head">

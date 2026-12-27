@@ -61,8 +61,16 @@ export function packProse(code, tree) {
     cursor = end;
   }
   parts.push(code.slice(cursor));
+  // This dictionary contains only Russian words separated by spaces. Store
+  // U+0410..U+044F as single-byte 0..o and use p/q for the two forms of ё.
+  // JSON.stringify quotes backslashes. Other text and port IDs stay verbatim.
+  const compact = list.join(" ").replace(word, w => Array.from(w, c =>
+    c === "Ё" ? "p" : c === "ё" ? "q" : String.fromCharCode(c.charCodeAt(0) - 992),
+  ).join(""));
   const decoder = `
-    const __postalWords = ${JSON.stringify(list.join(" "))}.split(" ");
+    const __postalWords = ${JSON.stringify(compact)}.replace(/[0-q]/g,
+      c => String.fromCharCode(c === "p" ? 1025 : c === "q" ? 1105 : c.charCodeAt(0) + 992)
+    ).split(" ");
     function __postal(names, data) {
       return data.split("\\n").map(row => {
         const [number, version, tier, period, ports, lanes, boats, text] = row.split("|");

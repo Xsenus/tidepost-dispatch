@@ -1,3 +1,5 @@
+import { coast, quaySymbols } from "./chart-quays.ts";
+import { tempest } from "./chart-tempest.ts";
 import { skyline } from "./chart-sky.ts";
 import type { Level } from "./core.ts";
 import type { Layout } from "./chart-layout.ts";
@@ -38,8 +40,9 @@ const flora = [
     <path d="M-6-17h.1M-5-23h.1M5-24h.1M10-22h.1" stroke="#f8daff" stroke-width="3" stroke-linecap="round"/>`,
 ];
 
-function definitions(region: number) {
-  const [deep, sea, sun, reef, grass, forest] = themes[region];
+function definitions(region: number, storm: boolean) {
+  const [deep, sea, sun, reef] = storm ? ["#09172e", "#0d4761", "#259796", "#55ccc6"] : themes[region];
+  const [, , , , grass, forest] = themes[region];
   return `<defs>
     <radialGradient id="depth" cx=".47" cy=".36" r=".74">
       <stop stop-color="${sun}"/><stop offset=".53" stop-color="${sea}"/><stop offset="1" stop-color="${deep}"/>
@@ -141,8 +144,8 @@ const waters = [
 
 export function ocean(series: number, sparse: boolean, map: Layout) {
   const region = (series - 1) % themes.length;
-  return `${definitions(region)}
-    <defs><g id="drift">${waters[region]}</g></defs>
+  return `${definitions(region, !!map.barrier)}
+    ${quaySymbols(region)}
     <rect width="500" height="265" fill="url(#depth)"/>
     <g fill="url(#reef)" opacity=".44" stroke="#98f0d6" stroke-opacity=".26">
       <path d="M0 0H305Q253 24 215 19T133 32Q100 52 63 47T0 86Z"/>
@@ -151,16 +154,17 @@ export function ocean(series: number, sparse: boolean, map: Layout) {
       <path d="M500 265H213Q269 260 330 232T500 182Z"/>
     </g>
     <rect width="500" height="265" fill="url(#sea)"/>
-    ${skyline(series, map)}
+    ${map.barrier ? tempest(map) : skyline(series, map)}
     <g data-ripples="" fill="none" stroke="#d4ffee" stroke-linecap="round" stroke-width="1.3" opacity=".59">
       <path d="M114 37h11m-7 3h4m227 53h7m-4 3h13M136 177h9m4 0h3M307 222h12m-23 3h14M458 149h9m-5 3h2M30 112h7m-3 3h5"/>
     </g>
+    ${map.barrier ? "" : `<defs><g id="drift">${waters[region]}</g></defs>
     <g data-drift="" opacity="${sparse ? .9 : region >= 4 ? .65 : .47}">
       <use href="#drift" x="148" y="215"/><use href="#drift" x="333" y="77"/>
       <use href="#drift" transform="translate(29,159) scale(.64)"/>
       <use href="#drift" transform="translate(364,210) scale(.8)"/>
-    </g>
-    ${sparse ? `<g>
+    </g>`}
+    ${sparse && !map.barrier ? `<g>
       <g data-gulls="">
         <use href="#gulls" x="149" y="60"/><use href="#gulls" x="370" y="51" opacity=".94"/>
         <use href="#gulls" x="295" y="187" opacity=".66"/>
@@ -191,26 +195,38 @@ const tower = `<use href="#rocks" x="12" y="1"/>
   <path fill="#42393b" d="M-1 2v-5h4v5M0-8v-3h2v3M-6-25H9v2H-6Z"/>
   <path fill="#ffe57e" stroke="#713c2a" d="M-3-25v-7H6v7Z"/>
   <path d="M-6-24v-4H9v4m-12-4v4m3-4v4m3-4v4m3-4v4" fill="none" stroke="#5d4535" stroke-width=".65"/>
+  <path d="M-3-21h2m3 0h2m-8 5h2m5 3h3M-5-5h2" stroke="#fff7d4" stroke-width="1.1"/>
+  <path d="M-2-31h7m-4 0v5" fill="none" stroke="#e99e42" stroke-width=".8"/>
   <path fill="#e9472e" stroke="#813525" d="M-5-32l6-5 7 5Z"/>
   <path fill="#ffae5c" d="M-4-32l5-4-1 4Z"/><circle cx="1" cy="-30" r="1.6" fill="#fffee4"/>
   <path data-beacon="" fill="#fff4a0" opacity=".13" d="M-4-29l-31-6v12L-4-27ZM7-29l31-6v12L7-27Z"/>
   <path d="M-9-25l-8 2m9-7-9-1m28 5 9 2m-9-6 8-2" stroke="#fbe899" stroke-width="1.3" stroke-linecap="round"/>`;
 
-const post = `<use href="#cottage" x="-1" y="0"/>
+const post = `<g data-smoke="" opacity=".82"><use href="#hearth" x="9" y="-21"/></g>
+  <use href="#cottage" x="-1" y="0"/>
   <path fill="#fff2cd" stroke="#a8452e" stroke-width=".9" d="M-10-12H2v8H-10ZM-10-12l6 5 6-5" />
   <path d="M-7-18v-11" stroke="#653923" stroke-width="1.3"/>
-  <path d="M-7-29H4l-3 3 3 3H-7Z" fill="#ef5538"/>
+  <g data-ensign="">
+    <path d="M-7-29Q-3-31 5-29L1-26 4-23Q1-22-7-23Z" fill="#f14d29" stroke="#8d422a" stroke-width=".65"/>
+    <path d="M-6-28l6 1" stroke="#ffce6d" stroke-width="1"/>
+  </g>
   <path fill="#bc3f24" d="M-4-5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 1 0 0 3"/>
   <path d="M-5-29v6" stroke="#fff1b6"/><path d="M2 2h13M3 0h11" stroke="#854330"/>
   <path fill="#fff6cc" stroke="#753c21" stroke-width=".6" d="M4 0v-5h4v5ZM9 0v-4h5v4Z"/>
   <path d="M6 0v-5M11 0v-4" stroke="#db703c"/>`;
 
 const mill = `<path fill="#f7dc9e" stroke="#815339" d="M-7 1l4-17h10l3 17Z"/>
-  <path d="M-7-16l9-9 8 9Z" fill="#d95530"/>
+  <path d="M-7-16l9-9 8 9Z" fill="#d95530" stroke="#7d3827"/>
+  <path d="M2-24L8-16 10 0H6Z" fill="#8d3d27" opacity=".4"/>
+  <path d="M-7-5l17-1M-6-11H9" stroke="#955433" stroke-width="1.1"/>
+  <path d="M-4-8h2m6 0h3" stroke="#73432f" stroke-width="2"/>
   <path stroke="#714731" stroke-width="3" d="M2 1v-6"/>
   <g data-rotor="" style="transform-box:fill-box;transform-origin:center">
-    <path d="M-9-27L13-5M13-27L-9-5" stroke="#70462c" stroke-width="3.7"/>
-    <path d="M-9-27L13-5M13-27L-9-5" stroke="#fff6d3" stroke-width="2.5"/>
+    <path d="M-10-28L14-4M14-28L-10-4" stroke="#633729" stroke-width="2.6"/>
+    <path d="M-10-28L0-18-6-20-13-26ZM14-28L4-18 6-24 12-31ZM14-4L4-14 10-12 17-6ZM-10-4L0-14-2-8-8-1Z"
+      fill="#ffefbc" stroke="#6d3e27" stroke-width="1"/>
+    <path d="M-9-26l-2 2m6 2-2 2M12-26l-2-2m-2 6-2-2M12-6l2-2m-6-2 2-2M-8-6l2 2m2-6 2 2"
+      fill="none" stroke="#ad6f3c" stroke-width=".85"/>
   </g>
   <circle cx="2" cy="-16" r="2.4" fill="#c85b37"/>`;
 
@@ -218,9 +234,15 @@ const lock = `<path fill="#e8bf82" stroke="#7e513c" d="M-12 2v-18h6V2zm18 0v-18h
   <path d="M-14-16l5-7 5 7M4-16l5-7 5 7" fill="#d85432" stroke="#7f3e2d"/>
   <path d="M-7-13H7V1H-7Z" fill="#7c4931"/>
   <path stroke="#f4b965" stroke-width="1.6" d="M-6-11L6-1M6-11L-6-1M-7-13H7M-7 1H7"/>
-  <path fill="#75cbb9" d="M-4 1H4l4 7H-8Z"/><path stroke="#fff4cf" d="M-4 4h6m-2 2h5"/>`;
+  <path d="M-12-14h5M7-14h5M-11-4h3M8-4h3" stroke="#a76540" stroke-width="1.4"/>
+  <path d="M-9-12v5M9-12v5" stroke="#553936" stroke-width="1.85"/>
+  <path d="M-8 1H8" stroke="#6b4436" stroke-width="2.5"/>
+  <path fill="#75cbb9" d="M-4 1H4l4 7H-8Z"/><path data-spill="" stroke="#efffcd" stroke-width="1.5" d="M-5 2h7m-6 2h3m1 2h6"/>`;
 
 const fort = `<path fill="#e8c280" stroke="#846044" d="M-14 2v-24h4v4h3v-4h4v9h6v-9h4v4h3v-4h4V2Z"/>
+  <path d="M-14-16H-3L-5-12H-14ZM3-16H14V-12H5Z" fill="#ba824e"/>
+  <path d="M-14-15h11m6 0h11M-3-11h6" stroke="#ffe8ac" stroke-width="1.4"/>
+  <path d="M-1-13v-14l8 3-8 2" fill="#ef602e" stroke="#6b3828" stroke-width="1.1"/>
   <path fill="#6e4433" d="M-4 2v-6Q0-10 4-4v6ZM-10-14h2v4h-2ZM8-14h2v4H8Z"/>
   <path d="M-14-5h6M7-2h6M-11-8h8M3-8h4" stroke="#b28757"/>`;
 
@@ -232,6 +254,8 @@ const quay = `<path fill="#aa5632" stroke="#58322e" d="M-11 2v-13L0-19l12 9V2Z"/
   <path fill="#663b30" d="M-6 2v-8Q0-12 6-6v8Z"/>
   <path d="M-11-10L0-19l11 9m-20-1V1m18 0v-12" fill="none" stroke="#924229" stroke-width="1.8"/>
   <circle cy="-12" r="2.5" fill="#367284" stroke="#5f3426"/>
+  <path d="M-3-13l3-2 3 2M0-16v6" stroke="#93d6cd" stroke-width=".9" fill="none"/>
+  <path d="M-12-10L0-21 13-10M-9 0h2m10 0h4" fill="none" stroke="#74bfc1" stroke-width="1.3"/>
   <path d="M-4 1l3-5h4l2 5Z" stroke="#6b3332" stroke-width=".9" fill="#e07535"/>
   <path fill="#50afba" d="M-5 1H5L8 8H-9Z"/>
   <path d="M-7 4h6m1 2h7" stroke="#fff4c1"/>`;
@@ -239,6 +263,8 @@ const quay = `<path fill="#aa5632" stroke="#58322e" d="M-11 2v-13L0-19l12 9V2Z"/
 const warehouse = `<path fill="#da9350" stroke="#6c392e" d="M-14 2v-15l7-6H7l7 6V2Z"/>
   <path fill="#fff2bd" d="M-13 2v-15l6-5 7 5V2Z"/>
   <path fill="#287278" stroke="#24424b" d="M-16-11l9-10H6l10 10H0l-7-7-6 7Z"/>
+  <path d="M-14-4H0m-13-9h11m6 4v4m7-4v4" fill="none" stroke="#ffe5a2" stroke-width="1.35"/>
+  <path d="M-4-20h12M-1-16H9" stroke="#bde1af" fill="none"/>
   <path fill="#589581" d="M-6-20H5l6 5H0Z"/>
   <path d="M-12 2V-8h10V2ZM1-10h13M3-8v5m4-5v5m4-5v5" stroke="#78432f" stroke-width="2"/>
   <path d="M-11 1l8-8m-8 0 8 8" stroke="#d2a96a" stroke-width="1.4"/>
@@ -248,7 +274,11 @@ const warehouse = `<path fill="#da9350" stroke="#6c392e" d="M-14 2v-15l7-6H7l7 6
 const bell = `<path d="M-12 3l5-5H7l5 5Z" fill="#82583d"/>
   <path fill="#f8daa0" stroke="#804530" d="M-7 0v-21H7V0Z"/>
   <path fill="#704232" d="M-4-11v-6q4-6 8 0v6ZM-2 0v-6q2-3 4 0v6Z"/>
-  <path fill="#ffb530" d="M-4-12l2-4v-2h4v2l2 4Z"/>
+  <g data-bell="">
+    <circle cy="-11.6" r="1.5" fill="#ffc55c"/>
+    <path fill="#ffb530" d="M-4-12l2-4v-2h4v2l2 4Z"/>
+    <path d="M-2-13L-1-17" stroke="#fff5b9" stroke-width="1.2"/>
+  </g>
   <path fill="#45777c" stroke="#234556" d="M-10-20l7-9h6l7 9ZM-10-10H10L8-8H-8Z"/>
   <path d="M0-29v-5l7 1-7 2" stroke="#80432c" fill="#f4a138"/>
   <path d="M-7-21l5-7h2l-3 7Z" fill="#6bb297"/>`;
@@ -279,6 +309,9 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
   const foam = `<g data-foam="" opacity=".48">${level.ports.map(({ id }) =>
     `<use href="#wash" transform="translate(${point(id)}) scale(${size})"/>`,
   ).join("")}</g>`;
+  const rollers = `<g data-rollers="" opacity=".69">${level.ports.map(({ id }) =>
+    `<use href="#shore-roller" transform="translate(${point(id)}) scale(${size})"/>`,
+  ).join("")}</g>`;
   const ports = level.ports.map(({ id, name }, i) => {
     const [x, y] = point(id);
     const variant = (i + series) % 3;
@@ -293,6 +326,7 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
           <path d="M-41 3q1 4 5 7m-3 3 9 4m57-2 6-2m3-3 4-6M-36-4l-3-4m73 5 3-5"/>
         </g>
         <use href="#shore"/>
+        ${coast(variant)}
         ${(series - 1) % 4 === 1 ? '<path d="M-28-1l8-7 13-2 18-2 10 4 5 7-9 2h-24l-9 4-8-2Z" fill="#ebfaff"/>' : ""}
         <use href="#pine" x="${variant === 0 ? 14 : -14}" y="${variant - 4}"/>
         <use href="#pine" transform="translate(${variant === 0 ? -14 : -20},0) scale(.72)"/>
@@ -310,5 +344,5 @@ export function scenery(level: Level, { point, labels, size }: Layout, series: n
       <g data-pennant=""></g>
     </g></g>`;
   }).join("");
-  return { shoals: shoals + foam, ports };
+  return { shoals: shoals + foam + rollers, ports };
 }
