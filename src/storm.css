@@ -386,3 +386,13 @@ html:has(#storm-room[open]) { overflow: hidden }
   #beacon-band span { min-width: 16px }
   #beacon-band [data-ships]::before { padding-inline: 2px; font-size: 10px }
 }
+/* Three exact arrival times and their senders can take four lines beside
+   the miniatures. Use the actual panel width, including in landscape. */
+#watch-crews { container-type: inline-size }
+@container (max-width: 370px) {
+  #watch-crews #storm-fleet:has(> :nth-child(3)) button {
+    grid-template-columns: minmax(0,1fr);
+    text-align: center;
+  }
+  #watch-crews #storm-fleet:has(> :nth-child(3)) svg { display: none }
+}
