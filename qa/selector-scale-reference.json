@@ -1,0 +1,105 @@
+{
+  "scope": "isolated selector DOM rebuild + forced layout; not campaign load or usability",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "sampleCount": 9,
+  "warmup": 2,
+  "runs": [
+    {
+      "width": 320,
+      "options": 120,
+      "medianMilliseconds": 6,
+      "samplesMilliseconds": [
+        7.4,
+        7.2,
+        6.5,
+        5.6,
+        5.8,
+        5.6,
+        6.5,
+        5.8,
+        6
+      ]
+    },
+    {
+      "width": 320,
+      "options": 1000,
+      "medianMilliseconds": 53.5,
+      "samplesMilliseconds": [
+        51.9,
+        53.8,
+        51.9,
+        54.9,
+        53.5,
+        55,
+        54.1,
+        53.3,
+        50.3
+      ]
+    },
+    {
+      "width": 390,
+      "options": 120,
+      "medianMilliseconds": 6,
+      "samplesMilliseconds": [
+        5.6,
+        5.9,
+        6,
+        6,
+        6.1,
+        6,
+        6,
+        5.8,
+        6
+      ]
+    },
+    {
+      "width": 390,
+      "options": 1000,
+      "medianMilliseconds": 54.1,
+      "samplesMilliseconds": [
+        50.4,
+        50.5,
+        50.1,
+        55,
+        54.1,
+        54.6,
+        55,
+        52.1,
+        56.3
+      ]
+    },
+    {
+      "width": 1440,
+      "options": 120,
+      "medianMilliseconds": 6,
+      "samplesMilliseconds": [
+        6,
+        5.7,
+        5.9,
+        6,
+        6,
+        6.1,
+        6.1,
+        5.9,
+        6.1
+      ]
+    },
+    {
+      "width": 1440,
+      "options": 1000,
+      "medianMilliseconds": 53.9,
+      "samplesMilliseconds": [
+        73.8,
+        62.1,
+        73.1,
+        65,
+        52,
+        52.7,
+        50,
+        52.4,
+        53.9
+      ]
+    }
+  ],
+  "chromium": "145.0.7632.6"
+}

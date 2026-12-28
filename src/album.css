@@ -1,0 +1,188 @@
+.chapter-progress {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr .86fr 1.3fr;
+  gap: 8px 6px;
+}
+.chapter-progress #stamps { grid-column: 1 / 4 }
+#chapter-score { justify-self: end }
+.chapter-progress button { padding-inline: 6px }
+#open-album { color: #723817; background: #ffefbe; border-color: #bc8952 }
+#open-album:hover { background: #ffe0a2 }
+#print-count { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums }
+#map [data-port][data-call] rect { stroke: #ffba42; stroke-width: 2.3; stroke-dasharray: 4 2 }
+#mail-call {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: var(--ink);
+  padding: 9px 17px 9px 12px;
+  margin-bottom: 16px;
+  border: 1px solid #c7a364;
+  border-radius: 12px;
+  background: repeating-linear-gradient(135deg,#e4b96311 0 4px,transparent 4px 9px), #fff1d5;
+}
+#mail-call[data-arrival] { background-color: #e2efde; border-color: #7fa693 }
+.call-body { flex: 1; font-size: 14px }
+.call-body strong { font: bold 19px/1.35 var(--serif) }
+#letter-state { min-height: 1.4em; font-size: 13px; color: #595443 }
+#letter-tip { margin-top: 6px; font-weight: 600; color: var(--teal) }
+#letter-open { width: 66px; border: none; background: transparent; transform: rotate(-6deg); padding: 2px }
+#letter-coach { flex: none }
+#stamp-receipt {
+  width: 100%;
+  padding: 6px 15px;
+  gap: 15px;
+  color: #753613;
+  background: #fff2d3;
+  border-color: #c9ab70;
+  margin-top: 8px;
+}
+#stamp-receipt span { width: 44px; flex: none; transform: rotate(-8deg) }
+#stamp-receipt[data-arrived=true] { background: #deefdf; color: #18544c; border-color: #689281 }
+.postage { width: 100%; height: auto; display: block; filter: drop-shadow(0 2px 2px #38240f38) }
+html:has(#album[open]) { overflow: hidden }
+#album {
+  width: min(1110px,96vw);
+  max-width: 100%;
+  max-height: 95dvh;
+  padding: 0;
+  color: var(--ink);
+  background: #f8f0da;
+  border: 1px solid #4d756d;
+  border-radius: 15px;
+  box-shadow: 0 24px 78px #001e25a6;
+}
+#album[open] { display: flex; flex-direction: column; overflow: hidden }
+#album::backdrop { background: #062c39dc }
+.album-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #0f3d46;
+  padding: 12px 24px;
+  color: var(--paper);
+  border-bottom: 4px solid #d59d48;
+}
+#album-name { font: bold 30px var(--serif) }
+#album-score { margin-left: auto; color: #fcd48e; font-variant-numeric: tabular-nums }
+#album-close { width: 44px; font-size: 20px; line-height: 1; background: transparent; color: inherit; border-color: #79a39b }
+#album-close:focus-visible { outline-color: #fcd48e }
+#album-pages {
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0,1.55fr) minmax(350px,1fr);
+  background: repeating-linear-gradient(0deg,#866d4d08 0 1px,transparent 1px 21px);
+}
+#folio {
+  padding: 23px 30px 27px;
+  background: linear-gradient(to left,#91633633,transparent 13px),radial-gradient(ellipse at 50% 50%,#fffdf3,#f6ecd4);
+  border-right: 1px solid #ba9d6f;
+  text-align: center;
+  min-width: 0;
+}
+#album-pages h3 { font: bold 29px/1.1 var(--serif); margin: 4px 0 10px; text-wrap: balance }
+#folio p { max-width: 490px; margin: auto; color: #4f5650; font-size: 14px; line-height: 1.48 }
+#stamp-box {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  gap: 12px 8px;
+  margin: 20px 0;
+  position: relative;
+}
+#stamp-box button {
+  padding: 6px;
+  background: #e8dfc9;
+  border: 1px dashed #c7b78f;
+  border-radius: 6px;
+}
+#stamp-box button[data-state=missing] svg { opacity: .81; filter: grayscale(.46) sepia(.2) }
+#stamp-box button:not([data-state=missing]) { background: #e1eadc; border: 1px solid #84a39b }
+#stamp-box button:hover, #stamp-box [aria-pressed=true] { border: 1px solid #286f6a; background: #e0eada }
+#stamp-box [aria-pressed=true] { box-shadow: 0 0 0 2px #146062 }
+#stamp-box [aria-pressed=true] svg, #stamp-box button:hover svg { opacity: 1; filter: drop-shadow(0 2px 1px #37250933) }
+#stamp-box button:focus-visible { outline-offset: 2px }
+#album-key { font-weight: 650; color: var(--teal) }
+#dispatch {
+  min-width: 0;
+  text-align: center;
+  padding: 28px 32px;
+  background: linear-gradient(to right,#91633624,transparent 14px);
+}
+.print-line { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.print-line button { width: 44px; font-size: 19px; padding: 0; border-radius: 50%; flex: none; color: var(--teal) }
+#print { width: clamp(140px,15vw,195px); transform: rotate(-5deg); margin: 4px 0 21px }
+#print-coast { font-size: 12px; color: var(--rust); text-transform: uppercase; letter-spacing: .08em }
+#print-text { font: italic 18px/1.42 var(--serif); text-wrap: pretty }
+#print-rule { margin: 17px 0 10px; padding-top: 14px; border-top: 1px dashed #b89460; font-weight: 650; font-size: 15px }
+#print-status { font-size: 14px; color: var(--teal); font-weight: 650 }
+#sail, #unread { margin-top: 10px; width: 100% }
+@media (max-width: 1180px) {
+  #print-count { display: none }
+  .chapter-progress { grid-template-columns: .95fr 1.45fr .82fr 1.05fr }
+  .chapter-progress button { padding-inline: 3px; gap: 4px }
+}
+@media (max-width: 930px) {
+  #stamp-box { gap: 9px 6px }
+  #stamp-box button { padding: 3px }
+  #folio, #dispatch { padding: 20px 16px }
+  #album-pages { grid-template-columns: minmax(0,1.4fr) minmax(308px,1fr) }
+  #print { width: 133px }
+}
+@media (max-width: 760px) {
+  .album-head { padding: 7px 11px; gap: 10px }
+  #album-name { font-size: 23px }
+  #album { width: min(96vw,520px) }
+  #album-pages { display: block }
+  #folio { padding: 0; border: 0; background: #e5dac0 }
+  #folio h3, #folio p { display: none }
+  #stamp-box {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin: 0;
+    gap: 9px;
+    padding: 9px;
+  }
+  #stamp-box button { flex: 0 0 60px }
+  #dispatch { background: transparent; padding: 12px 17px 17px }
+  #print { width: min(144px,18dvh); margin-bottom: 14px }
+  #album-pages h3 { font-size: 25px; margin-bottom: 6px }
+  #print-rule::after { content: " Доставьте всю почту в срок." }
+  #print-rule { margin: 10px 0 6px; padding-top: 10px; font-size: 14px }
+  #print-text { font-size: 17px }
+  #mail-call { display: grid; grid-template-columns: 64px 1fr; gap: 8px 13px; padding: 10px 13px }
+  .call-body strong { font-size: 17px }
+  #letter-coach { grid-column: 1/-1 }
+}
+@media (max-width: 460px) {
+  .chapter-progress { grid-template-columns: .9fr 1.4fr .73fr 1fr; gap: 7px 4px }
+  .chapter-progress button { font-size: 13px }
+  .chapter-progress #open-trips .icon, .chapter-progress #open-log .icon { display: none }
+  #chapter-score { font-size: 11px }
+  #album-score { font-size: 13px }
+  #album-name { font-size: 20px }
+  #stamp-box button { flex-basis: 52px }
+}
+@media (max-width: 360px) {
+  .chapter-progress .icon { display: none }
+  #album-name { font-size: 18px }
+  #print-text { font-size: 16px }
+  #print { width: 80px }
+  #dispatch { padding: 8px 13px 12px }
+  #album-pages h3 { font-size: 22px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #album[open] { animation: unfold .16s ease-out }
+  #print .postage { animation: raise-print .22s ease-out }
+  #stamp-receipt[data-arrived=true] .postage { animation: raise-print .3s ease-out }
+  #stamp-receipt .cancellation { animation: cancel-letter .4s ease-out; transform-origin: 73px 77px }
+  @keyframes raise-print { from { opacity: .12; transform: translateY(-8px) rotate(7deg) } }
+  @keyframes cancel-letter {
+    0%, 55% { opacity: 0; transform: scale(1.6) }
+    76% { opacity: 1; transform: scale(.93) }
+  }
+}
+@media (forced-colors: active) {
+  #stamp-box [aria-pressed=true] { outline: 3px solid Highlight }
+}

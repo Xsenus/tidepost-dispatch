@@ -1,0 +1,89 @@
+name: Browser voyages
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'qa/**'
+      - 'index.html'
+      - 'vite.config.mjs'
+      - 'package*.json'
+      - 'scripts/**'
+      - '.github/workflows/voyages.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voyages-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  voyages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SITE: release-dist/candidate/site
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.14.0'
+      - name: Build and verify the source catalog
+        run: |
+          npm ci --ignore-scripts
+          npm run build:release
+          node scripts/build-release.mjs --verify-output
+          python3 scripts/pack_offline.py --output "$RUNNER_TEMP/tidepost.html"
+          python3 scripts/pack_web.py --output "$RUNNER_TEMP/tidepost-web.zip"
+      - name: Prepare an isolated Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/python" -m pip install playwright==1.56.0
+          "$RUNNER_TEMP/browser/bin/python" -m playwright install --only-shell chromium
+          echo "$RUNNER_TEMP/browser/bin" >> "$GITHUB_PATH"
+      - name: Test the offline game on phone-sized WebKit
+        run: |
+          python -m playwright install --with-deps webkit
+          python -u qa/phone_smoke.py --webkit-html "$RUNNER_TEMP/tidepost.html" --captures "$RUNNER_TEMP/screens"
+      - name: Test phone rotation and plot 1,104 voyages with the large port buttons
+        run: |
+          python -u qa/phone_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
+          python -u qa/watch_phone.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
+          python -u qa/bridge_smoke.py --dist "$SITE"
+      - name: Inspect tides, traffic and sound on every campaign channel
+        run: python -u qa/tide_table_smoke.py --dist "$SITE" --all --captures "$RUNNER_TEMP/screens"
+      - name: Test all 40 signal schedules with touch and reduced motion
+        run: python -u qa/beacon_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
+      - name: Seek and replay all 104 saved voyages without changing drafts
+        run: python -u qa/record_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
+      - name: Play all 16 captain's logs and verify saved progress
+        run: python -u qa/shift_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
+      - name: Check animations, wildlife, signals and offline music
+        run: |
+          python -u qa/chart_fauna.py --dist "$SITE"
+          python -u qa/motion_smoke.py --dist "$SITE"
+          python -u qa/audio_motion.py --dist "$SITE"
+          python -u qa/audio_cues.py --dist "$SITE"
+          python -u qa/audio_soundings.py --dist "$SITE"
+          python -u qa/music_smoke.py --dist "$SITE" --html "$RUNNER_TEMP/tidepost.html"
+      - name: Repair orders, replay storm detours and return voyages
+        run: |
+          python -u qa/sounding_edits.py --dist "$SITE"
+          python -u qa/storm_smoke.py --dist "$SITE"
+      - name: Solve and play 1,104 maps through the pilot
+        run: python -u qa/sounding_smoke.py --dist "$SITE"
+      - name: Replay 1,000 contracts and inspect motion on the bridge
+        run: python -u qa/chart_replays.py --bridge --dist "$SITE"
+      - name: Keep the tested game for this review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tidepost-${{ github.event.pull_request.head.sha }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/tidepost.html
+            ${{ runner.temp }}/tidepost-web.zip
+            ${{ runner.temp }}/screens/*.png

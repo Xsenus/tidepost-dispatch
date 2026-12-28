@@ -1,0 +1,279 @@
+/* One set of controls moves between the sheet and the bridge. Nothing floats
+   over the map, the focus ring, or the bottom row of the timetable. */
+#edit-tick { display: none }
+
+/* WebKit can include the full native option text in a grid item's scroll
+   bounds even when the select itself fits. Keep the focus ring inside. */
+.selectbox { overflow: hidden }
+.selectbox select { max-width: 100%; overflow: hidden; white-space: nowrap }
+.selectbox select:focus-visible { outline-offset: -4px }
+@media (max-width: 570px) {
+  .catalog-navigation { grid-template-columns: minmax(0,1fr) }
+  .selectbox {
+    display: grid;
+    grid-template-columns: 65px minmax(0,1fr);
+    gap: 6px;
+    align-items: center;
+  }
+  .selectbox label { margin: 0 }
+}
+
+@media (max-width: 960px) {
+  :root {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    --coast-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --coast-y: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+  }
+  .wrap { max-width: calc(100% - 2 * var(--coast-x)) }
+  #bridge[open], #storm-room[open] { grid-template-columns: minmax(0,1fr) }
+  #bridge-body, #bridge-orders, #bridge-head, .briefing, .deck-links { min-width: 0 }
+  #bridge-fleet button:only-child { overflow-wrap: anywhere }
+  .catalog-navigation, .chapter-progress, .editor-heading, .row, .letter > div,
+  .awards button > span, .selectbox select, .row select { min-width: 0; overflow-wrap: anywhere }
+  .chapter-progress button { overflow-wrap: anywhere }
+  .awards { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .row select { max-width: 100% }
+  #storm-room { padding-inline: max(2%, var(--coast-x)) }
+  dialog:is(#logbook,#album,#chartbook,#soundings,#radio-room) {
+    max-width: calc(100% - 2 * var(--coast-x));
+    max-height: min(96dvh, 100dvh - 2 * var(--coast-y));
+  }
+  button, .deck-links a, summary { touch-action: manipulation }
+  .selectbox select, .row select, #storm-command { font-size: 16px }
+  .deck-links {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 6px;
+    margin-top: 11px;
+  }
+  .deck-links a, .deck-links button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 46px;
+    padding: 6px 3px;
+    font: 650 14px/1.2 system-ui;
+  }
+  .deck-links a {
+    color: #10565a;
+    text-decoration: none;
+    background: #fffdf6;
+    border: 1px solid #a0b6a8;
+    border-radius: 7px;
+  }
+  .deck-links a:active { background: #cde7dc }
+  .deck-links .primary { gap: 5px }
+  .plan-links { margin: 0 }
+  #plan-bridge { background: var(--teal); color: var(--paper); border-color: #094a51 }
+  #chart-panel #edit-tick { display: inline-flex; font-size: 13px; padding-inline: 9px }
+  #map, #storm-map {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior-x: contain;
+    touch-action: manipulation;
+  }
+  .departures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(121px,100%),1fr));
+    gap: 6px;
+  }
+  #chart-panel .departures { margin: 0 10px 9px }
+  #bridge-departures .departures { margin-top: 7px }
+  #storm-departures { padding: 0 8px 8px }
+  .departures button {
+    min-height: 48px;
+    padding: 6px;
+    gap: 4px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    color: #114e51;
+    background: linear-gradient(#fff9df, #ffedbd);
+    border-color: #cda054;
+    box-shadow: inset 0 -2px #b8833126;
+  }
+  .departures small {
+    padding: 3px 6px;
+    color: #faffef;
+    background: #16595d;
+    border-radius: 12px;
+    font: 650 12px/1.25 system-ui;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .departures button:active { background: #ffd379 }
+  #sound-seek, #storm-sounding, #bridge-play > button { min-width: 44px }
+  #sound-seek { height: 44px }
+  #storm-lights { display: grid; grid-template-columns: repeat(8,minmax(44px,1fr)); gap: 4px }
+  #storm-lights button { width: auto; min-width: 44px }
+}
+@media (max-width: 720px) {
+  #storm-map.wide > svg { width: clamp(580px,155%,900px) }
+  .chartfoot { gap: 6px 10px; padding-block: 8px }
+  #chart-panel #zoom { margin: 0 }
+}
+@media (max-width: 415px) {
+  #storm-lights { grid-template-columns: repeat(4,minmax(44px,1fr)) }
+  .chapter-progress { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px }
+  .chapter-progress #open-log .icon, .chapter-progress #open-trips .icon { display: inline-block }
+}
+@media (max-width: 360px) {
+  .deck-links a, .deck-links button { font-size: 13px }
+  .deck-links .icon { width: 16px; height: 16px }
+  .deck-links { gap: 4px }
+  #chart-panel #edit-tick { padding-inline: 5px }
+}
+
+/* Keep the chart still when the number of available ports changes. */
+@media (max-width: 820px) and (orientation: portrait), (max-width: 559px) {
+  #bridge[open] { align-items: start }
+  #bridge-body { gap: 6px }
+  #bridge-fleet button { overflow-wrap: anywhere }
+  #helm { padding: 8px }
+}
+@media (max-width: 560px) and (max-height: 740px) {
+  #bridge-fleet:has(> :nth-child(2)) button { display: flex; flex-direction: column; gap: 1px }
+  #bridge-fleet:has(> :nth-child(2)) svg { display: none }
+  #bridge-head small { display: none }
+  #bridge-plot #course-note { font-size: 12px; margin-bottom: 4px }
+  #bridge-plot .course { padding-block: 4px }
+}
+
+/* A short screen has space next to the chart for the helm. Leave the
+   timeline and playback controls reachable while the orders scroll. */
+@media (orientation: landscape) and (max-height: 610px) and (min-width: 560px) and (max-width: 960px) {
+  /* Short phones can cross the desktop breakpoint on rotation. Keep the
+     same sheet width on both sides of 840px and use the bridge for split view. */
+  .top, .workbench { gap: 12px }
+  main.wrap { width: min(690px, 100% - 32px) }
+  #bridge[open] { align-items: start }
+  #helm { max-height: calc(100dvh - 67px - env(safe-area-inset-bottom, 0px)) }
+  #bridge-body { grid-template-columns: minmax(0,1fr) clamp(232px,35vw,324px) }
+  #bridge-chart #map svg { max-height: calc(100dvh - 175px - env(safe-area-inset-bottom, 0px)) }
+  #bridge-chart #map.large svg { min-width: 0; width: 100% }
+  #bridge-chart #clock { font-size: 12px }
+  #bridge-seek .timeline { margin: 0 8px; gap: 5px }
+  #bridge-seek .timeline > span:first-child, #bridge-seek #seek-time { display: none }
+  #bridge-fleet:has(> :nth-child(2)) button { gap: 1px; overflow-wrap: anywhere }
+  #bridge-fleet button { min-height: 44px }
+  #bridge-title { overflow-wrap: anywhere }
+  #bridge-zoom { display: none }
+  #chart-panel #map:not(.large) > svg { max-height: 67dvh }
+  #storm-map:not(.wide) > svg { max-height: 54dvh }
+  .storm-controls { padding-block: 5px }
+  #mixer { max-height: calc(100dvh - 90px - var(--coast-y, 0px)) }
+}
+
+#voyage-play { display: none }
+@media (max-width: 960px) {
+  /* Launch, orders, catalogue. Keep all three targets in thumb reach. */
+  .top, .workbench { grid-template-columns: minmax(0,1fr) }
+  .deck-links a { overflow-wrap: anywhere }
+  #phone-voyages {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 12px;
+    padding: 12px;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid #cfc5ae;
+    border-radius: 14px;
+    scroll-margin-block: 10px;
+  }
+  #phone-voyages .editor-heading { margin: 0 }
+  #phone-voyages a { color: var(--teal); font-size: 14px; min-height: 44px; display: flex; align-items: center }
+  #voyage-play { display: inline-flex; grid-column: 1 / -1; min-height: 48px }
+  #voyage-extras { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  #voyage-extras button { justify-content: start; padding: 0 6px 0 74px; min-height: 58px }
+  #voyage-extras small span { display: none }
+  #voyage-extras #return-open { background: #602d38; border-color: #d59772 }
+  #phone-voyages #beacon-open { width: 100% }
+  #chart-panel { display: flex; flex-direction: column }
+  #chart-panel > :is(.charthead, #map, #fleet, #relays, .course, .departures) { order: -1 }
+  #chart-panel > .chartfoot { border-top: 1px solid #c9d7c8 }
+  #chart-panel > .course { display: grid; gap: 7px; grid-template-columns: minmax(0,1fr); padding: 10px }
+  #chart-panel .course-buttons > button { flex: 1 }
+  #chart-panel #map-run, #bridge-plot #map-run { display: inline-flex; flex: 1.35; min-width: 56px }
+  #bridge-plot .course-buttons { gap: 4px }
+  #bridge-plot #wait { min-width: 52px }
+  #bridge-plot .course-buttons > button { padding: 5px; font-size: 13px }
+  #bridge-plot #undo span { display: none }
+  #bridge-plot #undo .icon { display: block }
+  #bridge-plot #redo, #bridge-plot #undo { flex: 0 0 44px }
+  #bridge-plot #course-note { min-height: 0 }
+  #bridge-chart .charthead { gap: 5px; justify-content: space-between; padding: 4px 7px; min-height: 52px }
+  #bridge-play { flex-wrap: nowrap; gap: 4px }
+  #bridge-play button {
+    width: 44px;
+    padding: 2px;
+    background: #18545b;
+    color: #fffdf6;
+    border-color: #709b99;
+  }
+  #bridge-play button:active { background: #0f7775 }
+  #bridge-play .icon { width: 19px; height: 19px }
+  #bridge-chart :focus-visible { outline-offset: -3px }
+  #bridge-chart .charthead :focus-visible { outline-color: #ffda80 }
+  #bridge-fleet:has(> :nth-child(2)) button { min-width: 0; overflow-wrap: anywhere }
+  #bridge-departures .departures:has(> :nth-child(2)) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #bridge-departures .departures:has(> :nth-child(3)) { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  #bridge-departures .departures:has(> :nth-child(3)) button { flex-direction: column; padding: 3px; gap: 1px; font-size: 13px }
+}
+@media (max-width: 960px) and (orientation: landscape) and (max-height: 380px) {
+  #bridge-departures .departures { gap: 4px; margin-top: 2px }
+  #bridge-departures .departures:has(> :nth-child(2)) button {
+    padding: 2px; font-size: 12px; gap: 1px; flex-direction: column
+  }
+  #bridge-plot .course { padding-block: 4px }
+  #bridge-plot #course-note { line-height: 1.25 }
+}
+@container (max-width: 510px) {
+  #bridge-chart .charthead #tides { display: none }
+}
+@container (max-width: 380px) {
+  #bridge-chart .charthead #sounding-open { width: 44px; min-width: 44px; padding: 0; font-size: 0; gap: 0 }
+  #bridge-chart .charthead #sounding-open .icon { display: block; width: 23px; height: 23px }
+  #bridge-chart #clock { font-size: 12px; margin: 0 auto }
+}
+@media (max-width: 585px) {
+  #voyage-extras button { padding-left: 48px; font-size: 14px; line-height: 1.1 }
+  #voyage-extras svg { left: -15px; width: 116px; height: 56px }
+  #voyage-extras small { font-size: 12px }
+}
+@media (max-width: 447px) {
+  #voyage-extras button { padding-left: 41px; padding-right: 2px; font-size: 13px }
+  #voyage-extras { gap: 5px }
+  #phone-voyages { gap: 9px; padding: 9px }
+  #phone-voyages #beacon-open strong { font-size: 22px }
+}
+@media (max-width: 365px) {
+  #voyage-extras { grid-template-columns: 1fr }
+  #voyage-extras button { padding-left: 75px; font-size: 15px }
+  #voyage-extras svg { left: -5px; width: 158px; height: 58px }
+}
+
+/* In a short portrait viewport leave the first destination in reach, even
+   with browser toolbars visible. The enlarged chart can still be panned. */
+@media (orientation: portrait) and (max-height: 555px) {
+  #bridge { padding-top: max(4px, env(safe-area-inset-top)) }
+  #bridge-body { gap: 3px }
+  #bridge-title { font-size: 16px }
+  #bridge-chart .charthead { padding-block: 2px; min-height: 48px }
+  #bridge-seek .timeline { padding-block: 0 }
+  #bridge-zoom { margin-top: 0 }
+  #bridge-chart #map:not(.large) > svg { max-height: max(145px, 100dvh - 343px) }
+  #helm { padding-block: 4px }
+  #bridge-plot .course { padding-block: 3px }
+  #bridge-departures .departures { margin-top: 2px; gap: 4px }
+  #bridge-departures .departures:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+  #bridge-departures .departures:has(> :nth-child(5):last-child) {
+    grid-template-columns: repeat(5,minmax(0,1fr));
+  }
+  #bridge-departures .departures:has(> :nth-child(4)) button { padding: 2px 1px; font-size: 12px }
+  #bridge-departures small { padding-inline: 3px }
+}

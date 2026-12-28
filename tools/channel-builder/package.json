@@ -1,0 +1,14 @@
+{
+  "name": "tidepost-channel-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node channels/package.mjs",
+    "check": "python -B qa/channels.py",
+    "verify": "npm run build && npm run check"
+  },
+  "devDependencies": {
+    "@vkontakte/vk-bridge": "3.1.0",
+    "fflate": "0.8.2"
+  }
+}

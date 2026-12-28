@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-release/
+__pycache__/
+playwright-report/
+qa/output/
+/release-dist/
+/.release-build.lock/
+/.release-stage-*/

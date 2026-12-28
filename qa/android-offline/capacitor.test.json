@@ -1,0 +1,17 @@
+{
+  "appId": "invalid.packaging.tidepost.offlinecheck",
+  "appName": "Приливная почта · локальный тест",
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "loggingBehavior": "none"
+  },
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https",
+    "cleartext": false,
+    "allowNavigation": []
+  }
+}

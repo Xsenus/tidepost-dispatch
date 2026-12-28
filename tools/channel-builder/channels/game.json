@@ -1,0 +1,17 @@
+{
+  "source": "../../tidepost-xsenplay.zip",
+  "name": "Приливная почта",
+  "slug": "tidepost",
+  "storage": [
+    "tidepost.dispatch.v2",
+    "tidepost.dispatch.v1"
+  ],
+  "commit": "15736b965bff2b1855f683ae8f32dba6e0f607e6",
+  "archiveSha256": "fb1e7e0c47f55aa86ac8ac4fc20f79fcf1f18ba70dc7739d60b98e50bff56867",
+  "inputs": {
+    "index.html": "21f8398826c5bb629b1ed592d6a3bdb57df532190c301249687c0c0843d6f967",
+    "assets/index-CPilOpFJ.js": "03d787c67717c3a3a7cbd2780fc2f1f1b8b25706d7727e83ecd6e802b5fc1cc9",
+    "assets/index-CyT-f2O1.css": "06b3cb4ac7d9b7f479f78f2c4e9cc0e9ca15c670aec0e66811758cd95cda842a"
+  },
+  "dexTimestamp": "2026-12-27T04:18:56"
+}

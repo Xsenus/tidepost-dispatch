@@ -1,0 +1,94 @@
+{
+  "environment": {
+    "platform": "win32",
+    "platformRelease": "10.0.19045",
+    "architecture": "x64",
+    "node": "v22.14.0",
+    "cpuModel": "Intel(R) Core(TM) i7-7700HQ CPU @ 2.80GHz",
+    "logicalProcessors": 8,
+    "systemMemoryGiB": 15.9
+  },
+  "scope": "single process, warm, sequential, signature and solve measured separately; no migration, UI, I/O, replay or CI",
+  "warmupPerSeries": 2,
+  "sampleCountPerSeries": 9,
+  "campaign": {
+    "levels": 24,
+    "ports": 7,
+    "lanes": 8,
+    "boats": 3,
+    "serializationOrdersPerPass": 168768,
+    "solverNodesPerPass": 35273,
+    "signatureMilliseconds": {
+      "min": 947.659,
+      "median": 1114.098,
+      "max": 1424.957,
+      "samples": [
+        1031.296,
+        947.659,
+        1114.098,
+        1047.526,
+        1243.749,
+        1424.957,
+        1198.738,
+        1404.597,
+        998.006
+      ]
+    },
+    "solveMilliseconds": {
+      "min": 5.248,
+      "median": 7.496,
+      "max": 10.619,
+      "samples": [
+        7.496,
+        8.699,
+        10.619,
+        8.415,
+        8.646,
+        5.543,
+        5.248,
+        5.481,
+        5.369
+      ]
+    }
+  },
+  "representativeCeiling": {
+    "levels": 1,
+    "ports": 7,
+    "lanes": 11,
+    "boats": 3,
+    "serializationOrdersPerPass": 30240,
+    "solverNodesPerPass": 1325,
+    "signatureMilliseconds": {
+      "min": 152.297,
+      "median": 162.767,
+      "max": 178.853,
+      "samples": [
+        176.311,
+        177.379,
+        178.853,
+        165.092,
+        155.173,
+        156.827,
+        153.103,
+        152.297,
+        162.767
+      ]
+    },
+    "solveMilliseconds": {
+      "min": 0.306,
+      "median": 0.907,
+      "max": 1.061,
+      "samples": [
+        0.907,
+        0.934,
+        0.94,
+        1.061,
+        0.951,
+        0.859,
+        0.317,
+        0.306,
+        0.309
+      ]
+    }
+  }
+}

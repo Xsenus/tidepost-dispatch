@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#103b44" />
+    <title>Приливная почта · Островное бюро</title>
+  </head>
+  <body>
+    <a class="skip" href="#planner">К расписанию</a>
+    <header class="mast">
+      <div class="wrap">
+        <div class="logo">
+          <svg width="54" height="54" viewBox="0 0 56 56" aria-hidden="true">
+            <circle cx="28" cy="28" r="26" fill="#164e56" stroke="#f4cf84" stroke-width="1.5"/>
+            <path fill="#f9eac6" d="M27 8 11 30l16-4zm3 4v14l13 3zM10 32l17-4 19 4-5 6H15z"/>
+            <path fill="#ed7952" d="M30 7l10 3-10 3zM13 33h29l-6 4H19z"/>
+            <path d="M12 41q4-3 8 0t8 0 8 0 8 0m-25 5q4-3 8 0t8 0" fill="none" stroke="#9adbd2" stroke-linecap="round" stroke-width="2"/>
+          </svg>
+          <span>Приливная почта<small>Островное бюро доставки</small></span>
+        </div>
+        <button id="storm-open" aria-haspopup="dialog" aria-controls="storm-room">
+          <svg viewBox="0 0 158 58" width="158" height="58" aria-hidden="true">
+            <defs>
+              <linearGradient id="squall-sky" x2="0%" y2="100%">
+                <stop stop-color="#213f60"/><stop offset=".64" stop-color="#659dab"/><stop offset="1" stop-color="#f5a972"/>
+              </linearGradient>
+              <linearGradient id="squall-light">
+                <stop stop-color="#fff7bb" stop-opacity=".98"/><stop offset="1" stop-color="#ffeaa5" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="squall-edge">
+                <stop stop-color="#132f48" stop-opacity="0"/><stop offset="1" stop-color="#132f48"/>
+              </linearGradient>
+              <radialGradient id="squall-glow">
+                <stop stop-color="#fff9ae"/><stop offset="1" stop-color="#ffce74" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <path fill="url(#squall-sky)" d="M0 0h158v58H0z"/>
+            <path fill="#1c3851" d="M0 0h158v16l-16-4q-6 8-18 6t-16-7q-18 2-23-6l-23-4-10 5-16-2-9 7q-18-2-25 5H0Z"/>
+            <path fill="#adcfd6" opacity=".63" d="M0 20q7-6 16-3t10-2l12-2-11 6-12 1-7 4H0Zm69-11 19 4 8 3 18 1 11 5-24-2-11-4Z"/>
+            <path fill="#335165" d="m0 26 16-5 13 10 20 3 13-6 9 2 13-6 13 5 22-6 4 20H0Z"/>
+            <path fill="#294052" d="M0 28 6 27 35 37 46 31 51 35 76 36 94 32 117 30V40H0Z"/>
+            <path fill="#177480" d="M0 38h158v20H0z"/>
+            <path fill="#0d415c" d="m0 46 15-6 15 6 45 3 24-9 20 6 39-3v15H0Z"/>
+            <path fill="#162f3b" d="m4 51 10-5 13 2 9-9 5 1 6-8 14-1 10 11 12-1 10 9 13 8H0Z"/>
+            <path fill="#91564a" d="M32 46 46 33l9-2 6 4-9 3-6 6-2-3Zm24-5 7-3 3 5-4-1-5 6-3-2Z"/>
+            <g fill="#f8d9a2" stroke="#3f3236" stroke-width=".9">
+              <path d="M45 36 49 14h8l4 22z"/>
+              <path d="M47 14v-3h12v3z"/>
+              <path d="M49 11V6h8v5z" fill="#fff49b"/>
+              <path d="M47 6 53 1 59 6Z" fill="#e15a3e"/>
+              <path d="M37 37v-7l4-4 5 4v7z"/>
+              <path d="m34 30 7-6 6 5-1 2-5-4-5 5z" fill="#cf4632"/>
+            </g>
+            <path fill="#c84330" d="M49 16h8l1 6H48zm-2 11h12l1 6H46Z"/>
+            <path fill="#0b3540" d="M51 24h2v3h-2zm0 6h3v6h-3z"/>
+            <path fill="url(#squall-light)" d="M54 8 145-3v34L54 10z"/>
+            <circle class="watch-glow" fill="url(#squall-glow)" cx="53" cy="9" r="16"/>
+            <path stroke="#cedfe1" fill="none" stroke-width="1.3" d="m11 33 10 1m-1 5 11-1m-31 5 9-2 14 3m-21 6 13-3 8 4 6-2m-15 5 9-1 7 2 14-4 19 3m8-10 8-2 13 8 16-6m-31 9 15-1 7 2"/>
+            <path stroke="#b0dae0" stroke-width=".65" opacity=".65" d="M7 7 2 14m16-9-5 8m13-9-6 9m21-3-5 7m-4 1-4 6m44-18-5 6m-53 9-6 9m19-2-7 10m52-14-5 7m14-10-4 7m8 3-6 6"/>
+            <path fill="url(#squall-edge)" d="M60 0h98v58H60z"/>
+          </svg>
+          <span>Штормовая вахта<small><span>Зажгите маяки · </span><b id="watch-total">0 / 32</b></small></span>
+        </button>
+        <button id="return-open" aria-haspopup="dialog" aria-controls="storm-room">
+          <svg viewBox="0 0 158 58" width="158" height="58" aria-hidden="true">
+            <defs>
+              <linearGradient id="home-haze" x2="0%" y2="100%">
+                <stop stop-color="#8d445a"/><stop offset=".5" stop-color="#ffb95f"/><stop offset="1" stop-color="#f97543"/>
+              </linearGradient>
+              <linearGradient id="home-edge">
+                <stop stop-color="#602d38" stop-opacity="0"/><stop offset="1" stop-color="#602d38"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#home-haze)" d="M0 0h158v58H0z"/>
+            <circle fill="#fff4b6" cx="32" cy="24" r="13"/>
+            <path fill="#ffd691" d="m0 7 8 2 5-1 5 2H0Zm42 12 7-4 7 1 7-3 21 6ZM21 3l6 3 14 1-9 1z"/>
+            <path fill="#ac5553" d="m0 23 6-1 6 4 8-2 12 5 8-1 19-12 11 7 9-5 20 11 13 19H0Z"/>
+            <path fill="#5d3c57" d="m0 22 10 8 12 1 5 6 10-3 8 1 21-12 16 4 10-3 33 15H0Z"/>
+            <path fill="#483854" d="M0 36h146v22H0Z"/>
+            <path fill="#ef9358" d="M0 37h64l-17 3-3 2-10 2-14 1-9-3H0Zm15 11 15-2 7 3-9 3h9l-3 6h-8l-3-4-8-1 11-2zm30 6 9-2 16 1-14 2Z"/>
+            <path fill="none" stroke="#ffdfa2" d="M4 40h12m6 0h16m-21 2h6m-16 6h9m-8 6h8m9 2h6m9-6h20m-20 5h7"/>
+            <path fill="#24334a" d="M52 40h53v6H52zm5 5h3v14h-3zm14 0h3v11h-3zm-7-6V25l11-8 12 9v14Z"/>
+            <path fill="#b14e3d" stroke="#492536" stroke-width="1.3" d="M59 26 74 13l13 9 6 6-17-7-12 8Z"/>
+            <g fill="#ffe5a0"><path d="M67 30h4v6h-4zm7 0h4v6h-4zM54 12l4 1-1 5h-3Z"/><path d="M11 6h5v7h-5Z"/></g>
+            <path d="M30 29h15l4 5-7 1H30Z" fill="#752a32"/>
+            <path d="M12 36h39l-6 8H21Z" fill="#26334a" stroke="#351d37"/>
+            <path d="m15 38 33 1-4 3H21Z" fill="#db4b33"/>
+            <path d="M32 33V8" stroke="#612739" stroke-width="1.5"/>
+            <path d="M32 9 20 6l5 4-4 3 11-1" fill="#c32b24"/>
+            <path d="M30 14 16 33l15-2zM35 15l1 13h12z" fill="#fff1ce" stroke="#854135"/>
+            <path fill="#f3b255" d="m29 18-4 12-7 2zm9 7-2-8 10 10Z"/>
+            <path d="m5 44 14 1 15 2 15-3" fill="none" stroke="#ffe4a0" stroke-width="1.4"/>
+            <path fill="url(#home-edge)" d="M54 0h104v58H54z"/>
+          </svg>
+          <span>Обратная почта<small><span>Письма домой · </span><b id="return-total">0 / 32</b></small></span>
+        </button>
+        <div class="score">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 6l9 7 9-7m-18 13 6-6m12 6-6-6"/></svg>
+          <span>Доставлено <strong id="progress"></strong></span>
+        </div>
+        <div class="mix" role="group" aria-label="Настройки звука">
+          <button id="sound" aria-label="Звуки действий" title="Звуки действий" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+            <span>Эффекты</span>
+          </button>
+          <button id="ambient" aria-label="Шум моря" title="Шум моря" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q2-3 5 0t5 0 5 0 5 0M2 13q2-3 5 0t5 0 5 0 5 0M2 18q2-3 5 0t5 0 5 0 5 0"/><path class="off" d="m4 3 16 18"/></svg>
+            <span>Море</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="top">
+        <div class="briefing">
+          <div class="eyebrow">
+            <span id="kicker"></span>
+            <span class="difficulty">Сложность <span id="tier"></span></span>
+          </div>
+          <h1 id="title" tabindex="-1"></h1>
+          <p id="brief"></p>
+          <nav class="deck-links" aria-label="Перейти на рабочее место">
+            <button id="phone-play" class="primary" aria-haspopup="dialog" aria-controls="bridge" aria-label="Играть на мостике">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17h15l-3 4H7zM11 14H3l8-12zM14 14V5l6 9z"/></svg>
+              Играть
+            </button>
+            <a href="#planner">Расписание</a><a href="#phone-voyages">Все рейсы</a>
+          </nav>
+        </div>
+        <div class="catalog-navigation" role="group" aria-label="Выбор контракта">
+          <div class="selectbox">
+            <label for="chapters">Глава</label>
+            <select id="chapters" aria-describedby="catalog-note"></select>
+          </div>
+          <div class="selectbox">
+            <label for="levels">Контракт</label>
+            <select id="levels" aria-describedby="catalog-note"></select>
+          </div>
+          <p id="catalog-note" role="status"></p>
+          <button id="voyage-play" class="primary" aria-haspopup="dialog" aria-controls="bridge">На мостик</button>
+          <div class="chapter-progress">
+            <button id="open-log" aria-haspopup="dialog" aria-controls="logbook">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zm7-2v16m6 2V5"/></svg>
+              Атлас
+            </button>
+            <button id="open-trips" aria-haspopup="dialog" aria-controls="logbook">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3c5-4 10 4 16 0v10c-6 4-11-4-16 0"/></svg>
+              Экспедиции
+            </button>
+            <button id="sos" aria-controls="radio-room" aria-haspopup="dialog" aria-label="Радиограммы SOS">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="m8 22 4-10 4 10m-7-3h6M8 6a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14"/></svg>
+              SOS
+            </button>
+            <button id="open-album" aria-controls="album" aria-haspopup="dialog">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h20v20H2z" stroke-dasharray="2 2"/><path d="M5 5h14v14H5zM9 14h6l-3-6zm3 0v2"/></svg>
+              Марки <span id="print-count"></span>
+            </button>
+            <button id="chartbook-open" aria-haspopup="dialog" aria-controls="chartbook">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m5 19 5-9 9-5-5 9zM10 10l4 4"/></svg>
+              Карта глав <span id="stamps" aria-hidden="true"></span><span id="chapter-score"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="lesson" hidden aria-label="Школа штурмана">
+        <div><strong id="lesson-title"></strong><p id="lesson-advice"></p></div>
+        <button id="lesson-list" aria-haspopup="dialog">Все уроки</button>
+        <button id="leave-school">К кампании</button>
+      </section>
+      <section id="trip-brief" hidden aria-label="Экспедиция">
+        <div><strong id="trip-title"></strong><span id="stop-goal"></span><p id="stop-tip"></p></div>
+        <button id="trip-list" aria-haspopup="dialog" aria-controls="logbook">К маршруту</button>
+        <button id="leave-trip">К кампании</button>
+      </section>
+      <section id="mail-call" hidden aria-label="Почта маяков">
+        <button id="letter-open" aria-haspopup="dialog" aria-controls="album" title="Посмотреть марку"></button>
+        <div class="call-body">
+          <strong id="letter-title"></strong>
+          <p id="letter-rule"></p><p id="letter-state"></p>
+          <p id="letter-tip" hidden></p>
+        </div>
+        <button id="letter-coach" aria-controls="letter-tip">Ход для марки</button>
+      </section>
+      <section id="race-brief" hidden aria-labelledby="race-title">
+        <div id="race-signal"></div>
+        <div class="race-message">
+          <strong id="race-title"></strong>
+          <p id="race-rule"></p>
+          <p id="race-times"></p>
+          <p id="race-tip" hidden></p>
+        </div>
+        <button id="race-coach" aria-controls="race-tip">Подсказать ход</button>
+        <button id="race-list" aria-haspopup="dialog" aria-controls="logbook">Все вымпелы</button>
+      </section>
+      <div class="workbench">
+        <section class="chart" id="chart-panel" tabindex="-1" aria-label="Карта и прогноз">
+          <div class="charthead">
+            <strong>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m17 7-3 7-7 3 3-7zM10 10l4 4"/></svg>
+              <span>Карта фарватеров</span>
+            </strong>
+            <button id="sounding-open" aria-controls="soundings" aria-haspopup="dialog" title="Сравнить ходы с Лоцманом"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v8m0 6v8M1 12h8m6 0h8M4 4l6 6m4 4 6 6M4 20l6-6m4-4 6-6" stroke-linecap="round"/></svg>Лоцман</button>
+            <button id="bridge-toggle" aria-haspopup="dialog" aria-controls="bridge" title="Открыть мостик">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>Мостик
+            </button>
+            <span id="clock"></span>
+            <div id="tides" aria-hidden="true"></div>
+          </div>
+          <div id="map"></div>
+          <div class="chartfoot">
+            <span><i></i>Постоянный проход</span>
+            <span><i class="dash"></i>Окно прилива</span>
+            <span><b aria-hidden="true">×</b>Закрыто</span>
+            <span class="gate-key"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#975018"/><path d="M4 3h8l-3 5 3 5H4l3-5Z" fill="#fff2ae"/></svg>Последний такт</span>
+            <span><i class="busy-key"></i>Занято</span>
+            <span id="course-key" hidden>➤ Курс</span>
+            <span id="tide-period"></span>
+            <button id="edit-tick" aria-controls="rows">К приказу</button>
+            <button id="zoom" aria-pressed="false" aria-label="Увеличить карту" aria-controls="map">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg>
+            </button>
+            <span id="pan" hidden>Сдвигайте карту влево и вправо</span>
+          </div>
+          <div class="fleet" id="fleet" hidden role="group" aria-label="Прогноз по лодкам"></div>
+          <div class="relays" id="relays" hidden role="group" aria-label="Передачи писем"></div>
+          <div class="course">
+            <div id="course-note" role="status"></div>
+            <div class="course-buttons">
+              <button id="map-run" class="primary">Пуск</button>
+              <button id="wait">Ждать</button>
+              <button id="undo" aria-label="Отменить" title="Отменить">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6m-6-6h11q7 0 7 8"/></svg>
+                <span>Отменить</span>
+              </button>
+              <button id="redo" aria-label="Вернуть отменённый ход" title="Вернуть отменённый ход">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6m6-6H10q-7 0-7 8"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="departures" id="departures" role="group" aria-label="Куда отправить лодку · такт прибытия" hidden></div>
+          <div id="pilot">
+            <button id="pilot-toggle" aria-expanded="false" aria-controls="pilot-panel">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M6 18l4-8 8-4-4 8zM10 10l4 4"/></svg>
+              Штурман <span>Выходы и время прибытия</span>
+            </button>
+            <section id="pilot-panel" aria-label="Штурман" hidden>
+              <strong id="pilot-title"></strong>
+              <p id="pilot-note"></p>
+              <div id="pilot-routes"></div>
+            </section>
+          </div>
+          <label class="timeline" id="timeline">
+            <span>Прогноз</span>
+            <span class="signal-track">
+              <span id="course-band" class="signal-band" aria-hidden="true"></span>
+              <input id="seek" aria-label="Такт прогноза" type="range" min="0" step="1" value="0"/>
+            </span>
+            <span id="seek-time"></span>
+          </label>
+          <button id="show-orders" aria-controls="order-panel" aria-expanded="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 5v15m6-15v15"/></svg>
+            График флота
+          </button>
+          <div id="order-panel" hidden>
+            <div id="all-orders" class="order-grid" role="group" aria-label="График флота"></div>
+            <div class="radio-edit">
+              <label for="grid-command" id="grid-caption"></label>
+              <select id="grid-command"></select>
+              <button id="erase-order" title="Убрать приказ">Убрать</button>
+            </div>
+            <p class="order-key">— постой · ⋯ в пути · ✓ доставлено · ! сбой</p>
+          </div>
+          <details id="passages">
+            <summary>Окна прилива и движение лодок</summary>
+            <label for="channel">Пролив</label>
+            <select id="channel"></select>
+            <div class="lane-view"></div>
+            <div id="windows" class="sailing-times" role="group" aria-label="Такты отправления"></div>
+            <p class="window-note" id="window-note" role="status"></p>
+            <p class="window-explain">Стрелка с числом показывает прибытие по приливу. Буква указывает лодку в проливе. Галочка отмечает доступный выход. Выбор такта не меняет приказы.</p>
+            <h3>Лодки на текущем такте</h3>
+            <ul id="positions"></ul>
+            <h3>Проходы между портами</h3>
+            <ul id="routes"></ul>
+          </details>
+        </section>
+        <div class="right-deck">
+        <section class="editor" id="planner" tabindex="-1" aria-labelledby="planner-title">
+          <div class="editor-heading">
+            <h2 id="planner-title">Расписание</h2>
+            <button id="hint" aria-expanded="false" aria-controls="advice">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9zm0 3h6m-5 2h4M12 17v-6L9 8m3 3 3-3"/></svg>
+              Подсказка
+            </button>
+          </div>
+          <div class="hints" hidden id="hints">
+            <p id="advice"></p>
+            <p id="focus-clue"></p>
+            <p id="why-clue" hidden></p>
+            <p id="move-clue" hidden></p>
+            <button id="more-clue"></button>
+          </div>
+          <div id="boats" class="boats" role="group" aria-label="Выбор лодки"></div>
+          <div class="letter">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15H2zM2 5l10 9L22 5M2 20l7-8m13 8-7-8"/></svg>
+            <div><p id="mission"></p><p id="start-windows"></p></div>
+          </div>
+          <div class="awards" role="group" aria-label="Награды за рейс">
+            <button id="award-fastest" aria-expanded="false" aria-controls="goal-panel">
+              <svg class="emblem" viewBox="0 0 40 40" aria-hidden="true">
+                <circle class="seal" cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="15" stroke-dasharray="1.3 3.4"/>
+                <path d="M12 22a9 9 0 1 0 5-9m1-3h6m-3 0v3m0 4v5l4 2M9 16h6m-7 3h5"/>
+              </svg>
+              <span>Экспресс<small></small></span>
+            </button>
+            <button id="award-fewest" aria-expanded="false" aria-controls="goal-panel">
+              <svg class="emblem" viewBox="0 0 40 40" aria-hidden="true">
+                <circle class="seal" cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="15" stroke-dasharray="1.3 3.4"/>
+                <path d="m28 11-5 12-12 5 5-12zM16 16l7 7M20 8v2m0 20v2M8 20h2m20 0h2"/>
+              </svg>
+              <span>Точный курс<small></small></span>
+            </button>
+          </div>
+          <div id="goal-panel" hidden>
+            <p id="goal-rule"></p>
+            <p id="personal"></p>
+            <ul id="record-route" hidden></ul>
+            <div id="goal-actions">
+              <button id="coach">Подсказать ход</button>
+              <button id="show-best" aria-controls="record-route" aria-expanded="false">Ваш маршрут</button>
+            </div>
+            <p id="goal-tip" role="status" hidden></p>
+          </div>
+          <div id="rows"></div>
+          <div class="actions">
+            <button class="primary" id="run">Пуск</button>
+            <button id="step">Шаг</button><button id="rewind">В начало</button>
+            <button id="speed" title="Скорость воспроизведения">1×</button>
+          </div>
+          <div id="result" role="status" aria-live="polite" tabindex="-1"></div>
+          <button id="review" hidden aria-haspopup="dialog" aria-controls="bridge">Разбор рейса</button>
+          <button id="stamp-receipt" hidden aria-haspopup="dialog" aria-controls="album"></button>
+          <button id="race-next" hidden></button>
+          <div id="result-actions" class="result-actions" hidden>
+            <button type="button" id="next-contract" class="primary" hidden>Следующий контракт</button>
+            <button type="button" id="trip-finish" class="primary" aria-haspopup="dialog" hidden>Итоги экспедиции</button>
+            <button type="button" id="retry-goal" hidden>К цели экспедиции</button>
+            <button type="button" id="review-error" aria-describedby="result" hidden>К такту ошибки</button>
+          </div>
+        </section>
+          <nav class="deck-links plan-links" aria-label="Из расписания">
+            <a href="#title">Задание</a><a href="#chart-panel">К карте</a>
+            <button id="plan-bridge" aria-haspopup="dialog" aria-controls="bridge">На мостик</button>
+          </nav>
+          <section id="phone-voyages" aria-labelledby="phone-voyages-title" tabindex="-1" hidden>
+            <div class="editor-heading">
+              <h2 id="phone-voyages-title">Все рейсы</h2>
+              <a href="#title">К заданию ↑</a>
+            </div>
+            <div id="voyage-catalog"></div>
+            <div id="voyage-extras"></div>
+          </section>
+          <button id="beacon-open" aria-haspopup="dialog" aria-controls="storm-room">
+            <svg viewBox="0 0 246 126" aria-hidden="true">
+              <defs>
+                <linearGradient id="night-sky" x2="0" y2="1">
+                  <stop stop-color="#17233f"/><stop offset=".45" stop-color="#41517c"/>
+                  <stop offset=".68" stop-color="#da8578"/><stop offset="1" stop-color="#1c5574"/>
+                </linearGradient>
+                <linearGradient id="night-fade">
+                  <stop stop-color="#142941"/><stop offset="1" stop-color="#142941" stop-opacity="0"/>
+                </linearGradient>
+                <radialGradient id="night-light">
+                  <stop stop-color="#fffde1"/><stop offset=".25" stop-color="#ffdd76" stop-opacity=".7"/>
+                  <stop offset="1" stop-color="#ffba42" stop-opacity="0"/>
+                </radialGradient>
+                <path id="night-star" d="M0 -4 1 -1 4 0 1 1 0 4 -1 1 -4 0 -1 -1Z"/>
+              </defs>
+              <path fill="url(#night-sky)" d="M0 0h246v126H0Z"/>
+              <path fill="#fff1be" d="M105 12a14 14 0 1 0 18 18 16 16 0 0 1-18-18Z"/>
+              <g fill="#ffefaf">
+                <use href="#night-star" x="141" y="21"/><use href="#night-star" x="216" y="10"/>
+                <use href="#night-star" x="70" y="37"/><use href="#night-star" x="114" y="49"/>
+                <path d="M132 42h2v2h-2zM81 16h2v2h-2zM61 22h1v1h-1zM229 24h1v1h-1zM198 15h1v1h-1zM151 6h1v1h-1z"/>
+              </g>
+              <path fill="#ffbd92" d="M34 61h50l-28-3-6-2ZM94 69h64l-26-4-12 2-10-1ZM225 59h21v-8Z"/>
+              <path fill="#535875" d="m2 87 47-20 26 9 19-4 25 9 22-6 40 16H4Z"/>
+              <path fill="#203b5a" d="m24 91 24-12 20 1 17-5 25 11 10-2 33 7Z"/>
+              <path fill="#246077" d="M0 91h246v35H0Z"/>
+              <path fill="#56b5b1" d="M55 91h119l-31 4h-28l12 2-60 3Zm19 17 85-6-13 5-31 1-3 4-55 5Z"/>
+              <path stroke="#ffd58a" fill="none" d="M91 91h65m-51 3h18m-9 3h18m-19 5h27m-46 6h26m-18 6h11"/>
+              <path fill="#203049" d="m122 111 15-17 16-4 7-11 30-4 18 7 22-19 16 5v58H121Z"/>
+              <path fill="#676278" d="m122 111 15-17 19-4-7 11 18-6-7 11Zm61-34 16 11 14-6 16-19 7 4-12 1-4 12-6 8-14 6Z"/>
+              <path fill="#fbdca3" d="m164 82 6-43h16l6 43-12 4Z"/>
+              <path fill="#c64b3a" d="m169 48 18-3 1 8-21 4zm-2 17 22-5 1 8-25 6Z"/>
+              <path fill="#5f3a49" opacity=".6" d="m179 40 2 46 11-4-6-42Z"/>
+              <path fill="#15233a" d="M165 38h26l-3 5h-20zm3-10 9-7v-4h2v4l10 7v10h-21zm8 56v-6a3 3 0 0 1 6 0v6z"/>
+              <g class="beacon-ray">
+                <path fill="#ffeb9d" opacity=".47" d="M178 33 40 23v35Zm6-2 62-12v22Z"/>
+                <circle cx="178" cy="33" r="32" fill="url(#night-light)"/>
+              </g>
+              <path fill="#fff4a5" d="M170 30h5v7h-5zm7 0h5v7h-5zm7 0h3v7h-3z"/>
+              <path fill="#182a3f" d="m144 92 9-4 3-11 4 3 2 8 16 5 12-6 3-6 8 1 13 6 13-3 9-4 10 3v42H72l20-4-8-3 48-2Z"/>
+              <path fill="#112a3b" d="m217 84 3-15 6 2-7-9 4 1-6-8-3 9 2-1-6 11 5-3-5 13Zm18-11 2-11 6 2-6-8 3 1-6-12-4 12 3-2-7 12 6-4-4 12Z"/>
+              <path fill="#83d9cd" d="M79 116q17-8 36-5t35-1q-10 6-30 4t-41 2Zm56 6 39-4-16 5Z"/>
+              <path fill="url(#night-fade)" d="M0 0h108v126H0Z"/>
+            </svg>
+            <span><small>Доставка по сигналу</small><strong>Огни маяков</strong>
+              <span class="beacon-count">Зажжено <b id="beacon-total"></b><span aria-hidden="true">⟶</span></span>
+            </span>
+          </button>
+        </div>
+      </div>
+      <footer>
+        <span id="atlas"></span><span id="series-footer"></span><span id="save-state" role="status"></span>
+      </footer>
+      <dialog id="soundings" aria-labelledby="sound-caption">
+        <header class="sound-heading">
+          <div><small id="sound-label"></small><h2 id="sound-caption">Лоцман</h2></div>
+          <button id="sound-undo" aria-label="Отменить последний приказ" title="Отменить последний приказ">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-6 6 6 6m-6-6h11q7 0 7 8"/></svg>
+          </button>
+          <button id="sound-close" aria-label="Закрыть Лоцмана">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+          </button>
+        </header>
+        <div class="sound-layout">
+          <section class="sound-water" aria-label="Выбор хода">
+            <div id="sound-fleet" role="group" aria-label="Лодка"></div>
+            <div id="sound-map"></div>
+            <div class="sound-strip">
+              <button id="sound-prev" aria-label="На такт назад">‹</button>
+              <strong id="sound-time"></strong>
+              <input id="sound-seek" type="range" min="0" aria-label="Такт выхода"/>
+              <button id="sound-next" aria-label="На такт вперёд">›</button>
+            </div>
+          </section>
+          <section class="sound-sheet" aria-labelledby="sound-course">
+            <small id="sound-goal"></small>
+            <h3 id="sound-course"></h3>
+            <div id="sound-options" role="group" aria-label="Сравнить варианты"></div>
+            <div id="sound-info" role="status">
+              <strong id="sound-summary"></strong>
+              <p id="sound-reason"></p>
+            </div>
+            <div class="sound-actions">
+              <button class="primary" id="sound-apply"></button>
+              <button id="sound-run">Пуск</button>
+            </div>
+            <p id="sound-alert" role="alert" hidden></p>
+            <details id="sound-help">
+              <summary>Как считаются варианты</summary>
+              <p>Лоцман считает расписания, при которых весь флот успеет в срок. Учитывает все прошлые такты и уже заданные приказы других лодок на этом такте. Пустые клетки других лодок и будущие такты можно менять.</p>
+              <p>Лучшее время и минимум переходов считаются отдельно от начала рейса. Иногда для них нужны разные маршруты. Марки и вымпелы в расчёт не входят.</p>
+              <p>Выберите выход на карте или в списке. Подтверждение меняет один приказ и открывает следующий выбор. Поздние приказы останутся на месте. Штамп выдаётся только за завершённый рейс.</p>
+            </details>
+          </section>
+        </div>
+      </dialog>
+      <dialog id="chartbook" aria-labelledby="chartbook-title">
+        <header class="book-top">
+          <div>
+            <span id="book-count"></span>
+            <h2 id="chartbook-title">Карта глав</h2>
+          </div>
+          <button id="book-continue">Без штампа →</button>
+          <button id="chartbook-close" aria-label="Закрыть карту глав">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+          </button>
+        </header>
+        <div id="book-route">
+          <button id="book-prev" aria-label="Предыдущая глава">‹</button>
+          <select id="book-chapter" aria-label="Выбрать главу"></select>
+          <button id="book-next" aria-label="Следующая глава">›</button>
+        </div>
+        <div id="book-layout">
+          <section id="book-panel" aria-label="Путь по главе">
+            <div class="book-strip"><strong id="book-coast"></strong><span id="book-finished"></span></div>
+            <div id="book-chart">
+              <div id="book-land" aria-hidden="true"></div>
+              <div id="book-islands" role="group" aria-label="Острова главы"></div>
+            </div>
+            <div id="book-replay" hidden>
+              <div id="book-map"></div>
+              <div class="book-bar">
+                <button id="book-play" class="primary">Пуск</button>
+                <input type="range" id="book-seek" min="0" step="1" aria-label="Такт повтора">
+                <span id="book-time"></span>
+                <button id="book-end">К островам</button>
+              </div>
+            </div>
+            <div id="book-dock">
+              <span id="book-status"></span>
+              <h3 id="book-title"></h3>
+              <p id="book-note"></p>
+              <div class="book-bar">
+                <button class="primary" id="book-start">Открыть рейс</button>
+                <button id="book-fast" hidden>Быстрый рейс</button>
+                <button id="book-short" hidden>Меньше переходов</button>
+              </div>
+            </div>
+          </section>
+          <div id="book-index" role="group" aria-label="Контракты главы"></div>
+        </div>
+      </dialog>
+      <dialog id="storm-room" aria-labelledby="storm-title">
+        <div id="storm-body">
+          <header class="watch-head">
+            <div>
+              <span class="watch-cap" id="storm-series"></span>
+              <h2 id="storm-title">Штормовая вахта</h2>
+            </div>
+            <div id="storm-meter" aria-label="Зажжено огней"><span id="storm-score"></span> <span id="storm-unit">огней</span></div>
+            <div id="storm-mix"></div>
+            <button id="storm-close" aria-label="Закрыть вахту" title="В кампанию">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+            </button>
+          </header>
+          <div class="watch-route">
+            <select id="storm-picker" aria-label="Выбрать штормовой рейс"></select>
+            <div id="storm-lights" role="group" aria-label="Рейсы в этой серии"></div>
+          </div>
+          <section class="storm-sea" aria-label="Карта рейса">
+            <div class="storm-time"><strong id="storm-time"></strong><span id="storm-phase"></span>
+              <button id="storm-zoom" aria-label="Увеличить карту" aria-pressed="false">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg>
+              </button>
+            </div>
+            <div id="watch-crews"></div>
+            <div id="storm-map"></div>
+            <div class="signal-track">
+              <div id="beacon-band" class="signal-band" aria-hidden="true"></div>
+              <input id="storm-seek" aria-label="Такт прогноза" type="range" min="0" step="1" value="0"/>
+            </div>
+            <div class="watch-actions">
+              <div class="storm-controls">
+                <button id="storm-run" class="primary">Пуск</button>
+                <button id="storm-step">Шаг</button>
+                <button id="storm-back">В начало</button>
+                <button id="storm-sounding" aria-controls="soundings" aria-haspopup="dialog" aria-label="Лоцман" title="Сравнить ходы с Лоцманом"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v8m0 6v8M1 12h8m6 0h8M4 4l6 6m4 4 6 6M4 20l6-6m4-4 6-6" stroke-linecap="round"/></svg><span>Лоцман</span></button>
+                <button id="storm-speed" aria-label="Скорость рейса">1×</button>
+              </div>
+              <div class="departures" id="storm-departures" role="group" aria-label="Куда отправить лодку · такт прибытия" hidden></div>
+              <div class="storm-report">
+                <div id="storm-result" role="status" tabindex="-1"></div>
+                <button id="storm-next" hidden>Следующий рейс</button>
+                <button id="storm-fix" hidden>К приказу</button>
+              </div>
+            </div>
+            <button id="storm-record" type="button" hidden aria-pressed="false">
+              <svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none">
+                <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="2" stroke-dasharray="2 1"/>
+                <circle cx="18" cy="18" r="13" stroke="currentColor"/>
+                <path d="M12 12h12v10H12zM12 12l6 6 6-6M3 26q5-4 10 0t10 0 10 0" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+              <span><strong>Первая победа</strong><small></small></span><b>Смотреть</b>
+            </button>
+            <details id="storm-tides">
+              <summary>Окна прилива и движение лодок</summary>
+              <label for="storm-channel">Пролив</label>
+              <select id="storm-channel"></select>
+              <div class="lane-view"></div>
+              <div id="storm-windows" class="sailing-times" role="group" aria-label="Такты отправления"></div>
+              <p class="window-note" id="storm-window-note" role="status"></p>
+              <p class="window-explain">Стрелка с числом показывает прибытие по приливу. Буква указывает лодку в проливе. Галочка отмечает доступный выход. Выбор такта не меняет приказы.</p>
+            </details>
+          </section>
+          <section class="storm-plan" aria-label="Маршрут">
+            <div id="storm-notice">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V3l15 2-5 5 5 5-15-2"/></svg>
+              <div><strong id="storm-pass"></strong><p id="storm-cause"></p></div>
+            </div>
+            <div id="desk-crews"><div id="storm-fleet" role="group" aria-label="Выбрать лодку"></div></div>
+            <div class="relays" id="storm-relays" hidden role="group" aria-label="Передачи писем"></div>
+            <div id="storm-guide">
+              <button id="storm-tip" aria-expanded="false" aria-controls="storm-hint">Подсказка</button>
+              <button id="storm-wait">Ждать</button>
+              <button id="storm-undo" aria-label="Отменить" title="Отменить">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6m-6-6h11q7 0 7 8"/></svg>
+              </button>
+              <button id="storm-redo" aria-label="Вернуть отменённый ход" title="Вернуть">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6m6-6H10q-7 0-7 8"/></svg>
+              </button>
+            </div>
+            <div id="storm-hint" hidden>
+              <p id="storm-advice"></p>
+              <button id="storm-help">Показать ход</button>
+            </div>
+            <label for="storm-command" id="storm-caption"></label>
+            <select id="storm-command"></select>
+            <div id="storm-orders" class="order-grid" role="group" aria-label="Приказы по тактам"></div>
+            <p id="storm-save" role="status"></p>
+          </section>
+        </div>
+      </dialog>
+      <dialog id="bridge" aria-labelledby="bridge-title">
+        <div id="bridge-body">
+          <header id="bridge-head">
+            <div>
+              <small id="bridge-number"></small>
+              <h2 id="bridge-title"></h2>
+            </div>
+            <div id="bridge-mix"></div>
+            <button id="bridge-close" aria-label="Закрыть мостик" title="Закрыть мостик">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+            </button>
+          </header>
+          <div id="bridge-chart">
+            <div id="bridge-water"></div>
+            <div id="bridge-zoom"></div>
+            <div id="bridge-seek"></div>
+            <div id="review-bar" hidden>
+              <button id="review-prev" aria-label="Предыдущий такт">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+              </button>
+              <input id="review-seek" type="range" aria-label="Такт разбора" min="0" step="1"/>
+              <output for="review-seek" id="review-time"></output>
+              <button id="review-next" aria-label="Следующий такт">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+          <section id="helm" aria-label="Управление рейсом">
+            <div id="bridge-orders">
+              <h3>Флот</h3>
+              <p id="bridge-brief"></p>
+              <div id="bridge-fleet" class="fleet" role="group" aria-label="Выберите лодку"></div>
+              <div id="bridge-relays"></div>
+              <div id="bridge-plot"></div>
+              <div id="bridge-play">
+                <button id="bridge-back" aria-label="В начало" title="В начало">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 8 12l11 7z"/></svg>
+                </button>
+                <button id="bridge-step">Шаг</button>
+                <button id="bridge-speed" title="Скорость воспроизведения">1×</button>
+              </div>
+              <div id="bridge-result" hidden>
+                <strong id="bridge-score"></strong>
+                <button id="bridge-review">Разбор рейса</button>
+                <button id="bridge-continue" class="primary"></button>
+                <button id="bridge-restart">В начало</button>
+              </div>
+              <div id="bridge-departures"></div>
+              <div id="bridge-pilot"></div>
+              <div id="bridge-passages"></div>
+              <button id="bridge-plan">К расписанию</button>
+              <p id="bridge-alert" role="status"></p>
+            </div>
+            <div id="review-report" hidden>
+              <h3>Разбор рейса</h3>
+              <p id="review-summary"></p>
+              <div id="review-events" aria-live="polite"></div>
+              <section id="review-problem" hidden>
+                <strong id="review-title"></strong>
+                <p id="review-reason"></p>
+                <details id="review-clue">
+                  <summary>Как исправить</summary>
+                  <p id="review-advice"></p>
+                  <button id="review-edit" class="primary"></button>
+                </details>
+              </section>
+              <button id="review-return">К итогу</button>
+            </div>
+          </section>
+        </div>
+      </dialog>
+      <dialog id="album" aria-labelledby="album-name">
+        <div class="album-head">
+          <h2 id="album-name">Почта маяков</h2>
+          <b id="album-score"></b>
+          <button id="album-close" aria-label="Закрыть альбом">×</button>
+        </div>
+        <div id="album-pages">
+          <section id="folio" aria-label="Коллекция марок">
+            <h3>Почтовые марки</h3>
+            <p>Зайдите в порт в указанный такт и завершите рейс. За каждое письмо вы получите одну марку.</p>
+            <div id="stamp-box" role="group" aria-label="Выбрать марку"></div>
+            <p id="album-key">8 побережий · по три письма в каждой серии</p>
+          </section>
+          <section id="dispatch" aria-label="Письмо с побережья">
+            <div class="print-line">
+              <button id="stamp-prev" aria-label="Предыдущая марка">←</button>
+              <div id="print"></div>
+              <button id="stamp-next" aria-label="Следующая марка">→</button>
+            </div>
+            <div id="dispatch-sheet" aria-live="polite">
+              <strong id="print-coast"></strong><h3 id="print-title"></h3>
+              <p id="print-text"></p>
+              <p id="print-rule"></p>
+              <p id="print-status"></p>
+            </div>
+            <button class="primary" id="sail"></button>
+            <button id="unread" hidden>К следующему письму</button>
+          </section>
+        </div>
+      </dialog>
+      <dialog id="radio-room" aria-labelledby="radio-label">
+        <div class="radio-mast">
+          <h2 id="radio-label"><span>Радиограммы <b>SOS</b></span><span hidden>Капитанская <b>смена</b></span></h2>
+          <span id="rescued"></span>
+          <button id="radio-close" aria-label="Вернуться в кампанию">×</button>
+        </div>
+        <div id="radio-inside">
+          <div class="radio-nav">
+            <button id="radio-prev" aria-label="Предыдущая радиограмма">←</button>
+            <select id="radio-list" aria-label="Номер и название радиограммы"></select>
+            <button id="radio-forward" aria-label="Следующая радиограмма">→</button>
+          </div>
+          <div class="radio-layout">
+            <div class="radio-deck">
+              <section class="telegram">
+                <div>
+                  <b id="radio-series"></b>
+                  <p id="radio-letter"></p>
+                </div>
+                <svg id="shift-clock" viewBox="0 0 154 116" aria-hidden="true">
+                  <path d="m26 94 105 1 7 8H17Z" fill="#874427" opacity=".23"/>
+                  <g transform="rotate(-9 65 58)">
+                    <rect x="8" y="21" width="101" height="73" rx="5" fill="#ae5039"/>
+                    <rect x="12" y="18" width="99" height="71" rx="4" fill="#fff9dc" stroke="#c28a55" stroke-width="2"/>
+                    <path d="m14 23 46 36 48-36" fill="#f9cc80" stroke="#bd753b" stroke-width="2"/>
+                    <circle cx="59" cy="54" r="12" fill="#bd462a"/><path d="m53 53 5 5 7-9" stroke="#fff5bd" fill="none" stroke-width="3"/>
+                  </g>
+                  <g transform="translate(101 61)">
+                    <circle cy="-37" r="10" fill="none" stroke="#8e4b30" stroke-width="5"/>
+                    <circle r="39" cy="3" fill="#803f28"/><circle r="37" fill="#fcc766" stroke="#ad632a" stroke-width="3"/>
+                    <circle r="30" fill="#113e4b"/><circle r="26" fill="none" stroke="#ffe19c" stroke-width="3" stroke-dasharray="2 11.61"/>
+                    <g id="shift-hand" stroke="#fff0c9" stroke-width="4" stroke-linecap="round"><path d="M0 0v-19"/></g>
+                    <path d="M0 0l12 5" stroke="#ffb452" stroke-width="5" stroke-linecap="round"/>
+                    <circle r="4" fill="#ef7643" stroke="#ffdc86"/>
+                  </g>
+                </svg>
+                <svg id="wireless" viewBox="0 0 150 116" aria-hidden="true">
+                  <path fill="#735435" opacity=".2" d="M18 103q51-13 128-2l-43 9H28Z"/>
+                  <g stroke="#253f41" stroke-width="2.5" stroke-linejoin="round">
+                    <path d="M42 48 21 9" stroke-width="4"/><circle cx="20" cy="8" r="3" fill="#b73b20"/>
+                    <path d="M69 48V30q0-6 6-6h33q6 0 6 6v18h-5V30H74v18Z" fill="#ad764d"/>
+                    <path fill="#6e3c2f" d="M26 88V55l17-15 81-1 13 9v42l-16 10-93-2Z"/>
+                    <path fill="#faad5e" d="M26 53l16-14 81-1 13 7-15 9Z"/>
+                    <rect x="25" y="49" width="99" height="52" rx="7" fill="#c95330"/>
+                    <rect x="30" y="54" width="89" height="42" rx="4" fill="#ffdb97"/>
+                    <path stroke-width="3.5" d="M38 65h33M38 71h33M38 77h33M38 83h33" stroke-linecap="round"/>
+                    <path fill="#19474b" d="M81 61h32v11H81Z"/>
+                    <path d="M85 68h24m-20-4v4m6-4v4m6-4v4m6-4v4" stroke="#f8d077" stroke-width="1.4"/>
+                    <path d="M101 62v10" stroke="#f47a44"/>
+                    <circle cx="88" cy="84" r="6" fill="#4c7771"/><circle cx="106" cy="84" r="6" fill="#4c7771"/>
+                    <path d="M88 84v-5m18 5 3-4" stroke="#fbf2c8" stroke-width="1.6"/>
+                  </g>
+                  <g fill="none" stroke="#b13f23" stroke-width="3" stroke-linecap="round">
+                    <path d="M12 14q-5-6 0-12M29 3q5 5 0 11"/><path d="M36 2q6 6 0 16M6 2q-6 7 0 16"/>
+                  </g>
+                  <path fill="none" d="M7 41q11-20 19 0T45 43l3-6q8-9 11 5" stroke="#264446" stroke-width="2"/>
+                </svg>
+              </section>
+              <div class="radio-chart">
+                <div><b id="radio-time"></b><span id="radio-weather"></span></div>
+                <div id="radio-map"></div>
+                <button id="radio-follow" hidden>Пауза</button>
+              </div>
+              <div id="radio-missions"></div>
+            </div>
+            <div class="radio-desk">
+              <h3 id="shift-title" hidden>Верните время отправления</h3>
+              <p id="shift-rule" class="radio-rule" hidden>Укажите такт на каждой карточке. Если две карточки одной лодки претендуют на один такт, они обменяются местами.</p>
+              <h3 id="sos-title">Исправьте один приказ</h3>
+              <p id="sos-rule" class="radio-rule">Выберите ячейку и измените порт или назначьте постой. Новая правка заменит предыдущую.</p>
+              <div id="shift-cards" hidden></div>
+              <div id="radio-orders" class="order-grid" role="group" aria-label="Переданное расписание"></div>
+              <div class="radio-edit">
+                <button id="shift-undo" hidden>Отменить</button>
+                <label for="radio-command" id="radio-caption"></label>
+                <select id="radio-command"></select>
+                <button id="radio-reset">Сброс</button>
+              </div>
+              <p id="radio-change"></p>
+              <div class="radio-actions">
+                <button id="radio-run" class="primary">Проверить</button>
+                <button id="radio-tip">Подсказка</button>
+              </div>
+              <div id="radio-feedback" role="status"></div>
+              <button id="radio-next" hidden>Дальше</button>
+            </div>
+          </div>
+        </div>
+      </dialog>
+      <dialog id="logbook" aria-labelledby="log-title">
+        <div class="log-head">
+          <h2 id="log-title">Почтовый атлас</h2>
+          <span id="stamp-count" aria-label="Доставлено"></span>
+          <button id="close-log" aria-label="Закрыть атлас">×</button>
+        </div>
+        <div class="log-tabs">
+          <button id="catalog" aria-pressed="true">Контракты</button>
+          <button id="school" aria-pressed="false">Школа штурмана</button>
+          <button id="trips" aria-pressed="false">Экспедиции</button>
+          <button id="unison" aria-pressed="false">В один такт</button>
+          <button id="shift-open" aria-haspopup="dialog" aria-controls="radio-room">Капитанская смена</button>
+        </div>
+        <section id="race-page" hidden aria-label="В один такт">
+          <div class="race-hero">
+            <svg viewBox="0 0 236 132" aria-hidden="true">
+              <path d="M0 102Q44 73 95 94T206 88L236 80V132H0Z" fill="#2e8c91"/>
+              <path d="M0 116Q59 89 120 110T236 95V132H0Z" fill="#14616e"/>
+              <path d="M23 121l14-3m6-2 18-3m99 5 24-4m8-2 11-2M18 76h17m147-7h36" stroke="#afebe0" opacity=".6" stroke-width="2" stroke-linecap="round"/>
+              <g fill="none" stroke="#f3be69" stroke-width="4"><circle cx="119" cy="19" r="11"/><path d="M112 23h14m-7-1v9M81 42l-7-7m-5 4 10-10"/></g>
+              <circle cx="119" cy="72" r="47" fill="#ad5732" stroke="#eb9d54" stroke-width="2"/>
+              <circle cx="119" cy="69" r="46" fill="#134653" stroke="#ffda8f" stroke-width="4"/>
+              <circle cx="119" cy="69" r="40" fill="#fff2cd" stroke="#e5a353" stroke-width="2"/>
+              <circle cx="119" cy="69" r="34" fill="none" stroke="#275861" stroke-width="5" stroke-dasharray="1.6 7.3"/>
+              <path d="M119 45v24l16 10" stroke="#143c46" stroke-width="5" fill="none" stroke-linecap="round"/>
+              <path class="race-hand" d="M114 76l22-32" stroke="#c04326" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="119" cy="69" r="4" fill="#e4763b" stroke="#953b25"/>
+              <g transform="translate(45 88)">
+                <path d="M0-47v57m-23 0 16-40" stroke="#193941" stroke-width="3"/>
+                <path d="M-3-38Q-26-16-25 0l22-3Zm6 2V1l24-2Z" fill="#fff2c9"/>
+                <path d="M0-48l-25 6 25 6M3-19 16-2 8 0Z" fill="#f37848"/>
+                <path d="M-30 3Q-6 7 33 1l-10 15h-44z" fill="#cf5836" stroke="#163e4b" stroke-width="2"/>
+                <path d="M-27 5Q-2 10 30 3" fill="none" stroke="#ffc978" stroke-width="3"/>
+              </g>
+              <g transform="translate(193 93) scale(-.9 .9)">
+                <path d="M0-47v57m-23 0 16-40" stroke="#193941" stroke-width="3"/>
+                <path d="M-3-38Q-26-16-25 0l22-3Zm6 2V1l24-2Z" fill="#fff2c9"/>
+                <path d="M0-48h-25v12H0M3-19 16-2 8 0Z" fill="#ffbf54"/>
+                <path d="M-30 3Q-6 7 33 1l-10 15h-44z" fill="#eca444" stroke="#163e4b" stroke-width="2"/>
+                <path d="M-27 5Q-2 10 30 3" fill="none" stroke="#ffecac" stroke-width="3"/>
+              </g>
+              <path d="M8 104q11-5 22 0t22 0 22 0l8 1m72 4q11-5 22 0t22 0 22 0" stroke="#ffe7b6" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M12 33q8-2 13 5 2-7 12-11m140-2q8-2 12 5 3-7 12-9" fill="none" stroke="#fff1c9" stroke-width="2"/>
+            </svg>
+            <div><b id="race-score"></b><h3 id="race-series"></h3><p id="race-story"></p></div>
+          </div>
+          <div id="race-tabs" role="group" aria-label="Серия испытаний"></div>
+          <div id="race-cards"></div>
+        </section>
+        <section id="voyages" hidden aria-label="Выбор экспедиции">
+          <div class="trip-picker">
+            <button id="trip-prev" aria-label="Предыдущая экспедиция">←</button>
+            <select id="trip-select" aria-label="Экспедиция"></select>
+            <button id="trip-next" aria-label="Следующая экспедиция">→</button>
+          </div>
+          <div class="trip-page">
+            <div id="trip-view" aria-hidden="true"></div>
+            <div class="trip-story">
+              <strong id="trip-count"></strong>
+              <span id="trip-info"></span>
+              <p id="trip-intro"></p>
+            </div>
+            <div id="stops"></div>
+          </div>
+        </section>
+        <div id="filters">
+          <input type="search" id="lookup" maxlength="88" aria-label="Номер, название, глава или порт" placeholder="№, название, глава или порт"/>
+          <select id="filter" aria-label="Тип задания или сложность">
+            <option value="">Все задания</option>
+            <optgroup label="Рекорды">
+              <option value="split">Разные рейсы</option>
+              <option value="both">Обе награды</option>
+              <option value="need-fastest">Нет «Экспресса»</option>
+              <option value="need-fewest">Нет «Точного курса»</option>
+            </optgroup>
+            <option value="1">Одна лодка</option><option value="2">Две лодки</option><option value="3">Три лодки</option>
+            <option value="relay">Пересадка</option>
+            <option value="tier1">Сложность 1</option><option value="tier2">Сложность 2</option>
+            <option value="tier3">Сложность 3</option><option value="tier4">Сложность 4</option>
+            <option value="tier5">Сложность 5</option>
+          </select>
+          <label><input id="pending" type="checkbox"/> Без штампа</label>
+        </div>
+        <div id="award-summary"><span id="fast-count"></span><span id="short-count"></span></div>
+        <div id="lesson-note" hidden>
+          <strong id="lesson-count"></strong>
+          <p>Освойте навигацию от первого выхода до пересадки. Каждый урок приносит штамп в кампании.</p>
+        </div>
+        <div id="matches"></div>
+        <div id="empty-log" hidden><p role="status">Таких контрактов нет</p><button id="reset-filter">Сбросить фильтры</button></div>
+        <div id="log-pages">
+          <button id="back-page" aria-label="Предыдущая страница">←</button>
+          <span id="range" role="status"></span>
+          <button id="forward-page" aria-label="Следующая страница">→</button>
+        </div>
+      </dialog>
+    </main>
+    <template id="fairway-view">
+      <div class="lookout" aria-hidden="true">
+        <svg class="west" viewBox="0 0 120 78">
+          <path fill="#fff3d1" d="M2 21h12q2-7 11-5 7-12 19-1 10-1 12 5h12v2H2Z"/>
+          <path fill="#579294" d="M0 47V22l31 9 5-3 11 7 13-5 23 10 6-2 28 9Z"/>
+          <path fill="#33717b" d="M0 46V31l17 3 23-1 30 8 8-1 16 6Z"/>
+          <path fill="#133f50" d="M0 40l14-6 9 3 13-1 9 6-9 7-10 3-4 7H0Z"/>
+          <path fill="#bddab6" d="M0 41l14-7 8 3 12-1 10 5-15-2-10 2-7-2Z"/>
+          <path d="M3 37V26h12v11m2 0V24h10v13" fill="#fff3bc"/>
+          <path d="M0 27l7-7h5l6 7m-4-3 8-7 8 7" fill="#ba5232"/>
+          <path d="M5 30h3v4H5zm5 0h3v4h-3zm10-3h4v9h-4z" fill="#20515b"/>
+          <path d="M35 38V7m-6 11h13M5 53h43m-15 0v10m12-10v10" stroke="#63342e" stroke-width="2.5"/>
+          <path d="M35 7l16 4-16 4Z" fill="#cf462d"/>
+          <path d="M3 65h25m7 0h3m5 1h9m16-13h17m5 0h7m-21 7h30" stroke="#bef4d7" stroke-linecap="round" stroke-width="1.6"/>
+        </svg>
+        <svg class="east" viewBox="0 0 120 78">
+          <circle r="12" cx="54" cy="25" fill="#fffbce"/>
+          <path fill="#fff1c4" d="M4 27h14q4-6 11-3 7-10 18-1 8-1 12 5H4Zm71-12h21q7-6 10-3l5-4h9v8H75Z"/>
+          <path fill="#5b9096" d="M0 47l16-4 13 1 11-5 14 2 28-11 11 2 27-10v25Z"/>
+          <path d="M52 47h7m-17 3h24m-19 3h13m-18 4h23m-20 5h8m4 0h5m-11 5h5" stroke="#ffc978" stroke-width="2" stroke-linecap="round"/>
+          <path fill="#174552" d="M66 55l9-10 9-1 7-9 16 2 13-8v35l-14-3-9-6-10 3Z"/>
+          <path fill="#629378" d="M71 50l4-5 9-1 7-9 16 2 13-8v8l-7 4-15-3-10 10-9-1Z"/>
+          <path fill="#f9efc7" d="M90 38l3-21h8l3 21Z"/>
+          <path fill="#c24330" d="M92 23h10l1 6H91Zm-3-10 8-7 8 7Z"/>
+          <path d="M92 13h10v6H92Zm-2 6h14" stroke="#183744" stroke-width="1.8" fill="#ffdf7d"/>
+          <circle cx="97" cy="16" r="4" class="lamp"/>
+          <path d="M83 59h12m9 5h14M9 55h12m5 0h6m35 11h13" stroke="#b0e3d4" stroke-linecap="round" stroke-width="1.6"/>
+          <path d="M9 13q4-2 6 1 2-5 6-5M25 18q3-2 5 1 1-4 4-4" fill="none" stroke="#2e5e69" stroke-width="1.5"/>
+        </svg>
+        <span class="crossing-boat"></span>
+        <b></b><b></b>
+      </div>
+      <div class="lane-bulletin">
+        <span></span><button type="button" hidden></button>
+      </div>
+    </template>
+    <script type="module" src="/src/ui.ts"></script>
+  </body>
+</html>
