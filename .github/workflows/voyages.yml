@@ -51,6 +51,7 @@ jobs:
       - name: Test phone rotation and plot 1,104 voyages with the large port buttons
         run: |
           python -u qa/phone_smoke.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
+          python -u qa/watch_phone.py --dist "$SITE" --captures "$RUNNER_TEMP/screens"
           python -u qa/bridge_smoke.py --dist "$SITE"
       - name: Inspect tides, traffic and sound on every campaign channel
         run: python -u qa/tide_table_smoke.py --dist "$SITE" --all --captures "$RUNNER_TEMP/screens"

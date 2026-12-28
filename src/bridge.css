@@ -160,7 +160,8 @@ html:has(#bridge[open]) { overflow: hidden }
   #bridge-head { gap: 5px }
   #bridge-chart .charthead { padding: 6px 8px }
 }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px),
+       (orientation: landscape) and (max-height: 610px) and (min-width: 560px) and (max-width: 960px) {
   #bridge-body { grid-template-columns: minmax(0,1fr) clamp(224px,34vw,310px); gap: 5px }
   #bridge-head small, #bridge-chart .chartfoot, #bridge-orders h3, #bridge-brief { display: none }
   #bridge-title { font-size: 17px; margin: 0 }

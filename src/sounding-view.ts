@@ -31,6 +31,8 @@ function ways(n: number) {
 export function mountSounding(sound: Signal) {
   const room = document.getElementById("soundings") as HTMLDialogElement;
   const sea = get("map"), fleet = get("fleet"), list = get("options");
+  const sheet = list.parentElement!;
+  const help = get("help") as HTMLDetailsElement;
   const step = get("seek") as HTMLInputElement;
   const apply = get("apply") as HTMLButtonElement;
   let editor: Editor, level: Level, boat: string, at: number;
@@ -56,6 +58,7 @@ export function mountSounding(sound: Signal) {
     boat = cell.boat;
     at = cell.tick;
     paint(cell.destination);
+    sheet.scrollTop = 0;
   }
   function change(order?: Change) {
     if (!room.open) return;
@@ -75,7 +78,10 @@ export function mountSounding(sound: Signal) {
     const target = !apply.hidden && !apply.disabled ? apply :
       !get("run").hidden ? get("run") : list.querySelector("button") || step;
     target.focus({preventScroll:true});
-    target.scrollIntoView({block:"nearest", behavior:"instant"});
+    // On phones the action is pinned inside a scrolling forecast. Scrolling
+    // to it again would hide the next boat's goal and departure choices.
+    if (room.scrollHeight > room.clientHeight)
+      target.scrollIntoView({block:"nearest", behavior:"instant"});
   }
 
   function paint(suggested?: string) {
@@ -156,7 +162,7 @@ export function mountSounding(sound: Signal) {
       get("info").toggleAttribute("data-risk", !best);
       summary.textContent = best ? ways(best.count) + " до победы" : "Нет пути к победе";
       reason.textContent = best ? "Лучший финиш — такт " + best.fastest + ". Минимум — " + crossingLabel(best.fewest) + "." :
-        (dest ? "Проход открыт, но после этого перехода" : "После ожидания") + " весь флот уже не успеет. Сравните другие ходы.";
+        (dest ? "Проход открыт, но с этим ходом" : "После ожидания") + " флот не успеет в срок.";
       apply.disabled = !best;
       apply.textContent = !best ? "Выберите другой ход" : dest ? (current && current !== dest ? "Заменить " : "Курс ") + action(dest) :
         current ? "Заменить на ожидание" : "Ждать один такт";
@@ -186,7 +192,14 @@ export function mountSounding(sound: Signal) {
   sea.onclick = e => {
     if (!(e.target instanceof Element)) return;
     const dest = e.target.closest("[data-port][data-open]")?.getAttribute("data-port");
-    if (dest) list.querySelector<HTMLButtonElement>('[data-port="' + dest + '"]')?.click();
+    if (dest) {
+      list.querySelector<HTMLButtonElement>('[data-port="' + dest + '"]')?.click();
+      sheet.scrollTop = 0;
+    }
+  };
+  help.ontoggle = () => {
+    if (help.open && sheet.scrollHeight > sheet.clientHeight)
+      help.scrollIntoView({block:"start", behavior:"instant"});
   };
   get("close").onclick = close;
   get("run").onclick = () => { close(); editor.launch(); };
@@ -209,7 +222,7 @@ export function mountSounding(sound: Signal) {
       return btn;
     }));
     get("label").textContent = (level.exact ? "Огни маяков" : editor.storm ? "Вахта" : editor.homeward ? "Обратная почта" : level.id) + " · " + level.title;
-    (get("help") as HTMLDetailsElement).open = false;
+    help.open = false;
     room.showModal();
     choose(editor.state().cell);
     room.scrollTop = 0;

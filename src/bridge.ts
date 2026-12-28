@@ -29,6 +29,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
   let report: Debrief | undefined;
   let fromPlanner = false;
   let opener = get("bridge-toggle");
+  const phone = window.matchMedia("(max-width: 960px)");
   let current: Level | undefined;
 
   // Only one chart, mixer and pilot can be active. Keep their nodes, handlers,
@@ -40,6 +41,27 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
     markers.set(node, marker);
     get(target).append(node);
   }
+
+  // On phones, time controls share the chart header. Leave Launch beside
+  // Wait / Undo / Redo, making room for the destination buttons below them.
+  function dock(compact: boolean) {
+    const play = get("bridge-play");
+    const launch = get("map-run");
+    const focused = document.activeElement;
+    const tickets = get("bridge-relays");
+    const restore = focused === launch || play.contains(focused) || tickets.contains(focused);
+    if (compact) {
+      select(".course-buttons").prepend(launch);
+      select(".charthead").append(play);
+      get("bridge-departures").after(tickets);
+    } else {
+      get("bridge-fleet").after(tickets);
+      get("bridge-result").before(play);
+      play.append(launch);
+    }
+    if (restore && focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  }
+  phone.addEventListener("change", () => { if (room.open) dock(phone.matches); });
 
   function refresh() {
     if (!room.open || report) return;
@@ -106,6 +128,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
     move(get("departures"), "bridge-departures");
     move(get("pilot"), "bridge-pilot");
     move(get("passages"), "bridge-passages");
+    if (phone.matches) dock(true);
     room.showModal();
     room.scrollTop = 0;
     refresh();
@@ -118,6 +141,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
     pause();
     if (report) endReview();
     room.close();
+    if (get("bridge-play").parentElement !== get("bridge-orders")) dock(false);
     for (const [node, marker] of markers) marker.replaceWith(node);
     markers.clear();
     current = undefined;
@@ -194,7 +218,7 @@ export function mountBridge(sound: Signal, view: () => Voyage, pause: () => void
       get("bridge-review").focus();
     }
   }
-  for (const id of ["bridge-toggle", "phone-play", "plan-bridge"])
+  for (const id of ["bridge-toggle", "phone-play", "plan-bridge", "voyage-play"])
     get(id).onclick = () => open(false, id);
   get("bridge-close").onclick = () => close();
   get("bridge-restart").onclick = () => { get("rewind").click(); get("map-run").focus(); };

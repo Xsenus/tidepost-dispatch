@@ -48,12 +48,33 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
   const paintBand = mountBand(seek, $("beacon-band"));
   const record = $("storm-record");
   const fleet = $("storm-fleet");
-  const narrow = window.matchMedia("(max-width: 840px)");
-  function placeFleet() {
-    const host = $(narrow.matches && fleet.childElementCount > 1 ? "watch-crews" : "desk-crews");
-    if (host !== fleet.parentElement) host.append(fleet);
+  const narrow = window.matchMedia("(max-width: 840px), (max-width: 960px) and (max-height: 520px)");
+  const shortcuts = document.createElement("div");
+  const hint = $("storm-hint");
+  // Keep one set of buttons and one draft across rotations. The picker
+  // stays at the top; only the eight shortcuts move below the chart.
+  function arrange() {
+    const compact = narrow.matches;
+    if (!compact && !shortcuts.isConnected) return;
+    const active = room.querySelector<HTMLElement>(":focus");
+    $(compact ? "watch-crews" : "desk-crews").append(fleet);
+    if (compact) {
+      picker.after($("storm-meter"));
+      shortcuts.append($("storm-series"), $("storm-lights"));
+      $("storm-body").append(shortcuts);
+      $("storm-departures").before($("storm-guide"));
+      if (!hint.hidden && !hint.hasAttribute("data-command")) $("storm-guide").after(hint);
+    } else {
+      $("storm-title").before($("storm-series"));
+      $("storm-mix").before($("storm-meter"));
+      picker.after($("storm-lights"));
+      shortcuts.remove();
+      $("storm-caption").before($("storm-guide"), hint);
+    }
+    active?.focus({ preventScroll: true });
   }
-  narrow.addEventListener("change", placeFleet);
+  narrow.addEventListener("change", arrange);
+  arrange();
   let collection = voyages[0], charts = collection.charts;
   let homeward = false;
   const parked = document.createDocumentFragment();
@@ -102,6 +123,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
       b.textContent = number(i);
       b.onclick = () => {
         if (i !== current) load(i);
+        else room.scrollTop = 0;
         picker.focus({ preventScroll: true });
       };
       return b;
@@ -147,7 +169,7 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     $("storm-fix").hidden = kind !== "bad";
   }
   function hideHint() {
-    $("storm-hint").hidden = true;
+    hint.hidden = true;
     $("storm-tip").setAttribute("aria-expanded", "false");
   }
   function paint(advance = false) {
@@ -344,6 +366,9 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
         (b.from ? " · от " + b.from : "");
       const goal = document.createElement("small");
       goal.textContent = b.id + " · " + port(b.goal);
+      const due = document.createElement("strong");
+      due.textContent = (level.exact ? "ровно в " : "до ") + b.due + (b.from ? " · от " + b.from : "");
+      goal.append(due);
       btn.title = itinerary.textContent;
       btn.setAttribute("aria-label", name.textContent + " · " + itinerary.textContent);
       btn.append(name, itinerary, goal);
@@ -354,7 +379,6 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
       };
       return btn;
     }));
-    placeFleet();
     log = book.open(task);
     showRecord();
     recalculate(log.plan);
@@ -412,9 +436,9 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
       message(issue.title + ". " + issue.reason, "bad");
       $("storm-fix").onclick = () => {
         choose({ boat: issue.boat, tick: issue.tick });
-        $("storm-tip").click();
-        $("storm-advice").textContent = issue.advice;
+        showHint(issue.advice, true);
         select.focus();
+        sound.play("hint");
       };
       const code = full.problem?.code;
       sound.play(code === "collision" ? "collision" : code === "phase" ? "tide" : "error", point);
@@ -473,22 +497,26 @@ export function mountStorm(sound: Signal, store: Storage | undefined, pauseCampa
     load(i);
     picker.focus({ preventScroll: true });
   };
-  $("storm-tip").onclick = () => {
-    if (!$("storm-hint").hidden) return hideHint();
+  function showHint(text: string, atCommand: boolean) {
     $("storm-tip").setAttribute("aria-expanded", "true");
-    $("storm-hint").hidden = false;
-    $("storm-advice").textContent = collection.tasks[current].hint;
+    hint.toggleAttribute("data-command", atCommand);
+    if (narrow.matches && !atCommand) $("storm-guide").after(hint);
+    else $("storm-caption").before(hint);
+    hint.hidden = false;
     $("storm-help").hidden = false;
-    $("storm-help").textContent = "Показать ход";
+    $("storm-advice").textContent = text;
+  }
+  $("storm-tip").onclick = () => {
+    if (!hint.hidden) return hideHint();
+    showHint(collection.tasks[current].hint, false);
+    if (narrow.matches) hint.scrollIntoView({ block: "nearest", behavior: "instant" });
     sound.play("hint");
   };
   $("storm-help").onclick = () => {
     const clue = guide(level, draft, cell.boat);
     if (clue.target) choose(clue.target);
-    $("storm-tip").setAttribute("aria-expanded", "true");
-    $("storm-hint").hidden = false;
+    showHint(clue.action, !!clue.target);
     $("storm-help").hidden = true;
-    $("storm-advice").textContent = clue.action;
     (clue.target ? select : $("storm-run")).focus();
     sound.play("paper");
   };

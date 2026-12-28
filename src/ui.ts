@@ -35,6 +35,7 @@ import { loadSave, fresh, createWriter, type SaveChange } from "./save.ts";
 import { centerBoat, drawChart, settleChart } from "./chart.ts";
 import { mountDepartures } from "./departures.ts";
 import "./phone.css";
+import { mountPhone } from "./phone.ts";
 import { mountCampaignNavigation } from "./campaign-nav.ts";
 import { reviewTarget } from "./result-actions.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -50,6 +51,7 @@ const load = store
   : { value: fresh(levels), canWrite: false };
 const state = load.value;
 const write = store && createWriter(levels, store);
+mountPhone();
 const sound = mountSound($("sound"), $("ambient"), store);
 let lesson = -1;
 let speed = 1;
@@ -485,7 +487,7 @@ function draw(focusTerminal = false, advanced = false) {
     : nextPort ? "Такт " + f.tick + " · " + boatName(active) + " → " + port(nextPort) + ". Выберите такт для правки."
     : source && source.arrived === null ? "Сначала доставьте письмо лодкой «" + boatName(source.id) + "»."
     : source && source.arrived === f.tick ? "Письмо в порту. Забрать его можно с такта " + (f.tick + 1) + "."
-    : options.size ? "Такт " + f.tick + " · Выберите порт для лодки «" + boatName(active) + "»."
+    : options.size ? "Такт " + f.tick + " · " + boatName(active) + " · Выберите порт."
     : "Такт " + f.tick + " · Нет доступного выхода. Проверьте прилив, срок и другие лодки.";
   for (const [i, dot] of Array.from($("tides").children).entries())
     dot.classList.toggle("high", i === f.tick % level.period);
@@ -587,6 +589,9 @@ function winTarget() {
   return nextContract() ? $("next-contract") : $("result");
 }
 function updateProgress() {
+  const contract = $<HTMLSelectElement>("levels").value;
+  $("voyage-play").hidden = !contract;
+  $("voyage-play").textContent = "Играть · " + contract.slice(3);
   $("progress").textContent = levels.filter(l => complete(l.id)).length + " / " + levels.length;
   const shown = Array.from($<HTMLSelectElement>("levels").options).filter(o => o.value);
   $("chapter-score").textContent = "В главе " + shown.filter(o => complete(o.value)).length + " из " + shown.length;

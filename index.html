@@ -125,7 +125,7 @@
               <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17h15l-3 4H7zM11 14H3l8-12zM14 14V5l6 9z"/></svg>
               Играть
             </button>
-            <a href="#chart-panel">К карте</a><a href="#planner">К расписанию</a>
+            <a href="#planner">Расписание</a><a href="#phone-voyages">Все рейсы</a>
           </nav>
         </div>
         <div class="catalog-navigation" role="group" aria-label="Выбор контракта">
@@ -138,6 +138,7 @@
             <select id="levels" aria-describedby="catalog-note"></select>
           </div>
           <p id="catalog-note" role="status"></p>
+          <button id="voyage-play" class="primary" aria-haspopup="dialog" aria-controls="bridge">На мостик</button>
           <div class="chapter-progress">
             <button id="open-log" aria-haspopup="dialog" aria-controls="logbook">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zm7-2v16m6 2V5"/></svg>
@@ -352,6 +353,14 @@
             <a href="#title">Задание</a><a href="#chart-panel">К карте</a>
             <button id="plan-bridge" aria-haspopup="dialog" aria-controls="bridge">На мостик</button>
           </nav>
+          <section id="phone-voyages" aria-labelledby="phone-voyages-title" tabindex="-1" hidden>
+            <div class="editor-heading">
+              <h2 id="phone-voyages-title">Все рейсы</h2>
+              <a href="#title">К заданию ↑</a>
+            </div>
+            <div id="voyage-catalog"></div>
+            <div id="voyage-extras"></div>
+          </section>
           <button id="beacon-open" aria-haspopup="dialog" aria-controls="storm-room">
             <svg viewBox="0 0 246 126" aria-hidden="true">
               <defs>
@@ -524,18 +533,20 @@
               <div id="beacon-band" class="signal-band" aria-hidden="true"></div>
               <input id="storm-seek" aria-label="Такт прогноза" type="range" min="0" step="1" value="0"/>
             </div>
-            <div class="storm-controls">
-              <button id="storm-run" class="primary">Пуск</button>
-              <button id="storm-step">Шаг</button>
-              <button id="storm-back">В начало</button>
-              <button id="storm-sounding" aria-controls="soundings" aria-haspopup="dialog" aria-label="Лоцман" title="Сравнить ходы с Лоцманом"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v8m0 6v8M1 12h8m6 0h8M4 4l6 6m4 4 6 6M4 20l6-6m4-4 6-6" stroke-linecap="round"/></svg><span>Лоцман</span></button>
-              <button id="storm-speed" aria-label="Скорость рейса">1×</button>
-            </div>
-            <div class="departures" id="storm-departures" role="group" aria-label="Куда отправить лодку · такт прибытия" hidden></div>
-            <div class="storm-report">
-              <div id="storm-result" role="status" tabindex="-1"></div>
-              <button id="storm-next" hidden>Следующий рейс</button>
-              <button id="storm-fix" hidden>К приказу</button>
+            <div class="watch-actions">
+              <div class="storm-controls">
+                <button id="storm-run" class="primary">Пуск</button>
+                <button id="storm-step">Шаг</button>
+                <button id="storm-back">В начало</button>
+                <button id="storm-sounding" aria-controls="soundings" aria-haspopup="dialog" aria-label="Лоцман" title="Сравнить ходы с Лоцманом"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v8m0 6v8M1 12h8m6 0h8M4 4l6 6m4 4 6 6M4 20l6-6m4-4 6-6" stroke-linecap="round"/></svg><span>Лоцман</span></button>
+                <button id="storm-speed" aria-label="Скорость рейса">1×</button>
+              </div>
+              <div class="departures" id="storm-departures" role="group" aria-label="Куда отправить лодку · такт прибытия" hidden></div>
+              <div class="storm-report">
+                <div id="storm-result" role="status" tabindex="-1"></div>
+                <button id="storm-next" hidden>Следующий рейс</button>
+                <button id="storm-fix" hidden>К приказу</button>
+              </div>
             </div>
             <button id="storm-record" type="button" hidden aria-pressed="false">
               <svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none">

@@ -31,6 +31,11 @@ PLAY = """({rows, extra}) => {
       pick("chapters", String(1 + Math.floor(index / 8)).padStart(2,"0"));
       pick("levels", id);
       tap("phone-play");
+      for (const button of [el("map-run"), ...strip.children]) {
+        const r = button.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > innerHeight + .5 || r.left < 0 || r.right > innerWidth + .5)
+          throw Error(id + " initial control outside screen: " + button.textContent);
+      }
     }
     const score = () => parseInt(el(extra ? "storm-score" : "progress").textContent);
     if (score() !== index) throw Error(id + " wrong initial score");
@@ -118,6 +123,34 @@ def touch(browser, url, captures, offline=None):
     get = page.locator
     tap = page.tap
     expect(get("#phone-play")).to_be_in_viewport(ratio=1)
+    expect(get("#map svg")).to_be_in_viewport(ratio=.995)
+    # Browsing a chapter must never launch the previously active contract.
+    tap('a[href="#phone-voyages"]')
+    expect(get("#phone-voyages-title")).to_be_in_viewport(ratio=1)
+    tap("#open-trips")
+    expect(get("#logbook #trip-select")).to_be_visible()
+    tap("#close-log")
+    expect(get("#phone-voyages")).to_be_visible()
+    page.select_option("#chapters", "02")
+    expect(get("#voyage-play")).to_be_hidden()
+    page.select_option("#levels", "TP-0015")
+    expect(get("#voyage-play")).to_contain_text("0015")
+    tap("#voyage-play")
+    expect(get("#bridge-number")).to_contain_text("0015")
+    for w, h in [(320, 568), (568, 320), (960, 540), (540, 740)]:
+        rotate(page, w, h)
+        for key in ["#map svg", "#bridge-fleet", "#bridge-step", "#map-run", "#departures button"]:
+            expect(get(key).first).to_be_in_viewport(ratio=.995)
+        assert get("#bridge .course-buttons button").evaluate_all("""buttons =>
+          buttons.length === 4 && buttons.every(b => {
+            const r = b.getBoundingClientRect();
+            return r.width >= 44 && r.height >= 44 && b.scrollWidth <= b.clientWidth + 1;
+          })"""), (engine, w, h)
+    tap("#bridge-close")
+    expect(get("#voyage-play")).to_be_focused()
+    open_contract(page, "TP-0001")
+    tap('#phone-voyages a[href="#title"]')
+    rotate(page, 320, 568)
     tap("#phone-play")
     expect(get("#bridge #departures")).to_be_visible()
     expect(get("#map-run")).to_be_in_viewport(ratio=1)
@@ -137,6 +170,10 @@ def touch(browser, url, captures, offline=None):
     tap("#undo")
     expect(get("#move-0")).to_have_value("")
     tap("#redo")
+    rotate(page, 1280, 800)
+    expect(get("#bridge-play #map-run")).to_have_count(1)
+    expect(get("#phone-voyages")).to_be_hidden()
+    expect(get(".top #levels")).to_have_value("TP-0001")
     for w, h in [(568, 320), (667, 375), (844, 390), (915, 412),
                  (360, 640), (375, 667), (412, 915), (430, 932), (390, 844)]:
         rotate(page, w, h)
@@ -145,6 +182,8 @@ def touch(browser, url, captures, offline=None):
         expect(get("#move-0")).to_have_value("H")
         if captures and w in (390, 844):
             page.screenshot(path=captures / f"phone-{engine}-{w}.png")
+    expect(get(".charthead #bridge-step")).to_have_count(1)
+    expect(get(".course-buttons #map-run")).to_have_count(1)
     tap("#zoom")
     assert get("#map").evaluate("m => m.scrollWidth > m.clientWidth && m.scrollLeft > 0")
     tap("#zoom")
@@ -157,6 +196,8 @@ def touch(browser, url, captures, offline=None):
     expect(get("#map svg")).to_be_in_viewport(ratio=1)
     tap("#bridge-close")
     expect(get("#phone-play")).to_be_focused()
+    expect(get("#chart-panel .course-buttons #map-run")).to_have_count(1)
+    expect(get("#phone-voyages #levels")).to_have_value("TP-0002")
     tap("#row-1 button")
     expect(get("#map svg")).to_be_in_viewport(ratio=1)
     tap("#edit-tick")

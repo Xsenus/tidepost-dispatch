@@ -31,6 +31,56 @@ def close_pilot(page, target="#map"):
     assert storage(page) == before, "closing the preview wrote to a save"
 
 
+def visible_controls(page):
+    # Playwright normally scrolls before a tap. Check actual hit testing first
+    # to catch clipped controls and text behind the confirmation button.
+    clipped = page.locator("""
+        #sound-map, #soundings button:visible, #sound-seek, #sound-goal,
+        #sound-course, #sound-summary, #sound-reason
+    """).evaluate_all("""els => els.flatMap(el => {
+        const r = el.getBoundingClientRect();
+        const small = el.matches('button,input') && (r.width < 44 || r.height < 44);
+        const hidden = [r.left + 5, r.right - 5].some(x =>
+            [r.top + 5, r.bottom - 5].some(y => !el.contains(document.elementFromPoint(x, y))));
+        return small || hidden ? [el.id || el.textContent] : [];
+    })""")
+    assert not clipped, (page.viewport_size, clipped)
+    assert page.locator("#soundings").evaluate("el => !el.scrollTop && el.scrollWidth <= el.clientWidth")
+
+
+def phone_rotation(page):
+    get = page.locator
+    open_contract(page, "TP-0014")
+    original = storage(page)
+    open_pilot(page)
+    visible_controls(page)
+    get('#sound-map [data-open][data-port="S"] text').tap()
+    for width, height in [(568, 320), (390, 844), (844, 390), (480, 320), (320, 568)]:
+        page.set_viewport_size({"width": width, "height": height})
+        expect(get('#sound-options [data-port="S"]')).to_have_attribute("aria-pressed", "true")
+        expect(get("#sound-apply")).to_be_disabled()
+        visible_controls(page)
+    assert storage(page) == original
+    get('#sound-options [data-port="K"]').tap()
+    get("#sound-apply").tap()
+    expect(get("#sound-time")).to_contain_text("Такт 1")
+    visible_controls(page)
+    get("#sound-undo").tap()
+    expect(get("#move-0")).to_have_value("")
+    visible_controls(page)
+    close_pilot(page)
+
+    for contract, count in [("TP-0266", 5), ("TP-0328", 3)]:
+        open_contract(page, contract)
+        open_pilot(page)
+        expect(get("#sound-options button")).to_have_count(count)
+        for width, height in [(568, 320), (320, 568)]:
+            page.set_viewport_size({"width": width, "height": height})
+            visible_controls(page)
+        close_pilot(page)
+    print("PASS touch rotation, chart, choice, confirmation, undo and dense forecasts")
+
+
 def compare_and_repair(page, touch):
     get = page.locator
     open_contract(page, "TP-0014")
@@ -234,6 +284,8 @@ def check(directory, channel):
                 page.set_default_timeout(9000)
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.goto(url)
+                if touch:
+                    phone_rotation(page)
                 compare_and_repair(page, touch)
                 relay(page)
                 stray_order(page)
