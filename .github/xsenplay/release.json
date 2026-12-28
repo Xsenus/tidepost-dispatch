@@ -1,0 +1,16 @@
+{
+  "repo": "Xsenus/tidepost-dispatch",
+  "base": "main",
+  "game": "tidepost",
+  "inputs": {
+    "web": "release-dist/candidate/site"
+  },
+  "pending": [
+    "xsenplay-integration",
+    "staging",
+    "rustore",
+    "vk",
+    "yandex",
+    "main"
+  ]
+}
