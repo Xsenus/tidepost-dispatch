@@ -1035,29 +1035,36 @@ $("hint").onclick = () => {
   sound.play($("hints").hidden ? "hint" : "paper");
   setHint($("hints").hidden);
 };
+// History navigation can arrive before a visibility change or a portal pause.
+let pageAway = false;
 function resumeSound() {
-  if (!document.hidden && !document.body.inert && !document.querySelector("main")?.inert)
+  if (!pageAway && !document.hidden && !document.body.inert && !document.querySelector("main")?.inert)
     void sound.resume();
 }
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    pause();
-    radio.pause();
-    storm.pause();
-    sounding.pause();
-    chartbook.pause();
-    sound.silence();
-  } else resumeSound();
-});
-window.addEventListener("pagehide", () => {
+function pausePage() {
   pause();
   radio.pause();
   storm.pause();
   sounding.pause();
   chartbook.pause();
   sound.silence();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pausePage();
+  else resumeSound();
 });
-window.addEventListener("pageshow", resumeSound);
+window.addEventListener("pagehide", () => {
+  pageAway = true;
+  document.documentElement.inert = true;
+  pausePage();
+});
+window.addEventListener("pageshow", () => {
+  if (pageAway) {
+    pageAway = false;
+    document.documentElement.inert = false;
+  }
+  resumeSound();
+});
 $("save-state").textContent = canWrite
   ? "Прогресс на этом устройстве"
   : "Временная сессия: сохранение недоступно";
