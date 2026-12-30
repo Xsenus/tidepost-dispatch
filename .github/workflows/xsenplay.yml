@@ -818,12 +818,11 @@ jobs:
                   require(api("git/ref/heads/main")["object"]["sha"] == sha,"main has changed")
                   return
               from concurrent.futures import ThreadPoolExecutor
-              with ThreadPoolExecutor(max_workers=5) as pool:
+              with ThreadPoolExecutor(max_workers=4) as pool:
                   refcheck = pool.submit(api, "git/ref/heads/main")
                   published = pool.submit(api, "releases/"+str(int(env["XSP_RELEASE"] if auto else event["release"]["id"])))
                   tagged = pool.submit(api, "git/ref/tags/"+tag)
                   builds = pool.submit(api, "actions/workflows/xsenplay.yml/runs?head_sha="+sha+"&event=push&per_page=100")
-                  checks = pool.submit(required_checks)
                   require(refcheck.result()["object"]["sha"] == sha,"main has changed")
                   release = published.result()
                   publisher = release["author"]["login"]=="github-actions[bot]" if auto else str(release["author"]["id"])=="21234953"
@@ -836,7 +835,9 @@ jobs:
                   runs = builds.result()["workflow_runs"]
                   require(any(r["conclusion"]=="success" and r["head_sha"]==sha and r["head_branch"]=="main"
                               for r in runs), "Wait for a successful main build before releasing")
-                  jobs = checks.result()
+              # A tag build can appear while the parallel metadata reads are in flight.
+              # Always obtain a fresh verdict once the release and tag have been checked.
+              jobs = required_checks()
               until=time.monotonic()+360
               while not all(c["status"]=="completed" for c in jobs) and time.monotonic()<until:
                   time.sleep(12)
@@ -947,7 +948,13 @@ jobs:
                       'Dispatch artifact changed')
               data = json.loads(receipt)
               src = data['origin']
-              a = api('actions/artifacts/'+str(int(src['artifact'])))
+              try:
+                  a = api('actions/artifacts/'+str(int(src['artifact'])))
+              except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+                  # The main copy can expire after our per-dispatch copy was uploaded.
+                  # Discard the local shortcut. The bound GitHub ZIP is still verified below.
+                  print('Main metadata unavailable. Checking the dispatch archive instead.')
+                  return None
               size = a['size_in_bytes']
               require(a['id'] == src['artifact'] and a['digest'] == src['digest']
                       and str(a['workflow_run']['id']) == src['run'] and a['workflow_run']['head_sha'] == sha
